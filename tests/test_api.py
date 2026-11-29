@@ -359,6 +359,16 @@ def test_runtime_config_accepts_explicit_production_settings():
     )
 
 
+def test_production_requires_strong_admin_api_token():
+    from main import validate_admin_config
+    import pytest
+
+    with pytest.raises(ValueError, match="ADMIN_API_TOKEN"):
+        validate_admin_config("production", "too-short")
+    validate_admin_config("production", "a" * 32)
+    validate_admin_config("staging", "")
+
+
 def test_jyotish_guide_is_transparent_and_does_not_claim_calculations():
     response = client.get("/api/jyotish/guide")
     assert response.status_code == 200
