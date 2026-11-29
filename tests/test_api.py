@@ -1768,3 +1768,14 @@ def test_puja_samagri_search_and_detail_keep_optional_items():
 def test_puja_samagri_unknown_checklist_returns_404():
     response = client.get("/api/puja-samagri/not-a-real-puja")
     assert response.status_code == 404
+
+
+def test_unified_search_finds_puja_samagri_and_discloses_source_status():
+    response = client.get("/api/search", params={"q": "दूर्वा", "language": "hi"})
+    assert response.status_code == 200
+    payload = response.json()
+    matches = [item for item in payload["results"]
+               if item["type"] == "puja-samagri" and item["id"] == "ganesh-puja"]
+    assert len(matches) == 1
+    assert matches[0]["source_provenance"]["provenance_status"] == "missing"
+    assert matches[0]["status"] == "catalogue_unverified_source_provenance"
