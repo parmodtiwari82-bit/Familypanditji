@@ -35,3 +35,10 @@ def test_city_preset_coordinates_remain_editable_after_selection():
     assert 'id="pLon" type="number"' in html
     assert 'id="kLat" type="number"' in html
     assert 'id="kLon" type="number"' in html
+
+
+def test_local_backup_includes_puja_samagri_checklists():
+    frontend = (Path(__file__).resolve().parent.parent / "index.html").read_text(encoding="utf-8")
+    assert "familyPanditSamagri:" in frontend
+    assert "(?:familyPanditPuja|familyPanditSamagri)" in frontend
+    assert "loadPujaSamagri();" in frontend
