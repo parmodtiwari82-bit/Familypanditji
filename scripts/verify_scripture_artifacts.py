@@ -31,11 +31,48 @@ def _safe_artifact_path(storage_ref, root):
     return resolved
 
 
+def _index_records(records, label, errors):
+    """Build a fail-closed ID index without trusting JSON value types."""
+    if not isinstance(records, list):
+        errors.append(f"{label} must be an array")
+        return {}
+    indexed = {}
+    for index, record in enumerate(records):
+        item_label = f"{label}[{index}]"
+        if not isinstance(record, dict):
+            errors.append(f"{item_label}: record must be an object")
+            continue
+        record_id = record.get("source_id" if label == "sources" else "edition_id")
+        if not isinstance(record_id, str) or not record_id.strip():
+            errors.append(f"{item_label}: identifier must be a non-empty string")
+            continue
+        if record_id in indexed:
+            errors.append(f"{item_label}: duplicate identifier {record_id!r}")
+            continue
+        indexed[record_id] = record
+    return indexed
+
+
 def validate_artifact_files(manifest, registry, catalogue, root):
     errors = []
-    artifacts = manifest.get("artifacts", []) if isinstance(manifest, dict) else []
-    sources = {x.get("source_id"): x for x in registry.get("sources", []) if isinstance(x, dict)}
-    editions = {x.get("edition_id"): x for x in registry.get("editions", []) if isinstance(x, dict)}
+    if not isinstance(manifest, dict):
+        return ["manifest must be an object"]
+    if not isinstance(registry, dict):
+        return ["registry must be an object"]
+    if not isinstance(catalogue, dict):
+        return ["catalogue must be an object"]
+
+    sources = _index_records(registry.get("sources", []), "sources", errors)
+    editions = _index_records(registry.get("editions", []), "editions", errors)
+    artifacts = manifest.get("artifacts", [])
+    passages = catalogue.get("passages", [])
+    if not isinstance(artifacts, list):
+        errors.append("artifacts must be an array")
+        artifacts = []
+    if not isinstance(passages, list):
+        errors.append("passages must be an array")
+        passages = []
+
     artifact_ids = set()
     for index, item in enumerate(artifacts):
         label = f"artifacts[{index}]"
@@ -43,9 +80,13 @@ def validate_artifact_files(manifest, registry, catalogue, root):
             errors.append(f"{label}: record must be an object")
             continue
         aid = item.get("artifact_id")
-        if not isinstance(aid, str) or not aid or aid in artifact_ids:
+        if not isinstance(aid, str) or not aid.strip():
+            errors.append(f"{label}: artifact_id must be a non-empty string")
+        elif aid in artifact_ids:
             errors.append(f"{label}: artifact_id must be unique and non-empty")
-        artifact_ids.add(aid)
+        else:
+            artifact_ids.add(aid)
+
         source = sources.get(item.get("source_id"))
         edition = editions.get(item.get("edition_id"))
         if not source or not edition or edition.get("source_id") != item.get("source_id"):
@@ -71,8 +112,10 @@ def validate_artifact_files(manifest, registry, catalogue, root):
                 errors.append(f"{label}: SHA-256 does not match artifact bytes")
         except (OSError, ValueError) as exc:
             errors.append(f"{label}: {exc}")
-    for index, passage in enumerate(catalogue.get("passages", []) if isinstance(catalogue, dict) else []):
-        if not isinstance(passage, dict) or passage.get("artifact_id") not in artifact_ids:
+    for index, passage in enumerate(passages):
+        if not isinstance(passage, dict):
+            errors.append(f"passages[{index}]: record must be an object")
+        elif not isinstance(passage.get("artifact_id"), str) or passage.get("artifact_id") not in artifact_ids:
             errors.append(f"passages[{index}]: artifact_id does not resolve")
     return errors
 

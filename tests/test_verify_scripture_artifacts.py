@@ -69,3 +69,36 @@ def test_passage_must_reference_registered_artifact(tmp_path):
     m,r,c=fixture(tmp_path)
     c["passages"][0]["artifact_id"]="missing"
     assert any("artifact_id does not resolve" in e for e in MODULE.validate_artifact_files(m,r,c,tmp_path))
+
+
+def test_malformed_top_level_documents_fail_closed(tmp_path):
+    assert MODULE.validate_artifact_files([], {}, {}, tmp_path) == ["manifest must be an object"]
+    assert MODULE.validate_artifact_files({}, [], {}, tmp_path) == ["registry must be an object"]
+    assert MODULE.validate_artifact_files({}, {}, None, tmp_path) == ["catalogue must be an object"]
+
+
+def test_non_array_collections_are_reported(tmp_path):
+    m,r,c=fixture(tmp_path)
+    m["artifacts"] = {}
+    r["editions"] = "not-an-array"
+    c["passages"] = None
+    errors=MODULE.validate_artifact_files(m,r,c,tmp_path)
+    assert "editions must be an array" in errors
+    assert "artifacts must be an array" in errors
+    assert "passages must be an array" in errors
+
+
+def test_duplicate_source_and_edition_ids_are_reported(tmp_path):
+    m,r,c=fixture(tmp_path)
+    r["sources"].append(dict(r["sources"][0]))
+    r["editions"].append(dict(r["editions"][0]))
+    errors=MODULE.validate_artifact_files(m,r,c,tmp_path)
+    assert any("duplicate identifier 'gita'" in e for e in errors)
+    assert any("duplicate identifier 'gita.rev1'" in e for e in errors)
+
+
+def test_unhashable_artifact_id_is_reported_not_crashed(tmp_path):
+    m,r,c=fixture(tmp_path)
+    m["artifacts"][0]["artifact_id"] = ["not", "a", "string"]
+    errors=MODULE.validate_artifact_files(m,r,c,tmp_path)
+    assert any("artifact_id must be a non-empty string" in e for e in errors)
