@@ -60,7 +60,14 @@ def validate_runtime_config(environment: str, allowed_origins: list[str],
             raise ValueError("Production AI_BASE_URL must use HTTPS.")
 
 
+def validate_admin_config(environment: str, admin_token: str) -> None:
+    """Require a deployment-managed strong admin secret before production startup."""
+    if environment == "production" and len(admin_token) < 32:
+        raise ValueError("Production requires ADMIN_API_TOKEN with at least 32 characters.")
+
+
 validate_runtime_config(APP_ENV, ALLOWED_ORIGINS, AI_BASE_URL, AI_TIMEOUT_SECONDS)
+validate_admin_config(APP_ENV, ADMIN_API_TOKEN)
 
 app = FastAPI(
     title="AI Family Pandit Ji API",
