@@ -1,0 +1,296 @@
+{
+  "status": "starter_checklists_tradition_dependent",
+  "note_hi": "ये सामान्य प्रारंभिक चेकलिस्ट हैं, किसी परंपरा के लिए अंतिम या अनिवार्य विधान नहीं। परिवार, क्षेत्र, संप्रदाय, गुरु-परंपरा और पूजा के संकल्प के अनुसार सामग्री बदल सकती है। स्थानीय आचार और उपलब्धता के अनुसार संपादन करें।",
+  "items": [
+    {
+      "id": "daily-puja",
+      "title_hi": "दैनिक पूजा",
+      "title_en": "Daily Puja",
+      "category": "daily",
+      "tradition_note_hi": "घर की परंपरा के अनुसार सामग्री कम या अधिक हो सकती है।",
+      "items": [
+        {
+          "id": "clean-cloth",
+          "name_hi": "स्वच्छ पूजा-वस्त्र या आसन",
+          "name_en": "Clean cloth or worship seat",
+          "quantity_hint_hi": "आवश्यकतानुसार",
+          "optional": false
+        },
+        {
+          "id": "water",
+          "name_hi": "स्वच्छ जल",
+          "name_en": "Clean water",
+          "quantity_hint_hi": "एक पात्र",
+          "optional": false
+        },
+        {
+          "id": "lamp",
+          "name_hi": "दीपक और उपयुक्त तेल/घी",
+          "name_en": "Lamp and suitable oil/ghee",
+          "quantity_hint_hi": "परंपरा अनुसार",
+          "optional": false
+        },
+        {
+          "id": "flowers",
+          "name_hi": "पुष्प",
+          "name_en": "Flowers",
+          "quantity_hint_hi": "उपलब्धता अनुसार",
+          "optional": true
+        },
+        {
+          "id": "incense",
+          "name_hi": "धूप या अगरबत्ती",
+          "name_en": "Incense",
+          "quantity_hint_hi": "वैकल्पिक",
+          "optional": true
+        },
+        {
+          "id": "offering",
+          "name_hi": "फल या नैवेद्य",
+          "name_en": "Fruit or food offering",
+          "quantity_hint_hi": "सात्त्विक, परंपरा अनुसार",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "ganesh-puja",
+      "title_hi": "श्री गणेश पूजा",
+      "title_en": "Ganesh Puja",
+      "category": "puja",
+      "tradition_note_hi": "व्रत, स्थापना और दैनिक पूजन की सामग्री अलग हो सकती है।",
+      "items": [
+        {
+          "id": "ganesh-image",
+          "name_hi": "श्री गणेश की मूर्ति या चित्र",
+          "name_en": "Image or idol of Ganesha",
+          "quantity_hint_hi": "उपलब्ध रूप",
+          "optional": false
+        },
+        {
+          "id": "water",
+          "name_hi": "स्वच्छ जल और पूजा-पात्र",
+          "name_en": "Clean water and vessels",
+          "quantity_hint_hi": "आवश्यकतानुसार",
+          "optional": false
+        },
+        {
+          "id": "durva",
+          "name_hi": "दूर्वा",
+          "name_en": "Durva grass",
+          "quantity_hint_hi": "यदि स्थानीय रूप से उपलब्ध और परंपरा में प्रचलित",
+          "optional": true
+        },
+        {
+          "id": "flowers",
+          "name_hi": "पुष्प",
+          "name_en": "Flowers",
+          "quantity_hint_hi": "उपलब्धता अनुसार",
+          "optional": true
+        },
+        {
+          "id": "fruit",
+          "name_hi": "फल या नैवेद्य",
+          "name_en": "Fruit or food offering",
+          "quantity_hint_hi": "परंपरा अनुसार",
+          "optional": true
+        },
+        {
+          "id": "lamp",
+          "name_hi": "दीपक",
+          "name_en": "Lamp",
+          "quantity_hint_hi": "एक",
+          "optional": false
+        },
+        {
+          "id": "incense",
+          "name_hi": "धूप",
+          "name_en": "Incense",
+          "quantity_hint_hi": "वैकल्पिक",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "satyanarayan-katha",
+      "title_hi": "श्री सत्यनारायण कथा",
+      "title_en": "Shri Satyanarayan Katha",
+      "category": "katha",
+      "tradition_note_hi": "व्रत और कथा की विधि क्षेत्रीय/पारिवारिक परंपरा से बदल सकती है। प्रसाद और पूजन-विधि अपने कुलाचार के अनुसार रखें।",
+      "items": [
+        {
+          "id": "satyanarayan-image",
+          "name_hi": "श्री सत्यनारायण भगवान का चित्र",
+          "name_en": "Image of Shri Satyanarayan",
+          "quantity_hint_hi": "एक",
+          "optional": false
+        },
+        {
+          "id": "kalash",
+          "name_hi": "कलश और स्वच्छ जल",
+          "name_en": "Kalash and clean water",
+          "quantity_hint_hi": "एक",
+          "optional": false
+        },
+        {
+          "id": "mango-leaves",
+          "name_hi": "आम के पत्ते",
+          "name_en": "Mango leaves",
+          "quantity_hint_hi": "यदि उपलब्ध/परंपरा में हो",
+          "optional": true
+        },
+        {
+          "id": "flowers",
+          "name_hi": "पुष्प और माला",
+          "name_en": "Flowers and garland",
+          "quantity_hint_hi": "उपलब्धता अनुसार",
+          "optional": true
+        },
+        {
+          "id": "fruits",
+          "name_hi": "फल",
+          "name_en": "Fruits",
+          "quantity_hint_hi": "मौसमी फल",
+          "optional": false
+        },
+        {
+          "id": "panchamrit",
+          "name_hi": "पंचामृत की सामग्री",
+          "name_en": "Ingredients for panchamrit",
+          "quantity_hint_hi": "यदि आपकी विधि में हो",
+          "optional": true
+        },
+        {
+          "id": "prasad",
+          "name_hi": "श्री सत्यनारायण प्रसाद की सामग्री",
+          "name_en": "Ingredients for Satyanarayan prasad",
+          "quantity_hint_hi": "परिवार की विधि अनुसार",
+          "optional": false
+        },
+        {
+          "id": "katha-book",
+          "name_hi": "कथा-पाठ",
+          "name_en": "Katha text",
+          "quantity_hint_hi": "पुस्तक या विश्वसनीय पाठ",
+          "optional": false
+        },
+        {
+          "id": "lamp",
+          "name_hi": "दीपक, घी/तेल और बाती",
+          "name_en": "Lamp, ghee/oil and wick",
+          "quantity_hint_hi": "आवश्यकतानुसार",
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "rudrabhishek",
+      "title_hi": "रुद्राभिषेक",
+      "title_en": "Rudrabhishek",
+      "category": "abhishek",
+      "tradition_note_hi": "अभिषेक-द्रव्य, मंत्र और शिवलिंग पर अर्पण के नियम परंपरा अनुसार बदलते हैं। स्थानीय मंदिर/परिवार की मर्यादा मानें; किसी भी द्रव्य का उपयोग मंदिर-नियम के विरुद्ध न करें।",
+      "items": [
+        {
+          "id": "shiva-linga",
+          "name_hi": "पूजन हेतु शिवलिंग/शिव प्रतिमा",
+          "name_en": "Shiva lingam or image for worship",
+          "quantity_hint_hi": "स्थापित पूज्य रूप",
+          "optional": false
+        },
+        {
+          "id": "water",
+          "name_hi": "स्वच्छ जल",
+          "name_en": "Clean water",
+          "quantity_hint_hi": "आवश्यकतानुसार",
+          "optional": false
+        },
+        {
+          "id": "milk",
+          "name_hi": "दूध",
+          "name_en": "Milk",
+          "quantity_hint_hi": "केवल यदि परंपरा और स्थान के नियम अनुमति दें",
+          "optional": true
+        },
+        {
+          "id": "bilva",
+          "name_hi": "बिल्वपत्र",
+          "name_en": "Bilva leaves",
+          "quantity_hint_hi": "यदि उपलब्ध/परंपरा में हो",
+          "optional": true
+        },
+        {
+          "id": "flowers",
+          "name_hi": "पुष्प",
+          "name_en": "Flowers",
+          "quantity_hint_hi": "उपलब्धता अनुसार",
+          "optional": true
+        },
+        {
+          "id": "lamp",
+          "name_hi": "दीपक",
+          "name_en": "Lamp",
+          "quantity_hint_hi": "एक",
+          "optional": false
+        },
+        {
+          "id": "rudra-text",
+          "name_hi": "रुद्र-पाठ का प्रमाणित पाठ",
+          "name_en": "Trusted Rudra recitation text",
+          "quantity_hint_hi": "पाठ करने की परंपरा अनुसार",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "lakshmi-puja",
+      "title_hi": "माँ लक्ष्मी पूजा",
+      "title_en": "Lakshmi Puja",
+      "category": "puja",
+      "tradition_note_hi": "दीपावली और नियमित लक्ष्मी पूजन की सामग्री में अंतर हो सकता है।",
+      "items": [
+        {
+          "id": "lakshmi-image",
+          "name_hi": "माँ लक्ष्मी का चित्र/प्रतिमा",
+          "name_en": "Image or idol of Lakshmi",
+          "quantity_hint_hi": "एक",
+          "optional": false
+        },
+        {
+          "id": "water",
+          "name_hi": "स्वच्छ जल और पूजा-पात्र",
+          "name_en": "Clean water and vessels",
+          "quantity_hint_hi": "आवश्यकतानुसार",
+          "optional": false
+        },
+        {
+          "id": "lamp",
+          "name_hi": "दीपक और बाती",
+          "name_en": "Lamp and wicks",
+          "quantity_hint_hi": "परंपरा अनुसार",
+          "optional": false
+        },
+        {
+          "id": "flowers",
+          "name_hi": "पुष्प",
+          "name_en": "Flowers",
+          "quantity_hint_hi": "उपलब्धता अनुसार",
+          "optional": true
+        },
+        {
+          "id": "fruits",
+          "name_hi": "फल/नैवेद्य",
+          "name_en": "Fruit/food offering",
+          "quantity_hint_hi": "परंपरा अनुसार",
+          "optional": true
+        },
+        {
+          "id": "kumkum",
+          "name_hi": "कुमकुम/रोली और अक्षत",
+          "name_en": "Kumkum/roli and rice",
+          "quantity_hint_hi": "यदि आपकी विधि में हो",
+          "optional": true
+        }
+      ]
+    }
+  ]
+}
