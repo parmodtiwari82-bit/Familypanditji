@@ -1677,8 +1677,20 @@ def test_unmatched_question_reports_no_source_without_human_approval():
     assert payload["source_status"] == "no_matching_source"
     assert "समर्थित स्रोत नहीं मिला" in payload["answer"]
 
-def test_scripture_search_empty_registry_returns_source_not_found():
-    response = client.get("/api/scripture/search", params={"q": "कर्म"})
+def test_scripture_search_resolves_ingested_unlicense_gita_passages():
+    response = client.get("/api/scripture/search", params={"q": "कर्मण्येवाधिकारस्ते"})
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["status"] == "citation_resolved"
+    assert payload["count"] >= 1
+    assert payload["results"][0]["source_id"] == "bhagavad-gita.sanskrit.gita-unlicense"
+    assert payload["results"][0]["edition_id"].startswith("bhagavad-gita.sanskrit.gita-unlicense.")
+    assert payload["results"][0]["location"] == "अध्याय 2, श्लोक 47"
+    assert "कर्मण्येवाधिकारस्ते" in payload["results"][0]["text_original"]
+
+
+def test_scripture_search_unknown_term_returns_source_not_found():
+    response = client.get("/api/scripture/search", params={"q": "अस्तित्वहीनअद्भुतशब्द"})
     assert response.status_code == 200
     payload = response.json()
     assert payload["status"] == "source_not_found"

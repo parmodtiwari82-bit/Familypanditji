@@ -1,4 +1,22 @@
 {
   "manifest_version": "1.0.0",
-  "artifacts": []
+  "artifacts": [
+    {
+      "artifact_id": "bhagavad-gita.sanskrit.gita-unlicense.701-verses",
+      "source_id": "bhagavad-gita.sanskrit.gita-unlicense",
+      "edition_id": "bhagavad-gita.sanskrit.gita-unlicense.commit-c6fce395",
+      "artifact_type": "digital_text",
+      "storage_ref": "data/scripture_artifacts/bhagavad_gita_sanskrit_unlicense.json",
+      "acquired_at": "2026-11-29T22:59:00+05:30",
+      "acquisition_method": "Fetched data/verse.json from the pinned gita/gita Git commit via GitHub repository contents API; transformed by retaining only each record's Sanskrit text field.",
+      "sha256": "fbcb65ec0578d0e2c945313dbde70d6c759303654a14f094deb31487500c9574",
+      "extraction_method": "publisher_text",
+      "extraction_tool": "Family Pandit Ji ingestion transform",
+      "extraction_tool_version": "1.0.0",
+      "language": "Sanskrit",
+      "script": "Devanagari",
+      "structural_location": "Bhagavad Gita, chapters 1–18, 701 verse records",
+      "notes": "Upstream data file blob SHA: 7442434baa609e3fc85f6dd90a4124f0b8bb6ccf; upstream commit c6fce39595445768876ddbb8d1268a9c935e1d2b. Transform excludes transliteration and word_meanings; retains Sanskrit text including speaker lines. SHA-256 is for the stored normalized JSON artifact."
+    }
+  ]
 }
