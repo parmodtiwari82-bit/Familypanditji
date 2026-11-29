@@ -1706,3 +1706,25 @@ def test_ask_exposes_empty_scripture_citation_list_without_fabricating_sources()
     assert payload["source_status"] in {
         "no_matching_source", "curated_catalogue_unverified", "ai_generated_unverified"
     }
+
+
+def test_scripture_search_api_returns_real_gita_citation_and_verification_disclosure():
+    response = client.get("/api/scripture/search", params={"q": "धर्मक्षेत्रे कुरुक्षेत्रे"})
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["status"] == "citation_resolved"
+    assert payload["count"] >= 1
+    citation = payload["results"][0]
+    assert citation["passage_id"] == "bg-01-01"
+    assert citation["location"] == "अध्याय 1, श्लोक 1"
+    assert citation["textual_verification_status"] == "not_independently_cross_checked"
+    assert "does not measure textual authenticity" in citation["extraction_confidence_basis"]
+
+
+def test_scripture_search_api_reports_missing_source_without_fabricating_citation():
+    response = client.get("/api/scripture/search", params={"q": "यह काल्पनिक श्लोक उपलब्ध नहीं"})
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["status"] == "source_not_found"
+    assert payload["count"] == 0
+    assert payload["results"] == []
