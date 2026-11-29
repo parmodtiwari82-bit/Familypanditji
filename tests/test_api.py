@@ -1738,3 +1738,33 @@ def test_scripture_search_api_reports_missing_source_without_fabricating_citatio
     assert payload["status"] == "source_not_found"
     assert payload["count"] == 0
     assert payload["results"] == []
+
+
+def test_puja_samagri_catalogue_lists_checklists_and_discloses_variation():
+    response = client.get("/api/puja-samagri")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["count"] >= 5
+    assert payload["status"] == "starter_checklists_tradition_dependent"
+    assert "परंपरा" in payload["note_hi"]
+    assert {item["id"] for item in payload["checklists"]} >= {
+        "daily-puja", "ganesh-puja", "satyanarayan-katha", "rudrabhishek", "lakshmi-puja"
+    }
+
+
+def test_puja_samagri_search_and_detail_keep_optional_items():
+    search = client.get("/api/puja-samagri", params={"q": "दूर्वा"})
+    assert search.status_code == 200
+    assert [item["id"] for item in search.json()["checklists"]] == ["ganesh-puja"]
+
+    detail = client.get("/api/puja-samagri/satyanarayan-katha")
+    assert detail.status_code == 200
+    checklist = detail.json()["checklist"]
+    assert checklist["title_hi"] == "श्री सत्यनारायण कथा"
+    assert any(item["optional"] for item in checklist["items"])
+    assert any(not item["optional"] for item in checklist["items"])
+
+
+def test_puja_samagri_unknown_checklist_returns_404():
+    response = client.get("/api/puja-samagri/not-a-real-puja")
+    assert response.status_code == 404
