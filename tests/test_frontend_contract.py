@@ -42,3 +42,20 @@ def test_local_backup_includes_puja_samagri_checklists():
     assert "familyPanditSamagri:" in frontend
     assert "(?:familyPanditPuja|familyPanditSamagri)" in frontend
     assert "loadPujaSamagri();" in frontend
+
+
+def test_puja_samagri_english_localizes_notes_quantities_and_status():
+    import json
+
+    data = json.loads((ROOT / "data" / "puja_samagri.json").read_text(encoding="utf-8"))
+    assert all(entry.get("tradition_note_en") for entry in data["items"])
+    assert all(
+        item.get("quantity_hint_en")
+        for entry in data["items"]
+        for item in entry["items"]
+    )
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    assert "entry.tradition_note_en" in html
+    assert "material.quantity_hint_en" in html
+    assert "Prepared: " in html
+    assert "' • optional'" in html
