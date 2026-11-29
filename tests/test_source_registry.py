@@ -12,7 +12,7 @@ SPEC.loader.exec_module(VALIDATOR)
 def test_candidate_source_registry_is_valid():
     data = json.loads((ROOT / "data" / "scripture_source_registry.json").read_text(encoding="utf-8"))
     assert data["status"] == "candidate_sources"
-    assert len(data["sources"]) == 1 and len(data["editions"]) == 19
+    assert len(data["sources"]) == 2 and len(data["editions"]) == 20
     assert VALIDATOR.validate_registry(data) == []
 
 
@@ -58,8 +58,8 @@ def test_ingestion_ready_rejects_unknown_rights():
 def test_chapter_revision_records_are_pinned_but_not_cleared_or_ingested():
     data = json.loads((ROOT / "data" / "scripture_source_registry.json").read_text(encoding="utf-8"))
     assert data["status"] == "candidate_sources"
-    assert len(data["sources"]) == 1
-    assert len(data["editions"]) == 19
+    assert len(data["sources"]) == 2
+    assert len(data["editions"]) == 20
     source = data["sources"][0]
     landing = next(e for e in data["editions"] if e["edition_id"] == "bhagavad-gita.sanskrit.wikisource.rev407843")
     chapter_editions = [e for e in data["editions"] if ".chapter-" in e["edition_id"]]
@@ -73,4 +73,14 @@ def test_chapter_revision_records_are_pinned_but_not_cleared_or_ingested():
     assert len({e["edition_id"] for e in chapter_editions}) == 18
     assert all(e["text_status"] == "metadata_only" and e["rights_status"] == "unknown" for e in chapter_editions)
     assert all("oldid=" in e["edition_label"] for e in chapter_editions)
+
+    # The separate Unlicense source is eligible and ingested; this does not
+    # silently clear the independent Wikisource chapter records.
+    unlicense = next(s for s in data["sources"] if s["source_id"] == "bhagavad-gita.sanskrit.gita-unlicense")
+    unlicense_ed = next(e for e in data["editions"] if e["source_id"] == unlicense["source_id"])
+    assert unlicense["rights_status"] == "public_domain"
+    assert unlicense["ingestion_status"] == "text_ingested"
+    assert unlicense_ed["rights_status"] == "public_domain"
+    assert unlicense_ed["text_status"] == "digitized"
+    assert "Unlicense" in unlicense["rights_evidence"]
     assert VALIDATOR.validate_registry(data) == []
