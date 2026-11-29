@@ -7,7 +7,7 @@ Both paths still rely on approximate Lahiri ayanamsa and need expert validation.
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from math import floor
+from math import floor, isfinite
 
 from vedic_calc import NAKSHATRAS, norm, nakshatra_name, tropical_longitudes, ayanamsa_lahiri_approx, mean_node_longitudes
 
@@ -20,10 +20,17 @@ DASHA_TOTAL = 120.0
 YEAR_DAYS = 365.2425
 
 
+def _validated_longitude(longitude: float) -> float:
+    """Normalize a finite numeric longitude; reject booleans and malformed values."""
+    if isinstance(longitude, bool) or not isinstance(longitude, (int, float)) or not isfinite(longitude):
+        raise ValueError("longitude must be a finite number")
+    return norm(float(longitude))
+
+
 def navamsa_sign(longitude: float) -> str:
     """Return D9 sign using classical movable/fixed/dual sign starting points."""
     from vedic_calc import SIGNS
-    value = norm(longitude)
+    value = _validated_longitude(longitude)
     rashi = int(value // 30)
     pada = min(8, int((value % 30) / NAVAMSA_SPAN))
     if rashi % 3 == 0:       # movable: begin from same sign
@@ -116,9 +123,9 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
 def divisional_sign(longitude: float, division: int, method: str) -> str:
     """Map a sidereal longitude to a classical varga sign for supported methods."""
     from vedic_calc import SIGNS
-    if not isinstance(division, int) or division < 1 or division > 30:
+    if isinstance(division, bool) or not isinstance(division, int) or division < 1 or division > 30:
         raise ValueError("division must be an integer between 1 and 30")
-    value = norm(longitude)
+    value = _validated_longitude(longitude)
     rashi = int(value // 30)
     part = min(division - 1, int((value % 30) / (30.0 / division)))
     if method == "hora":
