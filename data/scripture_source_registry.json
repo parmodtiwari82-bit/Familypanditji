@@ -310,7 +310,9 @@
       "rights_status": "public_domain",
       "rights_evidence": "Repository LICENSE is The Unlicense (public-domain dedication): https://github.com/gita/gita/blob/c6fce39595445768876ddbb8d1268a9c935e1d2b/LICENSE. Exact source JSON: https://github.com/gita/gita/blob/c6fce39595445768876ddbb8d1268a9c935e1d2b/data/verse.json.",
       "rights_url": "https://unlicense.org/",
-      "notes": "701 records across 18 chapters. Only the Sanskrit `text` field was retained; transliteration, word meanings, translations and other commentary fields were excluded. Text is trimmed but otherwise preserved, including speaker labels and verse-number markers. This is a digital transcription dataset, not a critical edition; cross-check against independent witnesses before labeling canonical or verified."
+      "notes": "701 records across 18 chapters. Only the Sanskrit `text` field was retained; transliteration, word meanings, translations and other commentary fields were excluded. Text is trimmed but otherwise preserved, including speaker labels and verse-number markers. This is a digital transcription dataset, not a critical edition; cross-check against independent witnesses before labeling canonical or verified.",
+      "textual_verification_status": "not_independently_cross_checked",
+      "extraction_confidence_basis": "Exact extraction of the upstream JSON text field; this score does not measure textual authenticity, variant agreement, or critical-edition verification."
     }
   ],
   "policy": "No source is treated as ingested or cleared until edition-level and rights evidence are recorded. Candidate metadata is not proof of textual authenticity or religious correctness."

@@ -40,6 +40,7 @@ def test_resolves_edition_specific_passage_and_location():
     assert found[0]["edition_id"] == "gita.edition1"
     assert found[0]["location"] == "अध्याय 2, श्लोक 47"
     assert found[0]["citation_status"] == "citation_resolved"
+    assert found[0]["textual_verification_status"] == "not_recorded"
 
 
 def test_unknown_or_restricted_rights_never_return_citations():

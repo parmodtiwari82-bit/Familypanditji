@@ -90,6 +90,8 @@ def resolve_passages(query: str, registry: dict[str, Any],
             "citation_status": "citation_resolved",
             "rights_status": edition.get("rights_status"),
             "extraction_confidence": confidence,
+            "extraction_confidence_basis": edition.get("extraction_confidence_basis"),
+            "textual_verification_status": edition.get("textual_verification_status", "not_recorded"),
         })
         if len(results) >= max(1, min(int(limit), 20)):
             break
