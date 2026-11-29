@@ -268,25 +268,26 @@ async function loadPujaSamagri(){
  status.textContent='सामग्री सूची लोड हो रही है…';target.replaceChildren();
  try{
   const response=await fetch('/api/puja-samagri?'+params.toString());if(!response.ok)throw new Error('catalogue unavailable');
-  const data=await response.json();status.textContent=data.count+' पूजा चेकलिस्ट • '+data.note_hi;
+  const data=await response.json();status.textContent=lang.value==='en'?data.count+' puja checklists • Starter lists; follow your family tradition.':data.count+' पूजा चेकलिस्ट • '+data.note_hi;
   for(const entry of data.checklists){
    const card=document.createElement('article');card.className='tile';card.style.cursor='default';
    const title=document.createElement('b');title.textContent=lang.value==='en'?entry.title_en:entry.title_hi;
-   const note=document.createElement('p');note.className='hint';note.textContent=entry.tradition_note_hi||data.note_hi;
+   const note=document.createElement('p');note.className='hint';note.textContent=lang.value==='en'?(entry.tradition_note_en||'Materials may vary by family and regional tradition.'):(entry.tradition_note_hi||data.note_hi);
    const list=document.createElement('ul'),checks=readPujaSamagriChecks(entry.id,entry.items.length),progress=document.createElement('p');progress.className='hint';progress.setAttribute('aria-live','polite');
-   const update=()=>{const done=checks.filter(Boolean).length;progress.textContent='तैयारी: '+done+'/'+entry.items.length+' सामग्री';};
+   const update=()=>{const done=checks.filter(Boolean).length;progress.textContent=lang.value==='en'?'Prepared: '+done+'/'+entry.items.length+' items':'तैयारी: '+done+'/'+entry.items.length+' सामग्री';};
    entry.items.forEach((material,index)=>{
     const li=document.createElement('li'),label=document.createElement('label'),input=document.createElement('input');
     input.type='checkbox';input.checked=checks[index];input.style.marginRight='8px';
-    const optional=material.optional?' • वैकल्पिक':' • आवश्यक सूची';
-    label.append(input,document.createTextNode((lang.value==='en'?material.name_en:material.name_hi)+optional+' — '+material.quantity_hint_hi));
+    const optional=lang.value==='en'?(material.optional?' • optional':' • on checklist'):(material.optional?' • वैकल्पिक':' • आवश्यक सूची');
+    const quantity=lang.value==='en'?(material.quantity_hint_en||'As appropriate'):material.quantity_hint_hi;
+    label.append(input,document.createTextNode((lang.value==='en'?material.name_en:material.name_hi)+optional+' — '+quantity));
     input.onchange=()=>{checks[index]=input.checked;try{localStorage.setItem(pujaSamagriStorageKey(entry.id),JSON.stringify(checks));}catch(error){}update();};
     li.className='hint';li.append(label);list.append(li);
    });
    update();card.append(title,note,progress,list);target.append(card);
   }
-  if(!data.count)status.textContent='इस खोज से कोई चेकलिस्ट नहीं मिली। दूसरा शब्द आज़माएँ।';
- }catch(error){status.textContent='पूजा सामग्री सूची अभी उपलब्ध नहीं है। कृपया कुछ देर बाद पुनः प्रयास करें।';}
+  if(!data.count)status.textContent=lang.value==='en'?'No checklist found. Try another search term.':'इस खोज से कोई चेकलिस्ट नहीं मिली। दूसरा शब्द आज़माएँ।';
+ }catch(error){status.textContent=lang.value==='en'?'Puja materials are temporarily unavailable. Please try again shortly.':'पूजा सामग्री सूची अभी उपलब्ध नहीं है। कृपया कुछ देर बाद पुनः प्रयास करें।';}
 }
 document.getElementById('pujaSamagriSearchButton').onclick=loadPujaSamagri;
 document.getElementById('pujaSamagriSearch').addEventListener('keydown',event=>{if(event.key==='Enter')loadPujaSamagri()});
