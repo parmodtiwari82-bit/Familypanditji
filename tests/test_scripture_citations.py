@@ -27,6 +27,15 @@ def fixture(rights="public_domain", confidence=0.99):
     return registry, manifest, catalogue
 
 
+def test_real_ingested_gita_catalogue_resolves_with_provenance_metadata():
+    found = MODULE.load_and_resolve("धर्मक्षेत्रे कुरुक्षेत्रे", ROOT)
+    assert found
+    assert found[0]["passage_id"] == "bg-01-01"
+    assert found[0]["location"] == "अध्याय 1, श्लोक 1"
+    assert found[0]["textual_verification_status"] == "not_independently_cross_checked"
+    assert "does not measure textual authenticity" in found[0]["extraction_confidence_basis"]
+
+
 def test_empty_corpus_returns_no_citations():
     assert MODULE.resolve_passages("कर्म", {"sources":[],"editions":[]},
                                    {"artifacts":[]}, {"passages":[]}) == []
