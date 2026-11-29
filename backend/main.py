@@ -754,7 +754,7 @@ def release_readiness():
 def readiness_probe():
     """Check local files/catalogues needed to serve the beta; not a production go-live check."""
     required_files = [
-        "index.html", "manifest.webmanifest", "sw.js", "privacy.html", "terms.html",
+        "index.html", "manifest.webmanifest", "sw.js", "privacy.html", "terms.html", "data/puja_samagri.json",
         "icons/panditji.svg", "data/knowledge_hi.json", "data/puja_guides.json",
         "data/samskaras.json", "data/ecosystem_modules.json", "data/pandit_directory.json",
         "data/temples.json",
@@ -1186,6 +1186,60 @@ def satyanarayan_katha_demo():
     except (OSError, json.JSONDecodeError):
         raise HTTPException(status_code=503, detail="Satyanarayan Katha demo is unavailable.")
     return payload
+
+
+@app.get("/api/puja-samagri")
+def puja_samagri(q: str | None = Query(default=None, max_length=120),
+                 category: str | None = Query(default=None, max_length=60)):
+    """Search starter puja material checklists; never imply universal ritual requirements."""
+    catalog_path = PROJECT_ROOT / "data" / "puja_samagri.json"
+    try:
+        with catalog_path.open(encoding="utf-8") as handle:
+            payload = json.load(handle)
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        raise HTTPException(status_code=503, detail="Puja samagri catalogue is unavailable.")
+    items = payload.get("items", [])
+    if not isinstance(items, list):
+        raise HTTPException(status_code=503, detail="Puja samagri catalogue format is invalid.")
+    if category and category.strip():
+        wanted = category.strip().casefold()
+        items = [entry for entry in items if str(entry.get("category", "")).casefold() == wanted]
+    if q and q.strip():
+        query = normalize_search_text(q)
+        items = [
+            entry for entry in items
+            if query in normalize_search_text(str(entry.get("title_hi", "")))
+            or query in normalize_search_text(str(entry.get("title_en", "")))
+            or query in normalize_search_text(str(entry.get("id", "")))
+            or any(
+                query in normalize_search_text(str(material.get(field, "")))
+                for material in entry.get("items", [])
+                for field in ("name_hi", "name_en", "id")
+            )
+        ]
+    return {
+        "status": payload.get("status", "starter_checklists_tradition_dependent"),
+        "note_hi": payload.get("note_hi", ""),
+        "count": len(items),
+        "checklists": items,
+    }
+
+
+@app.get("/api/puja-samagri/{puja_id}")
+def puja_samagri_detail(puja_id: str):
+    """Return one checklist by stable ID, preserving tradition and optional-item notes."""
+    catalog_path = PROJECT_ROOT / "data" / "puja_samagri.json"
+    try:
+        with catalog_path.open(encoding="utf-8") as handle:
+            payload = json.load(handle)
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        raise HTTPException(status_code=503, detail="Puja samagri catalogue is unavailable.")
+    checklist = next((entry for entry in payload.get("items", [])
+                      if entry.get("id") == puja_id), None)
+    if checklist is None:
+        raise HTTPException(status_code=404, detail="Puja samagri checklist was not found.")
+    return {"checklist": checklist, "note_hi": payload.get("note_hi", ""),
+            "status": payload.get("status", "starter_checklists_tradition_dependent")}
 
 
 @app.get("/api/puja-guides")
