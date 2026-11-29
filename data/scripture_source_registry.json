@@ -15,6 +15,20 @@
       "rights_evidence": "The exact Sanskrit Wikisource page revision 407843 displays a footer licensing the page text under Creative Commons Attribution-ShareAlike (CC BY-SA 4.0). License terms: https://creativecommons.org/licenses/by-sa/4.0/. Reuse must provide attribution, link the license, indicate changes, and distribute adaptations under the same or a compatible license. This record covers the Wikisource transcription; it does not certify textual accuracy or a particular printed recension.",
       "rights_notes": "Only the original Sanskrit verse text is in scope for ingestion. Do not ingest commentaries, translations, introductions, or other page material under this record. The page is a collaborative digital transcription, not a documented critical edition; compare text against independent edition witnesses before marking any passage as cross-checked.",
       "ingestion_status": "metadata_only"
+    },
+    {
+      "source_id": "bhagavad-gita.sanskrit.gita-unlicense",
+      "work_title": "भगवद्गीता — मूल संस्कृत पाठ",
+      "tradition": "Mahabharata; Bhagavad Gita",
+      "language": "Sanskrit",
+      "script": "Devanagari",
+      "source_type": "primary_text",
+      "access_url": "https://github.com/gita/gita/tree/c6fce39595445768876ddbb8d1268a9c935e1d2b/data",
+      "access_status": "accessible",
+      "rights_status": "public_domain",
+      "rights_evidence": "The upstream repository's LICENSE file at https://github.com/gita/gita/blob/c6fce39595445768876ddbb8d1268a9c935e1d2b/LICENSE dedicates the repository contents to the public domain under The Unlicense. The pinned source data file is data/verse.json at commit c6fce39595445768876ddbb8d1268a9c935e1d2b. Only its Sanskrit text field was extracted; translations/commentaries/audio and other files were not ingested. Verify the upstream license and data provenance before future updates.",
+      "rights_notes": "The Unlicense is permissive for commercial and non-commercial reuse. Provenance is retained even though attribution is not required. This is a community digital dataset, not a critical edition; do not treat its wording or verse segmentation as a critically established recension. Any translations/commentaries are out of scope.",
+      "ingestion_status": "text_ingested"
     }
   ],
   "editions": [
@@ -283,6 +297,20 @@
       "rights_evidence": "Chapter page revision URL recorded: https://sa.wikisource.org/w/index.php?title=%E0%A4%AD%E0%A4%97%E0%A4%B5%E0%A4%A6%E0%A5%8D%E0%A4%97%E0%A5%80%E0%A4%A4%E0%A4%BE%2F%E0%A4%AE%E0%A5%8B%E0%A4%95%E0%A5%8D%E0%A4%B7%E0%A4%B8%E0%A4%82%E0%A4%A8%E0%A5%8D%E0%A4%AF%E0%A4%BE%E0%A4%B8%E0%A4%AF%E0%A5%8B%E0%A4%97%E0%A4%83&oldid=216850. Chapter-specific footer/license evidence has not yet been independently captured; do not ingest or redistribute this chapter until rights are verified.",
       "rights_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "notes": "Page-level revision pin recorded from the chapter's own permanent-link footer. Page contains base Sanskrit verses and commentary layers; verse-only extraction must be designed and tested separately. This record does not assert that the whole page is CC BY-SA 4.0 or that the text is a critical edition."
+    },
+    {
+      "edition_id": "bhagavad-gita.sanskrit.gita-unlicense.commit-c6fce395",
+      "source_id": "bhagavad-gita.sanskrit.gita-unlicense",
+      "edition_label": "gita/gita data/verse.json, pinned commit c6fce39595445768876ddbb8d1268a9c935e1d2b",
+      "publisher_or_repository": "gita/gita contributors (GitHub repository)",
+      "publication_year": null,
+      "isbn_or_catalogue_id": "Git commit c6fce39595445768876ddbb8d1268a9c935e1d2b; data/verse.json blob 7442434baa609e3fc85f6dd90a4124f0b8bb6ccf",
+      "language": "Sanskrit",
+      "text_status": "digitized",
+      "rights_status": "public_domain",
+      "rights_evidence": "Repository LICENSE is The Unlicense (public-domain dedication): https://github.com/gita/gita/blob/c6fce39595445768876ddbb8d1268a9c935e1d2b/LICENSE. Exact source JSON: https://github.com/gita/gita/blob/c6fce39595445768876ddbb8d1268a9c935e1d2b/data/verse.json.",
+      "rights_url": "https://unlicense.org/",
+      "notes": "701 records across 18 chapters. Only the Sanskrit `text` field was retained; transliteration, word meanings, translations and other commentary fields were excluded. Text is trimmed but otherwise preserved, including speaker labels and verse-number markers. This is a digital transcription dataset, not a critical edition; cross-check against independent witnesses before labeling canonical or verified."
     }
   ],
   "policy": "No source is treated as ingested or cleared until edition-level and rights evidence are recorded. Candidate metadata is not proof of textual authenticity or religious correctness."
