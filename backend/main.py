@@ -1455,6 +1455,25 @@ def unified_search(q: str, language: str = "hi", limit: int = 20):
                   *guide.get("steps_hi", []), *guide.get("steps_en", [])]
         add_result("puja-guide", str(guide.get("id", "")), title, fields, snippet)
 
+    samagri_path = PROJECT_ROOT / "data" / "puja_samagri.json"
+    try:
+        with samagri_path.open(encoding="utf-8") as handle:
+            checklists = json.load(handle).get("items", [])
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        checklists = []
+    for checklist in checklists:
+        title_field = "title_en" if language == "en" else "title_hi"
+        title = str(checklist.get(title_field) or checklist.get("title_hi", ""))
+        note = str(checklist.get("tradition_note_hi", ""))
+        materials = checklist.get("items", [])
+        fields = [
+            checklist.get("title_hi", ""), checklist.get("title_en", ""), note,
+            *(material.get("name_hi", "") for material in materials),
+            *(material.get("name_en", "") for material in materials),
+        ]
+        snippet = note or "प्रारंभिक सामग्री सूची; अपनी परंपरा के अनुसार जाँचें।"
+        add_result("puja-samagri", str(checklist.get("id", "")), title, fields, snippet)
+
     # Prefer exact title matches, then stable source order; never imply scriptural verification.
     results.sort(key=lambda item: 0 if normalize_search_text(item["title"]) == query else 1)
     return {
