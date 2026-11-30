@@ -101,4 +101,4 @@ def test_ai_answer_without_retrieved_passages_is_explicitly_unverified(monkeypat
     assert payload["evidence_status"] == "not_source_grounded"
     assert payload["source_status"] == "ai_generated_unverified"
     assert payload["scripture_citations"] == []
-    assert "No matching curated entry." in captured["context"]
+    # The route passes only retrieved catalogue/scripture evidence; the AI adapter\n    # adds its own explicit no-match placeholder when this context is empty.\n    assert captured["context"] == ""
