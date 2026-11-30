@@ -11,10 +11,10 @@ SPEC.loader.exec_module(MODULE)
 def fixture(rights="public_domain", confidence=0.99):
     registry = {
         "sources": [{"source_id":"gita.work","work_title":"Bhagavad Gita",
-                     "script":"Devanagari","rights_status":rights,"rights_evidence":"CC BY-SA 4.0","ingestion_status":"text_ingested"}],
+                     "script":"Devanagari","access_url":"https://example.org/gita","rights_url":"https://example.org/license","rights_status":rights,"rights_evidence":"Source license evidence","ingestion_status":"text_ingested"}],
         "editions": [{"edition_id":"gita.edition1","source_id":"gita.work",
                       "edition_label":"Test edition","publisher_or_repository":"Test archive",
-                      "language":"sa","rights_status":rights,"text_status":"transcribed","rights_evidence":"CC BY-SA 4.0"}]
+                      "language":"sa","rights_url":"https://example.org/edition-license","rights_status":rights,"text_status":"transcribed","rights_evidence":"Edition license evidence"}]
     }
     manifest = {"artifacts":[{"artifact_id":"gita.artifact1","source_id":"gita.work",
                               "edition_id":"gita.edition1","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}
@@ -50,6 +50,10 @@ def test_resolves_edition_specific_passage_and_location():
     assert found[0]["location"] == "अध्याय 2, श्लोक 47"
     assert found[0]["citation_status"] == "citation_resolved"
     assert found[0]["textual_verification_status"] == "not_recorded"
+    assert found[0]["source_access_url"] == "https://example.org/gita"
+    assert found[0]["rights_url"] == "https://example.org/edition-license"
+    assert found[0]["source_rights_evidence"] == "Source license evidence"
+    assert found[0]["edition_rights_evidence"] == "Edition license evidence"
 
 
 def test_unknown_or_restricted_rights_never_return_citations():
