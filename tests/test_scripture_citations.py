@@ -91,3 +91,27 @@ def test_missing_artifact_checksum_or_rights_evidence_blocks_citation():
     r, m, c = fixture()
     r["editions"][0]["rights_evidence"] = ""
     assert MODULE.resolve_passages("कर्म फल", r, m, c) == []
+
+
+
+def test_boolean_confidence_is_rejected_even_though_bool_is_an_int():
+    r, m, c = fixture(confidence=True)
+    assert MODULE.resolve_passages("कर्म फल", r, m, c) == []
+
+
+def test_confidence_above_one_or_below_zero_is_rejected():
+    for confidence in (1.01, -0.01):
+        r, m, c = fixture(confidence=confidence)
+        assert MODULE.resolve_passages("कर्म फल", r, m, c) == []
+
+
+def test_restricted_edition_blocks_citation_even_if_source_is_open():
+    r, m, c = fixture()
+    r["editions"][0]["rights_status"] = "restricted"
+    assert MODULE.resolve_passages("कर्म फल", r, m, c) == []
+
+
+def test_artifact_from_different_source_blocks_citation():
+    r, m, c = fixture()
+    m["artifacts"][0]["source_id"] = "another.work"
+    assert MODULE.resolve_passages("कर्म फल", r, m, c) == []
