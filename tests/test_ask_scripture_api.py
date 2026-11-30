@@ -57,3 +57,48 @@ def test_ai_answer_receives_scripture_context_and_keeps_citation_metadata(monkey
     assert "bg-01-01" in captured["context"]
     assert payload["scripture_citations"][0]["passage_id"] == "bg-01-01"
     assert payload["answer"] == "स्रोत सहित परीक्षण उत्तर।"
+
+
+def test_unsupported_question_fails_closed_without_ai_or_scripture_evidence(monkeypatch):
+    async def no_ai_answer(question, language, context):
+        return None
+
+    monkeypatch.setattr(backend_main, "ask_ai", no_ai_answer)
+    monkeypatch.setattr(backend_main, "load_and_resolve", lambda *args, **kwargs: [])
+
+    response = client.post(
+        "/api/ask",
+        json={"question": "किसी अज्ञात अनुष्ठान का सटीक विधान बताइए", "language": "hi"},
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["mode"] == "curated-beta-fallback"
+    assert payload["evidence_status"] == "no_source_match"
+    assert payload["source_status"] == "no_matching_source"
+    assert payload["scripture_citations"] == []
+    assert "समर्थित स्रोत नहीं मिला" in payload["answer"]
+
+
+def test_ai_answer_without_retrieved_passages_is_explicitly_unverified(monkeypatch):
+    captured = {}
+
+    async def ungrounded_ai_answer(question, language, context):
+        captured["context"] = context
+        return "यह केवल एक सामान्य, अप्रमाणित उत्तर है।"
+
+    monkeypatch.setattr(backend_main, "ask_ai", ungrounded_ai_answer)
+    monkeypatch.setattr(backend_main, "load_and_resolve", lambda *args, **kwargs: [])
+
+    response = client.post(
+        "/api/ask",
+        json={"question": "किसी अज्ञात अनुष्ठान का सटीक विधान बताइए", "language": "hi"},
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["mode"] == "ai-provider"
+    assert payload["evidence_status"] == "not_source_grounded"
+    assert payload["source_status"] == "ai_generated_unverified"
+    assert payload["scripture_citations"] == []
+    assert "No matching curated entry." in captured["context"]
