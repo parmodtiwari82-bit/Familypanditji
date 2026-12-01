@@ -17,6 +17,8 @@ def validate_manifest(manifest, registry):
     errors = []
     if not isinstance(manifest, dict):
         return ["manifest root must be an object"]
+    if not isinstance(registry, dict):
+        return ["registry root must be an object"]
     if manifest.get("manifest_version") != "1.0.0":
         errors.append("manifest_version must be 1.0.0")
     records = manifest.get("artifacts")
@@ -33,7 +35,8 @@ def validate_manifest(manifest, registry):
         artifact_id = item.get("artifact_id")
         if not isinstance(artifact_id, str) or not artifact_id.strip() or artifact_id in seen:
             errors.append(f"{label}: artifact_id must be non-empty and unique")
-        seen.add(artifact_id)
+        if isinstance(artifact_id, str):
+            seen.add(artifact_id)
         source = sources.get(item.get("source_id"))
         edition = editions.get(item.get("edition_id"))
         if source is None:
@@ -42,10 +45,18 @@ def validate_manifest(manifest, registry):
             errors.append(f"{label}: edition_id does not resolve")
         elif edition.get("source_id") != item.get("source_id"):
             errors.append(f"{label}: edition does not belong to source")
-        if source and (source.get("rights_status") not in SAFE_RIGHTS or source.get("ingestion_status") == "blocked"):
-            errors.append(f"{label}: source rights/status do not permit ingestion")
-        if edition and edition.get("rights_status") not in SAFE_RIGHTS:
-            errors.append(f"{label}: edition rights do not permit ingestion")
+        if source:
+            if source.get("rights_status") not in SAFE_RIGHTS or source.get("ingestion_status") == "blocked":
+                errors.append(f"{label}: source rights/status do not permit ingestion")
+            if not isinstance(source.get("access_url"), str) or not source["access_url"].strip():
+                errors.append(f"{label}: source access_url is required")
+            if not isinstance(source.get("rights_evidence"), str) or not source["rights_evidence"].strip():
+                errors.append(f"{label}: source rights_evidence is required")
+        if edition:
+            if edition.get("rights_status") not in SAFE_RIGHTS:
+                errors.append(f"{label}: edition rights do not permit ingestion")
+            if not isinstance(edition.get("rights_evidence"), str) or not edition["rights_evidence"].strip():
+                errors.append(f"{label}: edition rights_evidence is required")
         for key in ("artifact_type", "storage_ref", "acquired_at", "acquisition_method", "sha256", "extraction_method", "extraction_tool", "extraction_tool_version", "language", "script", "structural_location"):
             if not isinstance(item.get(key), str) or not item[key].strip():
                 errors.append(f"{label}: {key} must be non-empty")
