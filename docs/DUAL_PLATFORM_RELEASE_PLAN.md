@@ -2,7 +2,9 @@
 
 ## Release target
 
-- Product readiness target: 2026-12-31.
+- Product release-candidate readiness target: 2026-12-25.
+- Owner procurement and production setup window: 2026-12-26 through 2026-12-29.
+- Final end-to-end testing and go/no-go: 2026-12-31.
 - Public launch target: 2027-01-01, subject to the release gates below.
 - Supported launch surfaces: Android and iOS, with a responsive web/PWA fallback for both platforms.
 
@@ -15,6 +17,8 @@ These are project targets, not a guarantee of app-store approval or of third-par
 - Therefore the current product is a web/PWA beta, not yet a signed Android or iOS store application.
 
 ## Delivery approach
+
+The 25 December target is for a tested product release candidate and a clear owner handoff—not a claim that external hosting, store accounts, signing credentials or third-party approvals are already available. Prioritize the shared PWA and backend journeys first; native store artifacts must pass their own build and device gates.
 
 1. Keep one shared product and backend; do not fork product logic by platform.
 2. Complete and test the responsive PWA so users can install it from supported Android and iOS browsers as an interim route.
