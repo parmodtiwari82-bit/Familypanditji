@@ -102,6 +102,33 @@
       "use": "Discovery index for Vedic, Purāṇic, Āgamic and Śāstra material, and identification of pre-1929 edition alternatives.",
       "limits": "Do not import the repository wholesale. Inspect each corpus item, edition, rights notice and file; exclude GRETIL NC material and any modern copyrighted translation.",
       "status": "discovery_index_only"
+    },
+    {
+      "source_id": "vedic-heritage-portal-ignca",
+      "name": "Vedic Heritage Portal — IGNCA / Ministry of Culture",
+      "url": "https://vedicheritage.gov.in/Samhitas/",
+      "rights_candidate": "Official discovery/archive for Vedic Samhita recensions; reuse licence not established from portal listing",
+      "use": "Map branch-specific Rigveda, Yajurveda, Samaveda and Atharvaveda Samhitas, manuscripts and recitation variants.",
+      "limits": "Portal access does not itself grant bulk republication rights. Check each audio, video, manuscript scan, transcript and text file licence before ingestion.",
+      "status": "discovery_only_rights_pending"
+    },
+    {
+      "source_id": "living-bliss-purana-catalogue",
+      "name": "Living Bliss Digital Library — Purana catalogue",
+      "url": "https://library.livingbliss.org/puranas",
+      "rights_candidate": "Current catalogue includes 18 Sanskrit Purana texts; inspected Vishnu and Shiva records inherit GRETIL CC BY-NC-SA 4.0 terms",
+      "use": "Discovery of Purana coverage, chapter extents, edition labels and source provenance.",
+      "limits": "CC BY-NC-SA material is excluded from the general commercial-capable product corpus unless rights holder grants separate permission. Verify each Purana independently.",
+      "status": "discovery_only_noncommercial_source_excluded"
+    },
+    {
+      "source_id": "sanskritdocuments-purana-index",
+      "name": "Sanskrit Documents — Purana index",
+      "url": "https://www.sanskritdocuments.org/sanskrit/purana/",
+      "rights_candidate": "Volunteer-prepared texts; site terms restrict reposting/commercial use without permission",
+      "use": "Discovery and title/coverage cross-check only.",
+      "limits": "Do not copy or upload texts without written permission.",
+      "status": "reference_only_permission_required"
     }
   ],
   "work_inventory": [
@@ -164,11 +191,37 @@
     }
   ],
   "next_ingestion_order": [
-    "Complete page/revision-level rights and edition checks for Sanskrit Wikisource and Digital Corpus of Sanskrit.",
-    "Import and validate a small complete text unit from a permissively licensed source; preserve original text and source metadata.",
-    "Add automated structural checks, checksums, and verse/section counts.",
-    "Expand systematically across four Vedas, Upanishads, 18 Mahapuranas, Itihasa and other Shastras.",
-    "Expose only ingested, rights-cleared, quality-labelled texts to the in-app search and AI answer engine."
+    "Map the 13 principal and wider 108 Upanishad collection to exact Sanskrit source pages; verify each page licence and recension.",
+    "Use Vedic Heritage Portal to map branch-specific Samhita contents; obtain a text-specific redistribution basis before copying.",
+    "Identify public-domain Sanskrit Purana print editions and page-level reusable transcriptions; do not import GRETIL NC texts into the commercial-capable corpus without permission.",
+    "Import only one complete, rights-cleared text unit at a time; record source, edition, licence, checksum and structural coverage.",
+    "Add automated verse/section validation and in-app search/citation tests after each import."
   ],
-  "last_reviewed": "2026-12-02"
+  "last_reviewed": "2026-12-02",
+  "research_findings": {
+    "checked_at": "2026-12-02",
+    "vedas": {
+      "candidate": "Vedic Heritage Portal lists branch-specific Samhitas for all four Vedas",
+      "url": "https://vedicheritage.gov.in/Samhitas/",
+      "reuse_status": "not_cleared",
+      "reason": "Official archive is a discovery lead; portal listing does not prove downloadable text/audio/video redistribution rights."
+    },
+    "upanishads": {
+      "candidate": "Vedyatra states its Sanskrit Veda and Upanishad base texts are public domain and edition-labelled",
+      "url": "https://vedyatra.org/copyright/",
+      "reuse_status": "candidate_per_work_verification",
+      "reason": "Do not copy translations, introductions, artwork or music; capture each Sanskrit work's named edition and exact source page."
+    },
+    "puranas": {
+      "candidate": "Purana catalogues expose Sanskrit originals, but many current electronic editions are GRETIL-derived",
+      "url": "https://library.livingbliss.org/puranas",
+      "reuse_status": "not_cleared_for_commercial_corpus",
+      "reason": "Inspected Viṣṇu and Śiva Purāṇa records carry CC BY-NC-SA 4.0; exclude unless separate commercial permission is obtained. Sanskrit Documents warns against commercial reposting without permission."
+    },
+    "other_shastras": {
+      "candidate": "Digital Corpus of Sanskrit and item-specific Sanskrit Wikisource records",
+      "reuse_status": "per_item_review_required",
+      "reason": "Use only exact source records with permissive licence, edition and provenance. Exclude NC/reference-only items."
+    }
+  }
 }
