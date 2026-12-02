@@ -29,6 +29,20 @@
       "rights_evidence": "The upstream repository's LICENSE file at https://github.com/gita/gita/blob/c6fce39595445768876ddbb8d1268a9c935e1d2b/LICENSE dedicates the repository contents to the public domain under The Unlicense. The pinned source data file is data/verse.json at commit c6fce39595445768876ddbb8d1268a9c935e1d2b. Only its Sanskrit text field was extracted; translations/commentaries/audio and other files were not ingested. Verify the upstream license and data provenance before future updates.",
       "rights_notes": "The Unlicense is permissive for commercial and non-commercial reuse. Provenance is retained even though attribution is not required. This is a community digital dataset, not a critical edition; do not treat its wording or verse segmentation as a critically established recension. Any translations/commentaries are out of scope.",
       "ingestion_status": "text_ingested"
+    },
+    {
+      "source_id": "isha-upanishad.sanskrit.wikisource-kanva",
+      "work_title": "ईशोपनिषत् — मूल संस्कृत पाठ",
+      "tradition": "Shukla Yajurveda; Vajasaneyi Samhita; Isha Upanishad",
+      "language": "Sanskrit",
+      "script": "Devanagari",
+      "source_type": "primary_text",
+      "access_url": "https://sa.wikisource.org/w/index.php?title=ईशोपनिषत्&oldid=37761",
+      "access_status": "accessible",
+      "rights_status": "open_licence",
+      "rights_evidence": "The exact Sanskrit Wikisource revision oldid=37761 displays the Creative Commons Attribution-ShareAlike license. License: CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/.",
+      "rights_notes": "Kanva recension, 18 mantras. Attribution to Sanskrit Wikisource contributors is retained; adaptations must be distributed under CC BY-SA 4.0. This transcription is not a critical-edition claim.",
+      "ingestion_status": "text_ingested"
     }
   ],
   "editions": [
@@ -313,6 +327,20 @@
       "notes": "701 records across 18 chapters. Only the Sanskrit `text` field was retained; transliteration, word meanings, translations and other commentary fields were excluded. Text is trimmed but otherwise preserved, including speaker labels and verse-number markers. This is a digital transcription dataset, not a critical edition; cross-check against independent witnesses before labeling canonical or verified.",
       "textual_verification_status": "not_independently_cross_checked",
       "extraction_confidence_basis": "Exact extraction of the upstream JSON text field; this score does not measure textual authenticity, variant agreement, or critical-edition verification."
+    },
+    {
+      "edition_id": "isha-upanishad.sanskrit.wikisource-kanva.rev37761",
+      "source_id": "isha-upanishad.sanskrit.wikisource-kanva",
+      "edition_label": "ईशोपनिषत् — Sanskrit Wikisource stable revision oldid=37761",
+      "publisher_or_repository": "Sanskrit Wikisource contributors",
+      "publication_year": null,
+      "isbn_or_catalogue_id": "Wikisource page revision oldid=37761",
+      "language": "Sanskrit",
+      "text_status": "text_ingested",
+      "rights_status": "open_licence",
+      "rights_evidence": "Page footer states Creative Commons Attribution/Share-Alike; exact revision https://sa.wikisource.org/w/index.php?title=ईशोपनिषत्&oldid=37761.",
+      "rights_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "notes": "Kanva recension; 18 mantras with opening and closing invocations. Digital transcription; independent textual review remains pending."
     }
   ],
   "policy": "No source is treated as ingested or cleared until edition-level and rights evidence are recorded. Candidate metadata is not proof of textual authenticity or religious correctness."
