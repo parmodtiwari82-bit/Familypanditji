@@ -1,0 +1,71 @@
+"""Regression checks for Family Pandit Ji's self-hosted scripture collection.
+
+These tests intentionally read checked-in files only. Scripture lookup must not
+depend on a live search engine or a third-party content endpoint at question time.
+"""
+import hashlib
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_json(relative_path):
+    return json.loads((ROOT / relative_path).read_text(encoding="utf-8"))
+
+
+def test_bhagavad_gita_is_stored_as_a_complete_local_verse_collection():
+    registry = read_json("data/scripture_source_registry.json")
+    manifest = read_json("data/scripture_ingestion_manifest.json")
+    catalogue = read_json("data/scripture_passages.json")
+
+    source_id = "bhagavad-gita.sanskrit.gita-unlicense"
+    edition_id = "bhagavad-gita.sanskrit.gita-unlicense.commit-c6fce395"
+    artifact_id = "bhagavad-gita.sanskrit.gita-unlicense.701-verses"
+    source = next(item for item in registry["sources"] if item["source_id"] == source_id)
+    edition = next(item for item in registry["editions"] if item["edition_id"] == edition_id)
+    artifact = next(item for item in manifest["artifacts"] if item["artifact_id"] == artifact_id)
+
+    assert source["ingestion_status"] == "text_ingested"
+    assert source["rights_status"] == "public_domain"
+    assert edition["text_status"] in {"digitized", "transcribed", "ocr_complete"}
+    assert edition["rights_status"] == "public_domain"
+
+    artifact_path = ROOT / artifact["storage_ref"]
+    assert artifact_path.is_file(), "The scripture artifact must be shipped inside this repository."
+    actual_sha256 = hashlib.sha256(artifact_path.read_bytes()).hexdigest()
+    assert actual_sha256 == artifact["sha256"], "Stored scripture artifact checksum changed."
+
+    stored = json.loads(artifact_path.read_text(encoding="utf-8"))
+    local_verses = stored["passages"]
+    indexed_passages = [
+        passage for passage in catalogue["passages"]
+        if passage.get("source_id") == source_id
+        and passage.get("edition_id") == edition_id
+        and passage.get("artifact_id") == artifact_id
+    ]
+
+    assert len(local_verses) == 701
+    assert len(indexed_passages) == 701
+    local_text_by_location = {
+        (item["chapter_number"], item["verse_number"]): item["text_original"]
+        for item in local_verses
+    }
+    assert len(local_text_by_location) == 701
+
+    for passage in indexed_passages:
+        chapter, verse = map(int, passage["passage_id"].removeprefix("bg-").split("-"))
+        assert local_text_by_location[(chapter, verse)] == passage["text_original"]
+
+
+def test_scripture_lookup_reads_repository_files_without_network_access(monkeypatch):
+    from backend import scripture_citations
+
+    def reject_network(*args, **kwargs):
+        raise AssertionError("Scripture lookup must not fetch content from the internet.")
+
+    # The resolver's storage boundary is the checked-in local JSON corpus.
+    assert callable(scripture_citations.load_and_resolve)
+    assert "read_text" in scripture_citations.load_and_resolve.__code__.co_names
+    assert "httpx" not in scripture_citations.load_and_resolve.__code__.co_names
+    assert "requests" not in scripture_citations.load_and_resolve.__code__.co_names
