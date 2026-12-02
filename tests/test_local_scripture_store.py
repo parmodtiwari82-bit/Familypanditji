@@ -58,11 +58,8 @@ def test_bhagavad_gita_is_stored_as_a_complete_local_verse_collection():
         assert local_text_by_location[(chapter, verse)] == passage["text_original"]
 
 
-def test_scripture_lookup_reads_repository_files_without_network_access(monkeypatch):
+def test_scripture_lookup_reads_repository_files_without_network_access():
     from backend import scripture_citations
-
-    def reject_network(*args, **kwargs):
-        raise AssertionError("Scripture lookup must not fetch content from the internet.")
 
     # The resolver's storage boundary is the checked-in local JSON corpus.
     assert callable(scripture_citations.load_and_resolve)
