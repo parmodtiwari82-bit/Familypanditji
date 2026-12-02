@@ -57,6 +57,20 @@
       "rights_evidence": "The cited stable page revision oldid=407400 states the page text is available under Creative Commons Attribution-ShareAlike; license link https://creativecommons.org/licenses/by-sa/4.0/.",
       "rights_notes": "Attribution to Sanskrit Wikisource contributors retained. Adaptations must comply with CC BY-SA 4.0. Digital transcription; no critical-edition claim.",
       "ingestion_status": "text_ingested"
+    },
+    {
+      "source_id": "mundaka-upanishad.sanskrit.wikisource.rev415828",
+      "work_title": "मुण्डकोपनिषद् — मूल संस्कृत पाठ",
+      "tradition": "अथर्ववेद; शौनक पाठ-परंपरा (पृष्ठ शीर्षक के अनुसार)",
+      "language": "Sanskrit",
+      "script": "Devanagari",
+      "source_type": "primary_text",
+      "access_url": "https://sa.wikisource.org/w/index.php?title=मुण्डकोपनिषद्&oldid=415828",
+      "access_status": "accessible",
+      "rights_status": "open_licence",
+      "rights_evidence": "The pinned Sanskrit Wikisource page revision displays CC BY-SA 4.0 licensing. License: https://creativecommons.org/licenses/by-sa/4.0/.",
+      "rights_notes": "Attribution to Sanskrit Wikisource contributors must be retained; adaptations must comply with CC BY-SA 4.0. The 64-mantra text is a digital transcription and has not yet been independently collated; do not treat it as a critical edition or scholar-reviewed text.",
+      "ingestion_status": "text_ingested_review_pending"
     }
   ],
   "editions": [
@@ -369,6 +383,20 @@
       "rights_evidence": "Page footer states Creative Commons Attribution/Share-Alike; exact revision https://sa.wikisource.org/w/index.php?title=केनोपनिषद्&oldid=407400",
       "rights_url": "https://creativecommons.org/licenses/by-sa/4.0/",
       "notes": "Four khanda; 35 mantras plus opening/closing invocation. Independent textual review remains pending."
+    },
+    {
+      "edition_id": "mundaka-upanishad.sanskrit.wikisource.rev415828",
+      "source_id": "mundaka-upanishad.sanskrit.wikisource.rev415828",
+      "edition_label": "मुण्डकोपनिषद् — Sanskrit Wikisource stable revision oldid=415828",
+      "publisher_or_repository": "Sanskrit Wikisource contributors",
+      "publication_year": null,
+      "isbn_or_catalogue_id": "Wikisource page revision oldid=415828",
+      "language": "Sanskrit",
+      "text_status": "text_ingested_review_pending",
+      "rights_status": "open_licence",
+      "rights_evidence": "Exact page revision https://sa.wikisource.org/w/index.php?title=मुण्डकोपनिषद्&oldid=415828; page licence CC BY-SA 4.0.",
+      "rights_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "notes": "3 mundakas, 6 khandas, 64 numbered mantras (9+13+10+11+10+11). Local transcription manually captured; independent collation and text QA pending."
     }
   ],
   "policy": "No source is treated as ingested or cleared until edition-level and rights evidence are recorded. Candidate metadata is not proof of textual authenticity or religious correctness."
