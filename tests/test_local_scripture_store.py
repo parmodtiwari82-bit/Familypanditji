@@ -59,7 +59,13 @@ def test_bhagavad_gita_is_stored_as_a_complete_local_verse_collection():
 
 
 def test_scripture_lookup_reads_repository_files_without_network_access():
-    from backend import scripture_citations
+    import importlib.util
+
+    module_path = ROOT / "backend" / "scripture_citations.py"
+    spec = importlib.util.spec_from_file_location("scripture_citations_local_test", module_path)
+    assert spec and spec.loader
+    scripture_citations = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(scripture_citations)
 
     # The resolver's storage boundary is the checked-in local JSON corpus.
     assert callable(scripture_citations.load_and_resolve)
