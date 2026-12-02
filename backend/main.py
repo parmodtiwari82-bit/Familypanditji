@@ -20,6 +20,7 @@ from advanced_jyotish import calculate_advanced_jyotish
 from precision_ephemeris import calculate_tropical_longitudes, calculate_tropical_ascendant, calculate_sunrise_sunset, calculate_panchang_limb_transitions, mean_node_longitudes
 from pandit_directory import create_pending_profile, erase_unverified_application, get_profile_status, list_pending_profiles, list_verified_profiles, reject_pending_profile, suspend_profile, verify_profile
 from scripture_citations import load_and_resolve
+from scripture_corpus_validation import validate_scripture_corpus
 
 APP_VERSION = "0.3.0"
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -1160,6 +1161,25 @@ def pandit_directory(status: str = "verified"):
         "booking_available": False,
         "verification_policy": "किसी प्रोफ़ाइल को verified तभी दिखाया जाएगा जब पहचान और योग्यता की मानवीय जाँच पूरी हो।",
         "note": "अभी कोई सत्यापित पंडित प्रोफ़ाइल उपलब्ध नहीं है; खाली सूची का अर्थ सेवा की उपलब्धता नहीं है।",
+    }
+
+
+@app.get("/api/scripture/integrity")
+def scripture_integrity_report():
+    """Report local corpus structure without granting citation or publication approval."""
+    report = validate_scripture_corpus(PROJECT_ROOT)
+    return {
+        "status": "structural_errors" if not report["ok"] else (
+            "structurally_valid_with_warnings" if report["warnings"] else "structurally_valid"
+        ),
+        "structural_validation_passed": report["ok"],
+        "counts": report["counts"],
+        "errors": report["errors"],
+        "warnings": report["warnings"],
+        "textual_accuracy_reviewed": False,
+        "rights_cleared_for_all_records": False,
+        "citation_search_eligibility": "checked_separately_by_scripture_citation_resolver",
+        "note_hi": "यह रिपोर्ट केवल स्थानीय डेटा की संरचना और checksum जाँचती है; इससे श्लोकों की शुद्धता, कॉपीराइट अनुमति या citation search की स्वीकृति प्रमाणित नहीं होती।",
     }
 
 
