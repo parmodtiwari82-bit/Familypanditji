@@ -153,3 +153,6 @@ The source registry, acquisition manifest and edition-aware passage catalogue ar
 ### Offline scripture corpus integrity check
 
 Run `python -m pytest -q tests/test_scripture_corpus_validation.py tests/test_scripture_citations.py` from the repository root. The validator checks duplicate passage IDs, source/edition/artifact relationships, required passage fields, extraction-confidence ranges, artifact paths and recorded SHA-256 values. It reports missing checksums and non-final ingestion states as warnings rather than silently approving them. A passing structural check does **not** certify Sanskrit textual accuracy, recension authenticity, licence interpretation or scholarly review; citation eligibility remains controlled independently by `backend/scripture_citations.py`.
+
+
+The same structural report is available at `GET /api/scripture/integrity`. It returns record counts, blocking structural errors and non-blocking review warnings. It explicitly reports that textual accuracy and blanket rights clearance are not certified; the endpoint does not alter the stricter citation-search eligibility rules.
