@@ -38,13 +38,15 @@
       "works": [
         {
           "title": "ईश उपनिषद्",
-          "status": "not_ingested",
-          "sequence": 1
+          "status": "text_ingested_review_pending",
+          "sequence": 1,
+          "artifact": "data/scripture_artifacts/isha_upanishad_sanskrit_wikisource.json"
         },
         {
           "title": "केन उपनिषद्",
-          "status": "not_ingested",
-          "sequence": 2
+          "status": "text_ingested_review_pending",
+          "sequence": 2,
+          "artifact": "data/scripture_artifacts/kena_upanishad_sanskrit_wikisource.json"
         },
         {
           "title": "कठ उपनिषद्",
