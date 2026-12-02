@@ -1,0 +1,57 @@
+{
+  "report_version": "1.0.0",
+  "checked_at": "2026-12-02",
+  "purpose": "Source and rights assessment for expanding the locally stored Family Pandit Ji Sanskrit corpus. This report records discovery, not ingestion.",
+  "rules": {
+    "commercial_product_default": "Only import public-domain originals with edition provenance, CC0, CC BY, CC BY-SA with obligations met, or separately licensed material.",
+    "do_not_import": [
+      "CC BY-NC or NC-SA into the general commercial-capable corpus without separate written permission",
+      "free-to-read material with no republication permission",
+      "translations/commentaries/artwork/audio without their own rights clearance",
+      "OCR or machine-transcribed text without a pinned source and structural review"
+    ]
+  },
+  "findings": [
+    {
+      "area": "चार वेद",
+      "source": "Vedic Heritage Portal (IGNCA / Ministry of Culture)",
+      "url": "https://vedicheritage.gov.in/Samhitas/",
+      "coverage": "Rigveda Shakala; Shukla Yajurveda Vajasaneyi Madhyandina/Kanva; Krishna Yajurveda Taittiriya/Maitrayani/Kathaka/Katha-Kapishthala; Samaveda Kauthuma/Jaiminiya/Ranayaniya; Atharvaveda Shaunaka/Paippalada.",
+      "status": "discovery_only_rights_pending",
+      "next": "Identify downloadable base-text files and their exact reuse licences; portal presence alone is not permission."
+    },
+    {
+      "area": "उपनिषद्",
+      "source": "Vedyatra",
+      "url": "https://vedyatra.org/copyright/",
+      "coverage": "Claims public-domain status for Sanskrit Veda and Upanishad originals; edition named per verse; lists 13 principal Upanishads.",
+      "status": "candidate_per_work_verification",
+      "next": "Capture each work's named edition and exact page/revision; exclude translations, introductions, images, music."
+    },
+    {
+      "area": "महापुराण",
+      "source": "Living Bliss Digital Library",
+      "url": "https://library.livingbliss.org/puranas",
+      "coverage": "Catalogue lists 18 Sanskrit Purana works and chapter-level coverage. Inspected Vishnu and Shiva records derive from GRETIL.",
+      "status": "noncommercial_source_excluded_pending_permission",
+      "next": "Find public-domain print-edition transcriptions or obtain commercial redistribution permission. GRETIL-derived CC BY-NC-SA is not suitable for the general product corpus."
+    },
+    {
+      "area": "पुराण अतिरिक्त खोज",
+      "source": "Sanskrit Documents",
+      "url": "https://www.sanskritdocuments.org/sanskrit/purana/",
+      "coverage": "Provides a Purana index and links to several Sanskrit texts.",
+      "status": "reference_only_permission_required",
+      "next": "Site terms say volunteer-prepared files are for personal study/research and must not be reposted for commercial purposes without permission."
+    },
+    {
+      "area": "अन्य शास्त्र",
+      "source": "Digital Corpus of Sanskrit and item-specific Sanskrit Wikisource pages",
+      "url": "https://www.sanskrit-lexicon.uni-koeln.de/",
+      "coverage": "Potential source for selected Sanskrit primary texts and structured data.",
+      "status": "per_item_rights_and_edition_review",
+      "next": "Pin exact source, edition, licence and coverage before ingestion."
+    }
+  ],
+  "explicit_non_ingestion_note": "No Veda or Purana full-text file is added by this research update. This avoids falsely labelling restricted or unverified content as uploaded."
+}
