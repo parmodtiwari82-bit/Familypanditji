@@ -58,10 +58,10 @@
       "url": "https://sa.wikisource.org/w/index.php?title=मुण्डकोपनिषद्&oldid=415828",
       "coverage": "अथर्ववेदीय मुण्डकोपनिषद्; 3 मुण्डक, 6 खण्ड, 64 क्रमांकित मन्त्र; पृष्ठ पर आरम्भ/समापन शान्तिपाठ भी उपलब्ध।",
       "rights": "पृष्ठ पर Creative Commons Attribution-ShareAlike notice; CC BY-SA 4.0 attribution and share-alike conditions must be carried into the app.",
-      "status": "source_page_and_page_level_license_verified_text_not_yet_ingested",
-      "evidence": "Page content lines 99-360 contain the complete Sanskrit text; lines 369-376 identify oldid=415828, last revision date 2026-05-09, and the CC BY-SA notice.",
-      "next": "Extract the 64 mantra records verbatim, compare selected readings against an independent edition, calculate SHA-256, then add artifact and passage index. Do not mark as ingested until these checks pass."
+      "status": "text_transcribed_to_local_artifact_review_pending",
+      "evidence": "The stable Wikisource page revision oldid=415828 was opened; lines 99-360 contain the text and lines 369-376 identify the revision date and CC BY-SA notice. 64 numbered mantra records were transcribed into data/scripture_artifacts/mundaka_upanishad_sanskrit_wikisource.json on 2026-12-02.",
+      "next": "Independently collate all 64 records against another edition, calculate SHA-256 in repository validation, then integrate into scripture search index and test API citations. The artifact is not yet marked scholar-reviewed."
     }
   ],
-  "explicit_non_ingestion_note": "No complete Veda or Purana text has been ingested by this report. The Mundaka Upanishad page and its CC BY-SA notice have been verified, but its 64 mantra records are still awaiting extraction, collation, checksum and local API tests."
+  "explicit_non_ingestion_note": "The Mundaka Upanishad's 64 numbered mantras have now been transcribed into a local artifact under CC BY-SA 4.0 attribution/share-alike terms. Independent collation, checksum generation and app search/API integration remain pending. No complete Veda or Purana text has been ingested."
 }
