@@ -1779,3 +1779,15 @@ def test_unified_search_finds_puja_samagri_and_discloses_source_status():
     assert len(matches) == 1
     assert matches[0]["source_provenance"]["provenance_status"] == "missing"
     assert matches[0]["status"] == "catalogue_unverified_source_provenance"
+
+
+def test_scripture_integrity_endpoint_reports_local_corpus_without_claiming_approval():
+    response = client.get("/api/scripture/integrity")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["counts"]["passages"] == 818
+    assert payload["structural_validation_passed"] is True
+    assert payload["textual_accuracy_reviewed"] is False
+    assert payload["rights_cleared_for_all_records"] is False
+    assert payload["citation_search_eligibility"] == "checked_separately_by_scripture_citation_resolver"
+    assert isinstance(payload["warnings"], list)
