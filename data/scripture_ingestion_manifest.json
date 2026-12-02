@@ -57,6 +57,28 @@
       "source_url": "https://sa.wikisource.org/w/index.php?title=केनोपनिषद्&oldid=407400",
       "attribution": "Sanskrit Wikisource contributors",
       "notes": "Only Sanskrit base text and invocations included; no commentary or translation. Requires independent textual review."
+    },
+    {
+      "artifact_id": "mundaka-upanishad.sanskrit.wikisource.rev415828.64-mantras",
+      "source_id": "mundaka-upanishad.sanskrit.wikisource.rev415828",
+      "edition_id": "mundaka-upanishad.sanskrit.wikisource.rev415828",
+      "artifact_type": "digital_text",
+      "storage_ref": "data/scripture_artifacts/mundaka_upanishad_sanskrit_wikisource.json",
+      "acquired_at": "2026-12-02T00:00:00+05:30",
+      "acquisition_method": "Transcribed the 64 numbered Sanskrit mantras from the pinned Sanskrit Wikisource page revision oldid=415828.",
+      "extraction_method": "manual_transcription",
+      "extraction_tool": "Family Pandit Ji source ingestion",
+      "extraction_tool_version": "1.0.0",
+      "language": "Sanskrit",
+      "script": "Devanagari",
+      "structural_location": "Mundaka Upanishad, 3 mundakas, 6 khandas, 64 numbered mantras (9+13+10+11+10+11)",
+      "sha256": "e1c90c32761fa4a5a85fd47699d5f311e80c96308f70ea7a6ce62744c1841444",
+      "rights_status": "CC-BY-SA-4.0",
+      "rights_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source_url": "https://sa.wikisource.org/w/index.php?title=मुण्डकोपनिषद्&oldid=415828",
+      "attribution": "Sanskrit Wikisource contributors",
+      "textual_verification_status": "independent_collation_pending",
+      "notes": "Hash is for the exact stored UTF-8 JSON artifact. Text remains review-pending and is intentionally withheld by scripture_citations.py until source/edition ingestion status and passage confidence meet release gates."
     }
   ]
 }
