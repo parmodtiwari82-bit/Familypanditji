@@ -37,6 +37,26 @@
       "source_url": "https://sa.wikisource.org/w/index.php?title=ईशोपनिषत्&oldid=37761",
       "attribution": "Sanskrit Wikisource contributors",
       "notes": "Transcription is attributed and licensed CC BY-SA 4.0. No translation or commentary included. Requires independent textual review before being marked verified."
+    },
+    {
+      "artifact_id": "kena-upanishad.sanskrit.wikisource.rev407400.35-mantras",
+      "source_id": "kena-upanishad.sanskrit.wikisource.rev407400",
+      "edition_id": "kena-upanishad.sanskrit.wikisource.rev407400",
+      "artifact_type": "digital_text",
+      "storage_ref": "data/scripture_artifacts/kena_upanishad_sanskrit_wikisource.json",
+      "acquired_at": "2026-12-02T23:20:00+05:30",
+      "acquisition_method": "Transcribed all 35 mantras and opening/closing invocation from the cited stable Sanskrit Wikisource page revision.",
+      "extraction_method": "publisher_text",
+      "extraction_tool": "Family Pandit Ji source ingestion",
+      "extraction_tool_version": "1.0.0",
+      "language": "Sanskrit",
+      "script": "Devanagari",
+      "structural_location": "Kena Upanishad, four khanda, 9+5+12+9 = 35 mantras",
+      "rights_status": "CC-BY-SA-4.0",
+      "rights_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source_url": "https://sa.wikisource.org/w/index.php?title=केनोपनिषद्&oldid=407400",
+      "attribution": "Sanskrit Wikisource contributors",
+      "notes": "Only Sanskrit base text and invocations included; no commentary or translation. Requires independent textual review."
     }
   ]
 }
