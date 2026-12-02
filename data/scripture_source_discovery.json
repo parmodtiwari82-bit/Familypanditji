@@ -75,18 +75,93 @@
       "use": "Potential source for older English translations after translator, publication date, jurisdiction, and item-specific rights checks.",
       "limits": "Do not assume the entire archive is public domain. Sanskrit base texts and modern editorial material require separate checks.",
       "status": "candidate_not_yet_ingested"
+    },
+    {
+      "source_id": "vedyatra",
+      "name": "Vedyatra — edition-labelled Sanskrit scripture texts",
+      "url": "https://vedyatra.org/copyright/",
+      "rights_candidate": "Its rights page states that its Sanskrit Veda, Upanishad, Gita, Ramayana and Mahabharata texts are public domain; translations are separately licensed.",
+      "use": "Discovery and edition comparison for Sanskrit base texts.",
+      "limits": "Before copying, verify the exact work/page, edition attribution, underlying scan/transcription rights and any page-specific terms. Do not copy Vedyatra translations, introductions, images, artwork or audio under the public-domain claim for Sanskrit originals.",
+      "status": "candidate_not_yet_ingested"
+    },
+    {
+      "source_id": "hreem-sources",
+      "name": "HREEM source and licence catalogue",
+      "url": "https://hreem.cc/sources",
+      "rights_candidate": "Its catalogue identifies DCS records as CC BY 4.0, Sanskrit Wikisource page markup as CC BY-SA 4.0, and GRETIL TEI files as CC BY-NC-SA 4.0 or older item-specific terms.",
+      "use": "Discovery of edition provenance and licence status; potential use of individually cleared DCS/Wikisource texts.",
+      "limits": "Do not bulk-copy HREEM content. Exclude NC and academic/reference-only items from general product corpus unless permission is obtained. Verify licence at original source for each record.",
+      "status": "reference_only_pending_per_text_rights"
+    },
+    {
+      "source_id": "indic-primary-sources",
+      "name": "Indic Primary Sources (GitHub)",
+      "url": "https://github.com/AnotherAdhikari/indic-primary-sources",
+      "rights_candidate": "Repository states its compilation/indexing/metadata are CC0, but underlying corpus items vary between public domain and CC BY-NC-SA 4.0.",
+      "use": "Discovery index for Vedic, Purāṇic, Āgamic and Śāstra material, and identification of pre-1929 edition alternatives.",
+      "limits": "Do not import the repository wholesale. Inspect each corpus item, edition, rights notice and file; exclude GRETIL NC material and any modern copyrighted translation.",
+      "status": "discovery_index_only"
     }
   ],
   "work_inventory": [
-    { "work_id": "veda-rig", "title": "ऋग्वेद", "group": "Veda", "coverage_status": "not_ingested" },
-    { "work_id": "veda-yajur", "title": "यजुर्वेद", "group": "Veda", "coverage_status": "not_ingested", "notes": "Record each Shukla/Krishna recension separately." },
-    { "work_id": "veda-sama", "title": "सामवेद", "group": "Veda", "coverage_status": "not_ingested" },
-    { "work_id": "veda-atharva", "title": "अथर्ववेद", "group": "Veda", "coverage_status": "not_ingested" },
-    { "work_id": "upanishads", "title": "उपनिषद्-संग्रह", "group": "Upanishad", "coverage_status": "not_ingested", "notes": "Track each Upanishad independently; distinguish principal and 108-Upanishad collections." },
-    { "work_id": "puranas-18", "title": "अष्टादश महापुराण", "group": "Purana", "coverage_status": "not_ingested", "notes": "Track all 18 titles and recension/edition coverage individually; do not mark complete based on a catalogue entry." },
-    { "work_id": "ramayana", "title": "वाल्मीकि रामायण", "group": "Itihasa", "coverage_status": "not_ingested" },
-    { "work_id": "mahabharata", "title": "महाभारत", "group": "Itihasa", "coverage_status": "not_ingested" },
-    { "work_id": "dharma-shastra-darshana", "title": "धर्मशास्त्र, दर्शन एवं अन्य शास्त्र", "group": "Shastra", "coverage_status": "not_ingested" }
+    {
+      "work_id": "veda-rig",
+      "title": "ऋग्वेद",
+      "group": "Veda",
+      "coverage_status": "not_ingested"
+    },
+    {
+      "work_id": "veda-yajur",
+      "title": "यजुर्वेद",
+      "group": "Veda",
+      "coverage_status": "not_ingested",
+      "notes": "Record each Shukla/Krishna recension separately."
+    },
+    {
+      "work_id": "veda-sama",
+      "title": "सामवेद",
+      "group": "Veda",
+      "coverage_status": "not_ingested"
+    },
+    {
+      "work_id": "veda-atharva",
+      "title": "अथर्ववेद",
+      "group": "Veda",
+      "coverage_status": "not_ingested"
+    },
+    {
+      "work_id": "upanishads",
+      "title": "उपनिषद्-संग्रह",
+      "group": "Upanishad",
+      "coverage_status": "not_ingested",
+      "notes": "Track each Upanishad independently; distinguish principal and 108-Upanishad collections."
+    },
+    {
+      "work_id": "puranas-18",
+      "title": "अष्टादश महापुराण",
+      "group": "Purana",
+      "coverage_status": "not_ingested",
+      "notes": "Track all 18 titles and recension/edition coverage individually; do not mark complete based on a catalogue entry."
+    },
+    {
+      "work_id": "ramayana",
+      "title": "वाल्मीकि रामायण",
+      "group": "Itihasa",
+      "coverage_status": "not_ingested"
+    },
+    {
+      "work_id": "mahabharata",
+      "title": "महाभारत",
+      "group": "Itihasa",
+      "coverage_status": "not_ingested"
+    },
+    {
+      "work_id": "dharma-shastra-darshana",
+      "title": "धर्मशास्त्र, दर्शन एवं अन्य शास्त्र",
+      "group": "Shastra",
+      "coverage_status": "not_ingested"
+    }
   ],
   "next_ingestion_order": [
     "Complete page/revision-level rights and edition checks for Sanskrit Wikisource and Digital Corpus of Sanskrit.",
@@ -94,5 +169,6 @@
     "Add automated structural checks, checksums, and verse/section counts.",
     "Expand systematically across four Vedas, Upanishads, 18 Mahapuranas, Itihasa and other Shastras.",
     "Expose only ingested, rights-cleared, quality-labelled texts to the in-app search and AI answer engine."
-  ]
+  ],
+  "last_reviewed": "2026-12-02"
 }
