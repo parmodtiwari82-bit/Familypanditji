@@ -60,8 +60,12 @@
         },
         {
           "title": "मुण्डक उपनिषद्",
-          "status": "not_ingested",
-          "sequence": 5
+          "status": "source_verified_pending_text_ingestion",
+          "sequence": 5,
+          "source_url": "https://sa.wikisource.org/w/index.php?title=मुण्डकोपनिषद्&oldid=415828",
+          "license": "CC BY-SA 4.0; attribution and share-alike obligations required",
+          "expected_coverage": "3 मुण्डक, 6 खण्ड, 64 मन्त्र; source page includes opening and closing shanti passages",
+          "notes": "Source page and page-level licence notice verified on 2026-12-02; full text not yet imported or independently collated."
         },
         {
           "title": "माण्डूक्य उपनिषद्",
