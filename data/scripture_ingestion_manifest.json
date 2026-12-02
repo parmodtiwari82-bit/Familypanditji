@@ -17,6 +17,26 @@
       "script": "Devanagari",
       "structural_location": "Bhagavad Gita, chapters 1–18, 701 verse records",
       "notes": "Upstream data file blob SHA: 7442434baa609e3fc85f6dd90a4124f0b8bb6ccf; upstream commit c6fce39595445768876ddbb8d1268a9c935e1d2b. Transform excludes transliteration and word_meanings; retains Sanskrit text including speaker lines. SHA-256 is for the stored normalized JSON artifact."
+    },
+    {
+      "artifact_id": "isha-upanishad.sanskrit.wikisource-kanva.rev37761.18-mantras",
+      "source_id": "isha-upanishad.sanskrit.wikisource-kanva",
+      "edition_id": "isha-upanishad.sanskrit.wikisource-kanva.rev37761",
+      "artifact_type": "digital_text",
+      "storage_ref": "data/scripture_artifacts/isha_upanishad_sanskrit_wikisource.json",
+      "acquired_at": "2026-12-02T23:20:00+05:30",
+      "acquisition_method": "Transcribed the 18 Sanskrit mantras and opening/closing invocations from the cited stable Sanskrit Wikisource revision.",
+      "extraction_method": "publisher_text",
+      "extraction_tool": "Family Pandit Ji source ingestion",
+      "extraction_tool_version": "1.0.0",
+      "language": "Sanskrit",
+      "script": "Devanagari",
+      "structural_location": "Isha Upanishad, Kanva recension, 18 mantras plus opening and closing invocations",
+      "rights_status": "CC-BY-SA-4.0",
+      "rights_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "source_url": "https://sa.wikisource.org/w/index.php?title=ईशोपनिषत्&oldid=37761",
+      "attribution": "Sanskrit Wikisource contributors",
+      "notes": "Transcription is attributed and licensed CC BY-SA 4.0. No translation or commentary included. Requires independent textual review before being marked verified."
     }
   ]
 }
