@@ -2091,6 +2091,27 @@ def test_scripture_integrity_endpoint_reports_local_corpus_without_claiming_appr
     assert isinstance(payload["warnings"], list)
 
 
+def test_panchang_rejects_malformed_ephemeris_longitude_overrides():
+    from datetime import datetime, timezone
+    from vedic_calc import calculate_panchang
+
+    moment = datetime(2026, 11, 21, 12, 0, tzinfo=timezone.utc)
+    valid = {"Sun": 210.0, "Moon": 45.0}
+    for invalid in (
+        [],
+        {},
+        {"Sun": 210.0},
+        {"Sun": 210.0, "Moon": float("nan")},
+        {"Sun": 210.0, "Moon": 45.0, "Pluto": 10.0},
+    ):
+        with pytest.raises(ValueError):
+            calculate_panchang(moment, 26.4499, 80.3319, tropical_override=invalid)
+
+    result = calculate_panchang(moment, 26.4499, 80.3319, tropical_override=valid)
+    assert result["limb_ends_at"] is None
+    assert result["transition_times_status"] == "not_calculated_for_jpl_mode"
+
+
 def test_internal_kundli_and_panchang_engines_reject_naive_time_and_invalid_observer_coordinates():
     from datetime import datetime, timezone
     from vedic_calc import calculate_kundli, calculate_panchang
