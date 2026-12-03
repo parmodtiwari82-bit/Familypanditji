@@ -102,7 +102,7 @@ def ayanamsa_lahiri_approx(dt: datetime) -> float:
     # (delta-T 31.411589 s) and mean Lahiri ayanamsa 23°14′43.89″.
     epoch_jd_ut = 2435553.499636440
     epoch_degrees = 23.0 + 14.0 / 60.0 + 43.89 / 3600.0
-    years = (jd(dt) - epoch_jd) / 365.2425
+    years = (jd(dt) - epoch_jd_ut) / 365.2425
     return epoch_degrees + years * (50.290966 / 3600.0)
 
 def _validated_chart_longitude(lon: float) -> float:
