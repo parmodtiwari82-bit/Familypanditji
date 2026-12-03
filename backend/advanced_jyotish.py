@@ -181,12 +181,23 @@ def calculate_advanced_jyotish(local_birth: datetime, latitude: float, longitude
                                ascendant_sidereal_override: float | None = None) -> dict:
     """Return selected varga charts and a birth-anchored Vimshottari sequence."""
     uses_supplied_ephemeris = tropical_override is not None
-    tropical = dict(tropical_override) if uses_supplied_ephemeris else tropical_longitudes(local_birth)
     if uses_supplied_ephemeris:
+        allowed = {"Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Rahu", "Ketu"}
+        if not isinstance(tropical_override, dict):
+            raise ValueError("tropical_override must be a mapping of planet names to longitudes")
+        if set(tropical_override) - allowed:
+            raise ValueError("tropical_override contains unsupported planet names")
+        if not {"Sun", "Moon"} <= set(tropical_override):
+            raise ValueError("tropical_override must include Sun and Moon longitudes")
+        tropical = {name: _validated_longitude(value) for name, value in tropical_override.items()}
         # The JPL kernel provides planetary positions; lunar nodes use the documented mean-node model.
         rahu, ketu = mean_node_longitudes(local_birth)
-        tropical.setdefault("Rahu", rahu)
-        tropical.setdefault("Ketu", ketu)
+        tropical.setdefault("Rahu", _validated_longitude(rahu))
+        tropical.setdefault("Ketu", _validated_longitude(ketu))
+    else:
+        tropical = tropical_longitudes(local_birth)
+    if ascendant_sidereal_override is not None:
+        ascendant_sidereal_override = _validated_longitude(ascendant_sidereal_override)
     ayan = ayanamsa_lahiri_approx(local_birth)
     sidereal = {name: norm(value - ayan) for name, value in tropical.items()}
     if ascendant_sidereal_override is not None:
