@@ -1877,8 +1877,11 @@ async def ask(payload: AskRequest):
             mode="ai-provider",
             needs_acharya_review=False,
             requires_human_approval=False,
-            evidence_status="scripture_citations_resolved" if scripture_matches else "not_source_grounded",
-            source_status="ai_answer_with_resolved_passages" if scripture_matches else "ai_generated_unverified",
+            # Retrieval proves that passages were found, not that the generated
+            # prose actually cites or accurately applies them. Keep that distinction
+            # explicit until citation-level answer validation is implemented.
+            evidence_status="scripture_passages_retrieved_answer_citation_unverified" if scripture_matches else "not_source_grounded",
+            source_status="ai_answer_with_retrieved_passages_citation_unverified" if scripture_matches else "ai_generated_unverified",
             matched_topic=entry.get("title") if entry else None,
             scripture_citations=scripture_matches,
         )
