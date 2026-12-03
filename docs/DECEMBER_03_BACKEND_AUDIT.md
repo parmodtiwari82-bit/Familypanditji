@@ -140,3 +140,10 @@ Regression coverage adds:
 Commits: `de0f8ffd055fd7ef24a1b3f02ad1a24d33628898` (resolver), `33cb8beb9397fab5b33aecf67fb69b36afea85fd` (tests).
 
 **Validation status:** code and tests are committed; no CI run has yet been reported for this branch head. This is search relevance improvement, not a claim of textual authenticity or scholarly verification.
+
+## 2026-12-03 — Inline scripture citation guidance
+
+- Updated the AI answer system prompt to require inline citations using only retrieved work title, edition label, and exact location.
+- Each citation must be attached to the specific principle it supports; unrelated claims must not borrow a scripture citation.
+- Claims not supported by retrieved passages must be presented as practical guidance, not scripture.
+- Added regression assertions to the AI prompt test. This is prompt-level guidance; provider behavior and end-to-end citation quality still require runtime tests and manual evaluation.
