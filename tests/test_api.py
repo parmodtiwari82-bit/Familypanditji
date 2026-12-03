@@ -2091,6 +2091,22 @@ def test_scripture_integrity_endpoint_reports_local_corpus_without_claiming_appr
     assert isinstance(payload["warnings"], list)
 
 
+def test_panchang_transition_helper_validates_limb_and_ephemeris_override():
+    from datetime import datetime, timezone
+    import pytest
+    import vedic_calc
+
+    moment = datetime(2026, 11, 21, 12, 0, tzinfo=timezone.utc)
+    with pytest.raises(ValueError, match="limb must be"):
+        vedic_calc._next_limb_transition(moment, "sunrise")
+    with pytest.raises(ValueError, match="must include Sun and Moon"):
+        vedic_calc._panchang_indices(moment, {"Sun": 10.0})
+    with pytest.raises(ValueError, match="unsupported planet"):
+        vedic_calc._panchang_indices(
+            moment, {"Sun": 10.0, "Moon": 20.0, "Pluto": 30.0}
+        )
+
+
 def test_panchang_nakshatra_and_yoga_exact_boundaries(monkeypatch):
     from datetime import datetime, timezone
     import vedic_calc
