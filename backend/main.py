@@ -1237,7 +1237,7 @@ def jyotish_guide():
 
 
 @app.get("/api/pandits")
-def pandit_directory(status: str = "verified"):
+def pandit_directory(status: str = Query(default="verified", pattern="^(verified|pending|all)$")):
     """Return only real directory records; no fabricated pandit profiles or bookings."""
     if status not in {"verified", "pending", "all"}:
         raise HTTPException(status_code=422, detail="Status must be verified, pending or all.")
@@ -1521,7 +1521,7 @@ def puja_samagri_detail(puja_id: str):
 
 
 @app.get("/api/puja-guides")
-def puja_guides(category: str | None = None, q: str | None = None):
+def puja_guides(category: str | None = Query(default=None, max_length=60), q: str | None = Query(default=None, max_length=120)):
     """Return introductory puja/aarti guides, all explicitly marked as drafts."""
     catalog_path = PROJECT_ROOT / "data" / "puja_guides.json"
     try:
@@ -1606,7 +1606,7 @@ def samskara_detail(samskara_id: str):
 
 
 @app.get("/api/mantras")
-def mantra_library(q: str | None = None):
+def mantra_library(q: str | None = Query(default=None, max_length=120)):
     """Expose mantra-category knowledge entries with their review status."""
     entries = [entry for entry in load_knowledge() if entry.get("category") == "mantra"]
     if q and q.strip():
@@ -1637,7 +1637,7 @@ def mantra_library(q: str | None = None):
 
 
 @app.get("/api/knowledge/topics")
-def knowledge_topics(category: str | None = None, q: str | None = None):
+def knowledge_topics(category: str | None = Query(default=None, max_length=60), q: str | None = Query(default=None, max_length=120)):
     """Expose starter knowledge cards with explicit review status."""
     entries = load_knowledge()
     if category:
