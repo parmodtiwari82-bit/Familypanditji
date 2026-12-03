@@ -283,4 +283,18 @@ def parse_local_datetime(day: str, clock: str, timezone_name: str) -> datetime:
         parsed_time = time.fromisoformat(clock)
     except (ValueError, ZoneInfoNotFoundError) as exc:
         raise ValueError("Use valid ISO date, local time and IANA timezone (e.g. Asia/Kolkata).") from exc
-    return datetime.combine(parsed_day, parsed_time, tzinfo=zone)
+    naive = datetime.combine(parsed_day, parsed_time)
+    # A local wall-clock time can be invalid at daylight-saving transitions.
+    # Round-trip both folds through UTC to detect gaps and repeated times rather
+    # than silently assigning fold=0 and producing a potentially wrong birth chart.
+    candidates = []
+    for fold in (0, 1):
+        candidate = naive.replace(tzinfo=zone, fold=fold)
+        round_trip = candidate.astimezone(timezone.utc).astimezone(zone)
+        if round_trip.replace(tzinfo=None) == naive:
+            candidates.append(candidate)
+    if not candidates:
+        raise ValueError("The local birth time does not exist in this timezone because of a clock change.")
+    if len(candidates) == 2 and candidates[0].utcoffset() != candidates[1].utcoffset():
+        raise ValueError("The local birth time is ambiguous in this timezone because clocks repeat; provide an unambiguous time.")
+    return candidates[0]
