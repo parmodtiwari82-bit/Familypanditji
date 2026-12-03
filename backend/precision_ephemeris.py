@@ -145,9 +145,11 @@ def _find_first_index_transition(start_utc: datetime, end_utc: datetime, initial
         raise ValueError("start_utc must be timezone-aware")
     if end_utc <= start_utc or step.total_seconds() <= 0:
         raise ValueError("transition search interval and step must be positive")
+    if end_utc.tzinfo is None or end_utc.utcoffset() is None:
+        raise ValueError("end_utc must be timezone-aware")
     left_dt = start_utc
-    probe_dt = start_utc + step
-    while probe_dt <= end_utc:
+    probe_dt = min(start_utc + step, end_utc)
+    while left_dt < end_utc:
         if index_at(probe_dt) != initial_index:
             right_dt = probe_dt
             while (right_dt - left_dt).total_seconds() > 1:
@@ -158,7 +160,9 @@ def _find_first_index_transition(start_utc: datetime, end_utc: datetime, initial
                     right_dt = middle_dt
             return right_dt
         left_dt = probe_dt
-        probe_dt += step
+        if left_dt >= end_utc:
+            break
+        probe_dt = min(probe_dt + step, end_utc)
     return None
 
 
