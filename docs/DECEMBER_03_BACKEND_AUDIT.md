@@ -147,3 +147,32 @@ Commits: `de0f8ffd055fd7ef24a1b3f02ad1a24d33628898` (resolver), `33cb8beb9397fab
 - Each citation must be attached to the specific principle it supports; unrelated claims must not borrow a scripture citation.
 - Claims not supported by retrieved passages must be presented as practical guidance, not scripture.
 - Added regression assertions to the AI prompt test. This is prompt-level guidance; provider behavior and end-to-end citation quality still require runtime tests and manual evaluation.
+
+## 3 December day-end closeout
+
+### Completed in the repository on this date
+
+- Reviewed the FastAPI route inventory and classified public read routes, public pandit-application intake, admin-only routes, acharya-review route, and disabled-by-default Nadi scan intake.
+- Hardened Nadi scan intake: shared admin authorization, streamed private writes, declared and streamed byte limits, basic file-signature checks, and cleanup of rejected partial uploads; regression coverage was added.
+- Added configurable per-IP throttles for Panchang, Kundli, advanced Jyotish, scripture search and unified search, plus configuration bounds and route-level regression tests.
+- Fixed duplicate mantra entries in unified search and added a single-result regression assertion.
+- Added unified-search and scripture-citation relevance ordering with regression assertions.
+- Added AI prompt safeguards requiring exact inline citations from retrieved work/edition/location metadata and separating practical guidance from unsupported scripture claims; added prompt regression assertions.
+- Reviewed the checked-in GitHub Actions workflow. It defines a read-only test job, content/source/corpus validators, API tests and a dependent container/JPL smoke test. Checkout credentials are not persisted in the PR branch workflow.
+
+### Verification status at day end
+
+- Latest PR head inspected: `fa340a2000ddfa48b580dcda6daddc8fb3da1730`.
+- Latest head is still PR #94, open and draft; no matching `pull_request` or `push` workflow run was returned, and the commit has no reported status checks.
+- The workflow file exists on the PR branch, but its presence does not prove it ran. The base branch workflow configuration also does not expose a manually dispatchable trigger in the reviewed file.
+- Consequently, **no claim is made that the Python tests, content validators, Docker build, or JPL smoke test passed on this head**. The connected GitHub interface available in this session can inspect runs but cannot enable repository Actions or dispatch a new run. An owner with repository Actions permissions must confirm Actions are enabled and the PR workflow is allowed to run; then rerun/trigger the workflow and inspect its result.
+
+### Remaining release blockers carried forward
+
+1. Obtain a real CI run for the exact PR head and fix any failures.
+2. Implement and verify shared gateway/store rate limiting; the in-process limiter alone is not production enforcement.
+3. Review/tighten inline-style CSP and add final CSP regression checks.
+4. Verify production CORS origins, HTTPS, secrets, backups, monitoring and proxy body/time limits in the actual hosting environment.
+5. Complete external security review and production end-to-end checks before describing the service as production-ready.
+
+This closeout records repository work and the verification boundary; it is not a declaration that all production security or release gates are complete.
