@@ -209,3 +209,14 @@ This closeout records repository work and the verification boundary; it is not a
 4. Complete the production security/deployment gates listed above.
 
 **Day-end status:** JPL civil-day boundary test coverage was extended and committed. Execution, PR reconciliation, CI, and production readiness remain unverified/open.
+
+
+## Visual Pandit Guide frontend integration follow-up
+
+- Ported the local-only camera/photo preview panel into the PR branch's current index.html + deferred app.js architecture; did not copy the main branch's inline-script implementation.
+- Added rear-camera preference, explicit start/stop/capture controls, image-file preview, 10 MB file limit, camera-track cleanup on stop/pagehide, and object-URL cleanup.
+- Added tests/test_visual_pandit_frontend.py to check the UI wiring, deferred script integration, camera cleanup, and absence of an image-upload call in this feature.
+- Commits: dd921a8ea0a55825b9933154cc3ef95d31e76d88 (app logic), 9651628536c5c36a22867237341ea115cf819a8f (UI panel), 10c9ad36eec6589edc681bd0ed50fe0f6df31da7 (frontend tests).
+- Files were fetched back from GitHub and the expected feature/test markers were verified. Tests have NOT been executed; no CI run is associated with the current head.
+- This is camera/photo preview only. AI vision inference, room/puja-item recognition, and image-based ritual guidance are not implemented.
+- PR #94 remains open/draft and not mergeable; base synchronization and full CI remain release blockers.
