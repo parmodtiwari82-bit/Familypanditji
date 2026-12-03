@@ -125,6 +125,17 @@ def divisional_sign(longitude: float, division: int, method: str) -> str:
     from vedic_calc import SIGNS
     if isinstance(division, bool) or not isinstance(division, int) or division < 1 or division > 30:
         raise ValueError("division must be an integer between 1 and 30")
+    expected_divisions = {
+        "hora": 2,
+        "drekkana": 3,
+        "saptamsa": 7,
+        "dashamsa": 10,
+        "dwadasamsa": 12,
+    }
+    if method not in expected_divisions:
+        raise ValueError("unsupported varga method")
+    if division != expected_divisions[method]:
+        raise ValueError(f"{method} requires division {expected_divisions[method]}")
     value = _validated_longitude(longitude)
     rashi = int(value // 30)
     part = min(division - 1, int((value % 30) / (30.0 / division)))
