@@ -282,6 +282,15 @@ def test_unified_search_finds_mantra_and_marks_draft_review_status():
     assert all(item["source_provenance"]["provenance_status"] == "missing" for item in payload["results"])
 
 
+def test_unified_search_ranks_exact_title_first_without_exposing_internal_rank():
+    response = client.get("/api/search", params={"q": "गायत्री मंत्र", "language": "hi"})
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["results"]
+    assert payload["results"][0]["id"] == "gayatri-mantra"
+    assert all("_rank" not in item for item in payload["results"])
+
+
 def test_unified_search_finds_puja_guides_and_knowledge():
     guide = client.get("/api/search", params={"q": "दीप", "language": "hi"})
     knowledge = client.get("/api/search", params={"q": "पञ्चाङ्ग", "language": "sa"})
