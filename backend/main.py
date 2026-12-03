@@ -429,6 +429,11 @@ async def ask_ai(question: str, language: str, context: str) -> str | None:
 def home():
     return FileResponse(PROJECT_ROOT / "index.html")
 
+@app.get("/app.js", include_in_schema=False)
+def application_script():
+    return FileResponse(PROJECT_ROOT / "app.js", media_type="application/javascript", headers={"Cache-Control": "no-cache"})
+
+
 @app.get("/privacy", include_in_schema=False)
 def privacy_page():
     return FileResponse(PROJECT_ROOT / "privacy.html", media_type="text/html")
