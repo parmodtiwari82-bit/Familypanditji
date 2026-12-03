@@ -262,3 +262,12 @@ This closeout records repository work and the verification boundary; it is not a
 - GitHub Actions run #500 / 47167001265 completed successfully. The API/test job passed; the production container image build passed; the container smoke test successfully exercised the bundled JPL engine through the Family Pandit Ji API.
 - This confirms the tested code paths and container startup/smoke path only. It does not certify provider answer quality, full multilingual translation quality, complete scripture corpus coverage, complete Jyotish accuracy, mobile behavior or production deployment configuration.
 - PR #94 remains open and Draft. No merge or deployment was performed.
+
+
+## Latest PR-head CI verification — 3 December 2026
+
+- The audit document was last updated before the latest documentation commit had a matching workflow result.
+- GitHub Actions run **47168106584** for PR #94 completed with both jobs successful: `test` and `container-build`.
+- This run is the latest result returned by the commit-scoped `pull_request` lookup for the current PR head `a3a7496a07d20a7eb1d1e0fbc578dc3d5b9d3a99`.
+- The successful test job and container build provide CI evidence for that exact head. They do not establish production configuration, external security review, live shared rate limiting, mobile-device behavior, corpus rights/textual accuracy, or release readiness.
+- PR #94 remains open and Draft; no merge or deployment was performed.
