@@ -3269,3 +3269,93 @@ def test_ai_provider_answer_is_trimmed_and_bounded(monkeypatch):
     assert answer is not None
     assert len(answer) == 6000
     assert answer == answer.strip()
+
+def test_jpl_panchang_endpoint_wires_solar_events_and_all_limb_transitions(monkeypatch):
+    """The JPL Panchang API must expose actual adapter transition results."""
+    import main as backend_main
+
+    tropical = {"Sun": 250.0, "Moon": 42.5}
+    engine_info = {
+        "id": "jpl_de440s_skyfield",
+        "status": "jpl_de440s_skyfield",
+        "precision": "JPL DE440s test fixture",
+    }
+    solar_events = {
+        "sunrise": "2026-12-04T06:40:00+05:30",
+        "sunset": "2026-12-04T17:10:00+05:30",
+    }
+    transitions = {
+        "tithi": "2026-12-04T20:15:00+05:30",
+        "nakshatra": "2026-12-04T22:30:00+05:30",
+        "yoga": "2026-12-05T01:10:00+05:30",
+        "karana": "2026-12-04T14:00:00+05:30",
+    }
+    monkeypatch.setattr(
+        backend_main, "resolve_astronomy_engine",
+        lambda moment, requested: (dict(tropical), dict(engine_info)),
+    )
+    monkeypatch.setattr(
+        backend_main, "calculate_sunrise_sunset",
+        lambda moment, latitude, longitude, path: dict(solar_events),
+    )
+    monkeypatch.setattr(
+        backend_main, "calculate_panchang_limb_transitions",
+        lambda moment, path: dict(transitions),
+    )
+
+    response = client.get("/api/panchang/calculate", params={
+        "date": "2026-12-04",
+        "time": "12:00",
+        "latitude": 26.4499,
+        "longitude": 80.3319,
+        "timezone_name": "Asia/Kolkata",
+        "engine": "jpl",
+    })
+
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["engine"]["id"] == "jpl_de440s_skyfield"
+    assert result["sunrise"] == solar_events["sunrise"]
+    assert result["sunset"] == solar_events["sunset"]
+    assert result["limb_ends_at"] == transitions
+    assert result["transition_times_status"] == "jpl_de440s_with_approximate_lahiri_conventions"
+    assert result["sunrise_sunset_status"] == "jpl_de440s_standard_horizon"
+
+
+def test_jpl_panchang_endpoint_fails_closed_when_transition_engine_unavailable(monkeypatch):
+    """Do not return a JPL-labelled daily Panchang with missing transition times."""
+    import main as backend_main
+
+    monkeypatch.setattr(
+        backend_main, "resolve_astronomy_engine",
+        lambda moment, requested: (
+            {"Sun": 250.0, "Moon": 42.5},
+            {"id": "jpl_de440s_skyfield", "status": "jpl_de440s_skyfield"},
+        ),
+    )
+    monkeypatch.setattr(
+        backend_main, "calculate_sunrise_sunset",
+        lambda moment, latitude, longitude, path: {
+            "sunrise": "2026-12-04T06:40:00+05:30",
+            "sunset": "2026-12-04T17:10:00+05:30",
+        },
+    )
+
+    def unavailable_transitions(moment, path):
+        raise FileNotFoundError("test ephemeris unavailable")
+
+    monkeypatch.setattr(
+        backend_main, "calculate_panchang_limb_transitions",
+        unavailable_transitions,
+    )
+    response = client.get("/api/panchang/calculate", params={
+        "date": "2026-12-04",
+        "time": "12:00",
+        "latitude": 26.4499,
+        "longitude": 80.3319,
+        "timezone_name": "Asia/Kolkata",
+        "engine": "jpl",
+    })
+
+    assert response.status_code == 503
+    assert "JPL Panchang transition calculation unavailable" in response.json()["detail"]
