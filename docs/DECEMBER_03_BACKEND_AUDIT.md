@@ -229,3 +229,13 @@ This closeout records repository work and the verification boundary; it is not a
 - Created merge commit `6791aaf3856ffa434828e2ce504a7bdf3effc2c6` with the current PR head as first parent and the main commit as second parent, preserving the PR branch tree. Updated the branch using an expected-head check (non-force update).
 - Verified compare result is now `ahead` by 217 and `behind` by 0; PR API reports `mergeable=true`, while `mergeable_state=unstable`. PR remains Draft/open.
 - GitHub Actions workflow is active and listens to pull_request events targeting main, but no workflow run or status check is currently associated with the synchronized head. Test execution remains unverified; do not merge or mark ready until checks run and pass.
+
+## 2026-12-03 — Scripture resolver hardening and CI closeout
+
+- Hardened `backend/scripture_citations.py` to fail closed when the registry or manifest collections are malformed, and to ignore records whose identifiers are not strings (including unhashable JSON values).
+- Added regression coverage for malformed registry collections, malformed passage collections and malformed record identifiers.
+- Commits: `996d8345a56139eb2153c0bab3eb45161f332ae9` and `38aa6f223009ef77397e840fbb3042e2efe0e3a2`.
+- GitHub Actions run `47159934934` completed successfully. Test job: **443 passed, 2 skipped, 1 warning**. Frontend syntax, religious-content catalogue metadata, scripture source registry metadata, artifact references/checksums and local corpus relationships/checksums passed.
+- Production container image build passed, and the container smoke test successfully exercised the bundled JPL engine through the Family Pandit Ji API.
+- The two skipped tests are optional astronomy-reference checks; they must not be described as executed or passed. This CI run does not establish independent full-chart accuracy, scripture textual authenticity, rights clearance, mobile sensor behavior or production deployment readiness.
+- Remaining warning: Starlette deprecates the current `httpx` TestClient integration and recommends `httpx2`; track dependency compatibility before the release candidate.
