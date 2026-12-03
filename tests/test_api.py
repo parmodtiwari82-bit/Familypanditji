@@ -2595,8 +2595,12 @@ def test_lahiri_approximation_is_timezone_invariant_and_has_documented_epoch_anc
     same_instant_plus_0530 = j2000_utc.astimezone(
         timezone(timedelta(hours=5, minutes=30))
     )
-    # The implementation's documented J2000 anchor is 23.85675 degrees.
-    assert ayanamsa_lahiri_approx(j2000_utc) == pytest.approx(23.85675, abs=1e-8)
+    # Swiss Ephemeris documents the mean Lahiri epoch as 23°14′44″
+    # on 1956-03-21 00:00 TDT; the function is a linear approximation from it.
+    lahiri_epoch = datetime(1956, 3, 21, 0, 0, tzinfo=timezone.utc)
+    assert ayanamsa_lahiri_approx(lahiri_epoch) == pytest.approx(
+        23 + 14 / 60 + 44 / 3600, abs=1e-8
+    )
     assert ayanamsa_lahiri_approx(same_instant_plus_0530) == pytest.approx(
         ayanamsa_lahiri_approx(j2000_utc), abs=1e-10
     )
