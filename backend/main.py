@@ -96,7 +96,7 @@ def validate_runtime_config(environment: str, allowed_origins: list[str],
                 parsed_origin = urlsplit(origin)
                 parsed_origin.port
                 invalid_origin = (
-                    parsed_origin.scheme not in {"http", "https"}
+                    parsed_origin.scheme != "https"
                     or not parsed_origin.hostname
                     or parsed_origin.username is not None
                     or parsed_origin.password is not None
