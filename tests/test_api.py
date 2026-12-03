@@ -1828,3 +1828,19 @@ def test_internal_kundli_and_panchang_engines_reject_naive_time_and_invalid_obse
             calculate(aware, 91.0, 80.33)
         with pytest.raises(ValueError, match="longitude"):
             calculate(aware, 26.45, 181.0)
+
+
+def test_morning_alarm_catalogue_discloses_planned_status_and_missing_audio():
+    response = client.get("/api/morning-alarm/catalogue", params={"language": "hi"})
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["feature_status"] == "planned_not_implemented"
+    assert payload["playback_available"] is False
+    assert payload["count"] >= 1
+    assert all(item["audio_status"] == "not_available" for item in payload["items"])
+    assert all(item["rights_status"] == "pending_verification" for item in payload["items"])
+
+
+def test_morning_alarm_catalogue_rejects_unsupported_language():
+    response = client.get("/api/morning-alarm/catalogue", params={"language": "fr"})
+    assert response.status_code == 422
