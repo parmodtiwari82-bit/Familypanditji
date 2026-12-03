@@ -28,15 +28,30 @@ def resolve_passages(query: str, registry: dict[str, Any],
     normalized_query = normalize_text(query)
     if not normalized_query:
         return []
-    source_by_id = {x.get("source_id"): x for x in registry.get("sources", [])
-                    if isinstance(x, dict)}
-    edition_by_id = {x.get("edition_id"): x for x in registry.get("editions", [])
-                     if isinstance(x, dict)}
-    artifact_by_id = {x.get("artifact_id"): x for x in manifest.get("artifacts", [])
-                      if isinstance(x, dict)}
+    sources = registry.get("sources")
+    editions = registry.get("editions")
+    artifacts = manifest.get("artifacts")
+    passages = catalogue.get("passages")
+    if not all(isinstance(items, list) for items in (sources, editions, artifacts, passages)):
+        return []
+
+    # Ignore malformed identifiers instead of allowing unhashable JSON values
+    # (for example, a list used as source_id) to crash the public search route.
+    source_by_id = {
+        x["source_id"]: x for x in sources
+        if isinstance(x, dict) and isinstance(x.get("source_id"), str)
+    }
+    edition_by_id = {
+        x["edition_id"]: x for x in editions
+        if isinstance(x, dict) and isinstance(x.get("edition_id"), str)
+    }
+    artifact_by_id = {
+        x["artifact_id"]: x for x in artifacts
+        if isinstance(x, dict) and isinstance(x.get("artifact_id"), str)
+    }
     query_tokens = set(normalized_query.split())
     results = []
-    for passage in catalogue.get("passages", []):
+    for passage in passages:
         if not isinstance(passage, dict):
             continue
         source = source_by_id.get(passage.get("source_id"))
