@@ -81,7 +81,7 @@ The API middleware now applies separate per-client-IP in-process sliding-window 
 - Scripture search: `GET /api/scripture/search`
 - Unified knowledge search: `GET /api/search`
 
-Defaults are 10 requests per 60 seconds for calculation routes and 30 per 60 seconds for search routes. Limits and window length are configurable with `COMPUTE_RATE_LIMIT_MAX`, `SEARCH_RATE_LIMIT_MAX`, and `API_RATE_LIMIT_WINDOW_SECONDS`. Rejections return HTTP 429 and `Retry-After`. Regression tests cover search and Kundli throttling.
+Defaults are 10 requests per 60 seconds for calculation routes and 30 per 60 seconds for search routes. Limits and window length are configurable with `COMPUTE_RATE_LIMIT_MAX`, `SEARCH_RATE_LIMIT_MAX`, and `API_RATE_LIMIT_WINDOW_SECONDS`. Rejections return HTTP 429 and `Retry-After`. Regression tests cover search and Kundli throttling, and now also exercise the Panchang and advanced Jyotish calculation routes with a one-request limit, verifying HTTP 429 and `Retry-After` on the subsequent request.
 
 These counters are process-local and can be bypassed across replicas or spoofed if the reverse proxy does not normalize client identity. They are defense-in-depth only; production still requires verified edge/shared-store enforcement, trusted-proxy configuration, and abuse monitoring. Do not set `RATE_LIMIT_SHARED_ENFORCED=true` until that deployment control is actually active.
 
@@ -99,3 +99,12 @@ Regression coverage rejects zero, out-of-range compute/search limits, and invali
 Commits: `f3745439e73e7d843c76c1954a694fad33f4cde2` (runtime validation), `ad0bb66941e7ea57b52f3a959ede7e58df106ebd` (tests).
 
 **Validation status:** source changes are committed. The exact latest commit still needs a fresh backend test and container-build run; no passing result is claimed here.
+
+
+## Additional calculation-route regression coverage — 3 December
+
+Added parameterized API tests for both `GET /api/panchang/calculate` and `POST /api/jyotish/advanced`. Each test sets a one-request compute limit, confirms the first approximate calculation succeeds, and confirms the second request from the same test client receives HTTP 429 with a `Retry-After` header. These tests extend route-level coverage; they do not validate astronomical accuracy or production gateway enforcement.
+
+Commit: `4e1366034adaffc986e07fb95321762191a43516`.
+
+**CI status:** the new test commit has not yet been run by GitHub Actions in the available workflow results. Do not treat the tests as passing until the workflow executes.
