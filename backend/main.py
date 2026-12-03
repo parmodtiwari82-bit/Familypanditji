@@ -168,9 +168,16 @@ async def ask_rate_limit(request, call_next):
                 _ask_rate_windows.pop(key, None)
     if request.method == "POST" and request.url.path == "/api/pandit-applications":
         with _ask_rate_lock:
+            # Expire old client entries so rotating IPs cannot grow this in-memory
+            # guard without bound. This remains a per-process defense-in-depth limit.
+            expired_applications = [
+                key for key, (window_start, _) in _pandit_application_rate_windows.items()
+                if now - window_start >= 600
+            ]
+            for expired_key in expired_applications:
+                _pandit_application_rate_windows.pop(expired_key, None)
+
             started, count = _pandit_application_rate_windows.get(client_ip, (now, 0))
-            if now - started >= 600:
-                started, count = now, 0
             if count >= 3:
                 retry_after = max(1, int(600 - (now - started)))
                 return JSONResponse(status_code=429,
