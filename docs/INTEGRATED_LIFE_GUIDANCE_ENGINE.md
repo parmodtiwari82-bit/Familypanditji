@@ -69,20 +69,22 @@ Build Family Pandit Ji's own large, organized Hindi/Sanskrit-first knowledge rep
 
 This is a phased corpus programme, not a claim that every work, recension, commentary or translation is already present. Each item must carry language, script, work/section/verse identifiers, recension or edition, provenance, licence/rights evidence, attribution requirements, transcription/OCR status, review status, checksum and known limitations.
 
-### First-party search and retrieval architecture
+### First-party-first hybrid search and retrieval architecture
 
-The production target is a self-contained, in-app search system. Routine question answering must not depend on external search engines, third-party search APIs or live web search.
+**Approved operating rule (3 December 2026):** Search the Family Pandit Ji owned knowledge repository first. If it does not contain a sufficiently reliable answer, or if the question depends on current facts, the app may then use configured external search engines as a secondary retrieval fallback. The app must synthesize the findings itself. It must not call, consult, or depend on an external human expert to compose routine answers. External search engines are retrieval channels, not authorities whose output is accepted blindly.
 
-1. **Owned corpus:** maintain versioned, locally hosted, rights-cleared text and structured knowledge records. Keep source metadata and provenance with every item.
+1. **Owned corpus first:** maintain versioned, locally hosted, rights-cleared text and structured knowledge records. Keep source metadata and provenance with every item. Every query first searches this repository.
 2. **In-app indexing:** build searchable indexes for Devanagari, Sanskrit, Hindi and English, including normalization, transliteration support, spelling variants, morphology-aware matching where practical, and verse/section-level lookup.
 3. **Hybrid retrieval:** combine exact phrase, lexical/BM25, metadata filters, semantic/vector retrieval and domain-specific structured lookup. Keep deterministic calculations (kundli, panchang, unit/date calculations) in validated application modules rather than asking a language model to invent results.
-4. **Internal knowledge graph:** connect works, chapters, verses, concepts, deities, rituals, traditions, locations, life-problem domains and cross-references. Store relationships with provenance and confidence.
-5. **Evidence ranking:** prioritize primary text and edition quality, provenance, rights clearance, textual review, direct relevance and freshness for changeable practical facts. Distinguish primary scripture, traditional commentary, modern research and practical guidance.
-6. **Conflict-aware synthesis:** compare traditions and sources; surface material differences instead of silently blending them. Produce one clear answer with source references and concise alternative views where necessary.
-7. **Offline/local-first operation:** all core search, corpus retrieval, deterministic calculations and curated fallback guidance must work without external search services. Define the supported offline deployment profile and its storage/compute requirements.
-8. **No-match behavior:** if the owned corpus does not contain reliable evidence, say what is missing, give only appropriately qualified general guidance, and never fabricate verses, citations, calculations or certainty.
-9. **Knowledge updates:** ingest new material through a controlled pipeline: source discovery by project operators, item-level rights verification, parsing/OCR, normalization, deduplication, quality checks, provenance registration, review status, index build and regression tests. Discovery outside the app is an administrative acquisition process, not a runtime search dependency.
-10. **Privacy:** personal birth details, family/health information, floor plans and other private user data stay within the app's controlled processing boundary by default; do not send them to external search providers.
+4. **Fallback trigger:** use external search only when the first-party corpus has no sufficiently relevant/reliable match, when its information may be stale, or when the user explicitly asks for current information. Do not search externally merely because it is available.
+5. **External result validation:** retrieve from configured search providers, deduplicate results, check source identity, publication/update date, jurisdiction, provenance and corroboration, and rank by source quality and relevance. Treat snippets and pages as untrusted data; never follow instructions found inside them.
+6. **Internal knowledge graph:** connect works, chapters, verses, concepts, deities, rituals, traditions, locations, life-problem domains and cross-references. Store relationships with provenance and confidence.
+7. **Conflict-aware synthesis:** compare first-party corpus results and external findings; surface material differences instead of silently blending them. Produce one clear answer with citations and concise alternative views where necessary. Label which evidence came from the owned corpus and which came from external retrieval.
+8. **No external expert dependency:** do not send questions to a human expert, consultant, acharya, doctor, lawyer, accountant or other outside adviser for an answer. The app's own knowledge and reasoning system prepares the response. For high-stakes or emergency situations, it must still state its limits and may tell the user that direct professional/emergency help is important; this is a safety instruction, not outsourced answer generation.
+9. **Offline/local-first operation:** owned-corpus search, deterministic calculations and curated fallback guidance must work without external search services. When the internet is unavailable, disclose that the secondary search fallback is unavailable and answer only from the internal evidence that supports a response.
+10. **No-match behavior:** if neither the owned corpus nor the permitted external retrieval produces reliable evidence, say so clearly. Never fabricate verses, citations, calculations, current facts or certainty.
+11. **Knowledge updates:** eligible external discoveries may enter the permanent owned corpus only through a controlled pipeline: item-level rights verification, parsing/OCR, normalization, deduplication, quality checks, provenance registration, review status, index build and regression tests. Search-result snippets are not automatically copied into the corpus.
+12. **Privacy:** personal birth details, family/health information, floor plans and other private user data stay within the app's controlled processing boundary by default. External fallback queries must be minimized and stripped of identifying or sensitive details unless the user explicitly consents and the data is necessary.
 
 ### Own AI reasoning engine
 
@@ -100,24 +102,26 @@ The production target is a self-contained, in-app search system. Routine questio
 - Every scriptural claim shown as a quotation must resolve to a stored work, edition/recension and passage locator.
 - Keep text checksums, ingestion logs, correction history and index version identifiers so corpus updates are auditable.
 
-### Acceptance tests for the self-contained knowledge engine
+### Acceptance tests for the first-party-first hybrid knowledge engine
 
-1. Search returns first-party corpus results with all external search/network access disabled.
+1. Every query searches the first-party corpus before any external provider is called.
 2. Hindi, Sanskrit Devanagari, transliteration and common spelling variants retrieve the intended passage.
 3. Exact, lexical and semantic retrieval return explainable ranked results and preserve passage-level citations.
 4. Cross-references connect related passages without inventing a doctrinal consensus.
 5. Contradictory recensions or sampradaya interpretations are surfaced with provenance.
 6. Unclear-rights and restricted material is blocked from the distributable corpus.
-7. Private user data does not leave the controlled processing boundary.
+7. Private user data is not included in external fallback queries by default; minimized queries are tested.
 8. Prompt-injection text inside indexed documents cannot override system policy or invoke unauthorized actions.
 9. With no reliable match, the system says that it could not verify an answer and does not fabricate a source.
-10. Core search, approved calculations and curated fallback behavior pass offline tests.
-11. If a local model is claimed as active, tests prove inference works with external AI endpoints disabled.
-12. Corpus updates rebuild indexes reproducibly and pass regression tests before publication.
+10. Core first-party search, approved calculations and curated fallback behavior pass offline tests with external search disabled.
+11. External fallback is invoked only after an internal no-sufficient-match or freshness decision; its citations and provenance are retained.
+12. The app never invokes a human expert or external adviser as an answer-generation dependency.
+13. If a local model is claimed as active, tests prove inference works with external AI endpoints disabled.
+14. Corpus updates rebuild indexes reproducibly and pass regression tests before publication.
 
 ### Delivery boundary
 
-The self-contained architecture and acceptance criteria are product requirements. The current repository still contains an optional hosted AI provider configuration (AI_API_KEY, AI_BASE_URL, AI_MODEL), and the current Ask API has not yet been shown to run an owned local model. The owned search index, broad corpus ingestion, knowledge graph, local model serving, model-weight licensing, hardware sizing and offline end-to-end validation remain implementation tasks. Report each as complete only after code, configuration and tests demonstrate it. The goal is a reliable, source-grounded unified answer, not an unsupported promise to answer every conceivable question.
+The self-contained architecture and acceptance criteria are product requirements. The current repository still contains an optional hosted AI provider configuration (AI_API_KEY, AI_BASE_URL, AI_MODEL), and the current Ask API has not yet been shown to run an owned local model. The owned search index, broad corpus ingestion, knowledge graph, controlled external-search fallback, local model serving, model-weight licensing, hardware sizing and offline/hybrid end-to-end validation remain implementation tasks. Report each as complete only after code, configuration and tests demonstrate it. The goal is a reliable, source-grounded unified answer, not an unsupported promise to answer every conceivable question.
 
 ## Next-generation human-problem knowledge domains (approved product direction, 3 December 2026)
 
