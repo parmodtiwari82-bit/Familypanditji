@@ -70,15 +70,33 @@ def resolve_passages(query: str, registry: dict[str, Any],
             continue
         if confidence < 0.90:
             continue
-        haystack = normalize_text(" ".join([
-            text, location, str(passage.get("work_title", "")),
-            str(passage.get("keywords", "")),
-        ]))
+        work_title = str(passage.get("work_title", ""))
+        keywords = str(passage.get("keywords", ""))
+        normalized_text = normalize_text(text)
+        normalized_location = normalize_text(location)
+        normalized_work = normalize_text(work_title)
+        normalized_keywords = normalize_text(keywords)
+        haystack = " ".join([
+            normalized_text, normalized_location, normalized_work, normalized_keywords,
+        ])
         if not query_tokens.issubset(set(haystack.split())):
             continue
+
+        # Rank exact phrase matches in the actual passage above metadata-only matches.
+        if normalized_query in normalized_text:
+            relevance = 0
+        elif normalized_query in normalized_location:
+            relevance = 1
+        elif normalized_query in normalized_work:
+            relevance = 2
+        elif normalized_query in normalized_keywords:
+            relevance = 3
+        else:
+            relevance = 4
         results.append({
+            "_relevance": relevance,
             "passage_id": passage_id,
-            "work_title": str(passage.get("work_title") or source.get("work_title")),
+            "work_title": work_title or str(source.get("work_title", "")),
             "source_id": source["source_id"],
             "edition_id": edition["edition_id"],
             "edition_label": edition.get("edition_label"),
@@ -97,9 +115,12 @@ def resolve_passages(query: str, registry: dict[str, Any],
             "extraction_confidence_basis": edition.get("extraction_confidence_basis"),
             "textual_verification_status": edition.get("textual_verification_status", "not_recorded"),
         })
-        if len(results) >= max(1, min(int(limit), 20)):
-            break
-    return results
+    results.sort(key=lambda item: item["_relevance"])
+    bounded_limit = max(1, min(int(limit), 20))
+    selected = results[:bounded_limit]
+    for item in selected:
+        item.pop("_relevance", None)
+    return selected
 
 
 def load_and_resolve(query: str, root: Path, limit: int = 5) -> list[dict[str, Any]]:
