@@ -3189,6 +3189,6 @@ def test_development_http_does_not_emit_hsts():
     import main as backend_main
 
     assert backend_main.APP_ENV == "development"
-    response = client.get("/health", base_url="http://testserver")
+    response = client.get("http://testserver/health")
     assert response.status_code == 200
     assert "Strict-Transport-Security" not in response.headers
