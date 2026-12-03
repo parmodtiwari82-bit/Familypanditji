@@ -278,6 +278,7 @@ def test_unified_search_finds_mantra_and_marks_draft_review_status():
     assert payload["count"] >= 1
     assert any(item["type"] == "mantra" and item["id"] == "gayatri-mantra"
                for item in payload["results"])
+    assert sum(item["id"] == "gayatri-mantra" for item in payload["results"]) == 1
     assert all(item["source_provenance"]["provenance_status"] == "missing" for item in payload["results"])
 
 
