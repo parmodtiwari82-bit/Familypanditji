@@ -215,8 +215,8 @@ class AcharyaReviewSubmission(BaseModel):
 
 
 class BirthChartRequest(BaseModel):
-    birth_date: str = Field(min_length=10, max_length=10)
-    birth_time: str = Field(min_length=4, max_length=8)
+    birth_date: str = Field(min_length=10, max_length=10, pattern=r"^\\d{4}-\\d{2}-\\d{2}$")
+    birth_time: str = Field(pattern=r"^(?:[01]\\d|2[0-3]):[0-5]\\d$")
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
     timezone: str = Field(default="Asia/Kolkata", min_length=3, max_length=64)
@@ -1117,11 +1117,11 @@ def astronomy_status():
 
 @app.get("/api/panchang/calculate")
 def calculate_daily_panchang(
-    date: str = Query(..., description="Local date YYYY-MM-DD"),
-    time: str = Query(default="12:00"),
+    date: str = Query(..., min_length=10, max_length=10, pattern=r"^\\d{4}-\\d{2}-\\d{2}$", description="Local date YYYY-MM-DD"),
+    time: str = Query(default="12:00", pattern=r"^(?:[01]\\d|2[0-3]):[0-5]\\d$"),
     latitude: float = Query(..., ge=-90, le=90),
     longitude: float = Query(..., ge=-180, le=180),
-    timezone_name: str = Query(default="Asia/Kolkata"),
+    timezone_name: str = Query(default="Asia/Kolkata", min_length=3, max_length=64),
     engine: str = Query(default="auto", pattern="^(auto|approximate|jpl)$"),
 ):
     """Calculate Panchang limbs with a reported ephemeris and convention scope."""
