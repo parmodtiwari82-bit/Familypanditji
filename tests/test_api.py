@@ -2091,6 +2091,30 @@ def test_scripture_integrity_endpoint_reports_local_corpus_without_claiming_appr
     assert isinstance(payload["warnings"], list)
 
 
+def test_panchang_tithi_and_karana_exact_boundaries(monkeypatch):
+    from datetime import datetime, timezone
+    import vedic_calc
+
+    monkeypatch.setattr(vedic_calc, "ayanamsa_lahiri_approx", lambda moment: 0.0)
+    monkeypatch.setattr(vedic_calc, "solar_event", lambda *args: None)
+    moment = datetime(2026, 11, 21, 12, 0, tzinfo=timezone.utc)
+
+    def limbs(elongation):
+        return vedic_calc.calculate_panchang(
+            moment, 26.4499, 80.3319,
+            tropical_override={"Sun": 0.0, "Moon": elongation},
+        )
+
+    # Exact angular boundaries belong to the new limb, not the previous one.
+    assert limbs(12.0 - 1e-8)["tithi"] == "शुक्ल प्रतिपदा"
+    assert limbs(12.0)["tithi"] == "शुक्ल द्वितीया"
+    assert limbs(6.0 - 1e-8)["karana"] == "किंस्तुघ्न"
+    assert limbs(6.0)["karana"] == "बव"
+    assert limbs(342.0)["karana"] == "शकुनि"
+    assert limbs(348.0)["karana"] == "चतुष्पद"
+    assert limbs(354.0)["karana"] == "नाग"
+
+
 def test_panchang_rejects_malformed_ephemeris_longitude_overrides():
     from datetime import datetime, timezone
     from vedic_calc import calculate_panchang
