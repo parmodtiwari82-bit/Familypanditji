@@ -127,3 +127,43 @@ def test_de440s_body_targets_use_supported_kernel_names():
     assert BODY_KEYS["Mars"] == "mars barycenter"
     assert BODY_KEYS["Jupiter"] == "jupiter barycenter"
     assert BODY_KEYS["Saturn"] == "saturn barycenter"
+
+
+def test_independent_transition_search_finds_each_limb_at_its_own_boundary():
+    from datetime import timedelta
+    from precision_ephemeris import _find_first_index_transition
+
+    start = datetime(2026, 11, 21, tzinfo=timezone.utc)
+    end = start + timedelta(hours=2)
+
+    # Simulate four limbs changing at distinct instants. The helper must not
+    # reuse another limb's left bracket or shift a boundary to the scan step.
+    offsets = {"tithi": 17, "nakshatra": 31, "yoga": 43, "karana": 59}
+    for _limb, minute in offsets.items():
+        boundary = start + timedelta(minutes=minute)
+        found = _find_first_index_transition(
+            start, end, 0,
+            lambda probe, boundary=boundary: 0 if probe < boundary else 1,
+        )
+        assert found is not None
+        assert abs((found - boundary).total_seconds()) <= 1
+
+
+def test_transition_search_returns_none_when_no_boundary_occurs():
+    from datetime import timedelta
+    from precision_ephemeris import _find_first_index_transition
+
+    start = datetime(2026, 11, 21, tzinfo=timezone.utc)
+    found = _find_first_index_transition(
+        start, start + timedelta(hours=1), 3, lambda _probe: 3
+    )
+    assert found is None
+
+
+def test_transition_search_rejects_invalid_interval():
+    from datetime import timedelta
+    from precision_ephemeris import _find_first_index_transition
+
+    start = datetime(2026, 11, 21, tzinfo=timezone.utc)
+    with pytest.raises(ValueError, match="interval and step"):
+        _find_first_index_transition(start, start, 0, lambda _probe: 0)
