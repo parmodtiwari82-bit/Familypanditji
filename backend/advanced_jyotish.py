@@ -72,7 +72,7 @@ def _subperiods(start: datetime, parent_lord: str, parent_years: float,
 
 def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float) -> dict:
     """Build Mahadasha, Antardasha and Pratyantardasha dates from the birth Moon."""
-    moon = norm(moon_sidereal_longitude)
+    moon = _validated_longitude(moon_sidereal_longitude)
     nak_index = min(26, int(moon / NAKSHATRA_SPAN))
     lord_index = nak_index % 9
     progress = (moon - nak_index * NAKSHATRA_SPAN) / NAKSHATRA_SPAN
