@@ -84,6 +84,26 @@ def calculate_tropical_longitudes(moment: datetime, ephemeris_path: str | Path) 
             close()
 
 
+def _local_civil_day_utc_bounds(moment: datetime) -> tuple[datetime, datetime]:
+    """Return UTC bounds for the local calendar day containing a zoned moment."""
+    if moment.tzinfo is None or moment.utcoffset() is None:
+        raise ValueError("moment must be timezone-aware")
+    local_start = datetime.combine(moment.date(), datetime.min.time(), tzinfo=moment.tzinfo)
+    local_end = local_start + timedelta(days=1)
+    return local_start.astimezone(timezone.utc), local_end.astimezone(timezone.utc)
+
+
+def _format_sunrise_sunset_events(event_times, event_values, local_tz) -> dict[str, str | None]:
+    """Format Skyfield rise/set transitions; empty events represent polar day/night."""
+    if len(event_times) != len(event_values):
+        raise ValueError("sunrise/sunset event times and values must have equal lengths")
+    result: dict[str, str | None] = {"sunrise": None, "sunset": None}
+    for event_time, is_sun_up in zip(event_times, event_values):
+        key = "sunrise" if bool(is_sun_up) else "sunset"
+        result[key] = event_time.utc_datetime().astimezone(local_tz).isoformat()
+    return result
+
+
 def calculate_sunrise_sunset(moment: datetime, latitude: float, longitude: float,
                              ephemeris_path: str | Path) -> dict[str, str | None]:
     """Find standard apparent sunrise/sunset events for the local civil day.
@@ -122,16 +142,11 @@ def calculate_sunrise_sunset(moment: datetime, latitude: float, longitude: float
         timescale = load.timescale(builtin=True)
         observer = wgs84.latlon(latitude_degrees=latitude, longitude_degrees=longitude)
         event_function = almanac.sunrise_sunset(kernel, observer)
-        local_start = datetime.combine(moment.date(), datetime.min.time(), tzinfo=moment.tzinfo)
-        local_end = local_start + timedelta(days=1)
-        t0 = timescale.from_datetime(local_start.astimezone(timezone.utc))
-        t1 = timescale.from_datetime(local_end.astimezone(timezone.utc))
+        day_start_utc, day_end_utc = _local_civil_day_utc_bounds(moment)
+        t0 = timescale.from_datetime(day_start_utc)
+        t1 = timescale.from_datetime(day_end_utc)
         event_times, event_values = almanac.find_discrete(t0, t1, event_function)
-        result: dict[str, str | None] = {"sunrise": None, "sunset": None}
-        for event_time, is_sun_up in zip(event_times, event_values):
-            key = "sunrise" if bool(is_sun_up) else "sunset"
-            result[key] = event_time.utc_datetime().astimezone(moment.tzinfo).isoformat()
-        return result
+        return _format_sunrise_sunset_events(event_times, event_values, moment.tzinfo)
     finally:
         close = getattr(kernel, "close", None)
         if callable(close):
