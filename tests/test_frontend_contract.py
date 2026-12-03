@@ -61,19 +61,20 @@ def test_puja_samagri_english_localizes_notes_quantities_and_status():
     assert "' • optional'" in html
 
 
+
 def test_frontend_literal_dom_references_resolve_to_unique_elements():
     """Catch broken UI wiring when a referenced element is renamed or removed."""
     import re
     from collections import Counter
 
     html = (ROOT / "index.html").read_text(encoding="utf-8")
-    declared_ids = re.findall(r'\\bid=["\\']([^"\\']+)["\\']', html)
+    declared_ids = re.findall(r'\bid=["\']([^"\']+)["\']', html)
     counts = Counter(declared_ids)
     duplicates = sorted(element_id for element_id, count in counts.items() if count > 1)
     assert not duplicates, f"Duplicate HTML element IDs: {duplicates}"
 
     referenced_ids = set(
-        re.findall(r"getElementById\\([\\\"']([^\\\"']+)[\\\"']\\)", html)
+        re.findall(r"""getElementById\(["']([^"']+)["']\)""", html)
     )
     missing = sorted(referenced_ids - set(declared_ids))
     assert not missing, f"JavaScript references missing HTML element IDs: {missing}"
