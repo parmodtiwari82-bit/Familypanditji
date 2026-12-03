@@ -1651,6 +1651,42 @@ def test_jpl_kundli_and_advanced_endpoints_wire_ephemeris_and_ascendant(monkeypa
 
 
 
+@pytest.mark.parametrize("moon_longitude", [0.0, 13.3333333333, 120.0, 359.999999])
+def test_vimshottari_periods_are_contiguous_and_subperiods_cover_parent(moon_longitude):
+    from datetime import datetime
+    from advanced_jyotish import calculate_vimshottari
+
+    birth = datetime.fromisoformat("1982-01-01T00:30:00+05:30")
+    result = calculate_vimshottari(birth, moon_longitude)
+    periods = result["mahadasha_periods"]
+    assert len(periods) == 9
+    assert result["birth_period"] == periods[0]["lord"]
+    assert periods[0]["active_at_birth"] is True
+
+    for index, period in enumerate(periods):
+        start = datetime.fromisoformat(period["start"])
+        end = datetime.fromisoformat(period["end"])
+        assert start < end
+        if index:
+            assert start == datetime.fromisoformat(periods[index - 1]["end"])
+
+        antardashas = period["antardashas"]
+        assert len(antardashas) == 9
+        assert datetime.fromisoformat(antardashas[0]["start"]) == datetime.fromisoformat(period["full_start"])
+        assert datetime.fromisoformat(antardashas[-1]["end"]) == datetime.fromisoformat(period["full_end"])
+        for sub_index, antardasha in enumerate(antardashas):
+            sub_start = datetime.fromisoformat(antardasha["start"])
+            sub_end = datetime.fromisoformat(antardasha["end"])
+            assert sub_start < sub_end
+            if sub_index:
+                assert sub_start == datetime.fromisoformat(antardashas[sub_index - 1]["end"])
+            pratyantardashas = antardasha["pratyantardashas"]
+            assert len(pratyantardashas) == 9
+            assert datetime.fromisoformat(pratyantardashas[0]["start"]) == sub_start
+            assert datetime.fromisoformat(pratyantardashas[-1]["end"]) == sub_end
+            assert sum(item["active_at_birth"] for item in pratyantardashas) <= 1
+
+
 def test_complete_kundli_api_flow_returns_rashi_houses_varga_and_dasha():
     """The free engine must return a complete, clearly-labelled chart through both APIs."""
     payload = {
