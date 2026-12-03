@@ -4,15 +4,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def frontend_source():
+    return frontend_source() + "\\n" + (ROOT / "app.js").read_text(encoding="utf-8")
+
+
 def test_advanced_jyotish_uses_same_selected_engine_as_birth_chart():
-    html = ((ROOT / "index.html").read_text(encoding="utf-8") + "\\n" + (ROOT / "app.js").read_text(encoding="utf-8"))
+    html = (frontend_source() + "\\n" + (ROOT / "app.js").read_text(encoding="utf-8"))
     advanced_handler = html.split("document.getElementById('advancedJyotishButton')", 1)[1]
     assert "engine:document.getElementById('kEngine').value" in advanced_handler
     assert "fetch('/api/jyotish/advanced'" in advanced_handler
 
 
 def test_panchang_ui_discloses_engine_accuracy_and_missing_transition_times():
-    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    html = frontend_source()
     assert "data.engine?.note_hi" in html
     assert "data.sunrise_sunset_status" in html
     assert "इस इंजन मोड में उपलब्ध नहीं" in html
@@ -20,7 +24,7 @@ def test_panchang_ui_discloses_engine_accuracy_and_missing_transition_times():
 
 
 def test_indian_city_presets_fill_panchang_and_birth_coordinates_without_gps():
-    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    html = frontend_source()
     assert "INDIA_CITY_PRESETS" in html
     assert "bindCityPreset('pCity','pLat','pLon')" in html
     assert "bindCityPreset('kCity','kLat','kLon')" in html
@@ -30,7 +34,7 @@ def test_indian_city_presets_fill_panchang_and_birth_coordinates_without_gps():
 
 
 def test_city_preset_coordinates_remain_editable_after_selection():
-    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    html = frontend_source()
     assert 'id="pLat" type="number"' in html
     assert 'id="pLon" type="number"' in html
     assert 'id="kLat" type="number"' in html
@@ -38,7 +42,7 @@ def test_city_preset_coordinates_remain_editable_after_selection():
 
 
 def test_local_backup_includes_puja_samagri_checklists():
-    frontend = (Path(__file__).resolve().parent.parent / "index.html").read_text(encoding="utf-8")
+    frontend = frontend_source()
     assert "familyPanditSamagri:" in frontend
     assert "(?:familyPanditPuja|familyPanditSamagri)" in frontend
     assert "loadPujaSamagri();" in frontend
@@ -54,7 +58,7 @@ def test_puja_samagri_english_localizes_notes_quantities_and_status():
         for entry in data["items"]
         for item in entry["items"]
     )
-    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    html = frontend_source()
     assert "entry.tradition_note_en" in html
     assert "material.quantity_hint_en" in html
     assert "Prepared: " in html
@@ -67,7 +71,7 @@ def test_frontend_literal_dom_references_resolve_to_unique_elements():
     import re
     from collections import Counter
 
-    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    html = frontend_source()
     declared_ids = re.findall(r'\bid=["\']([^"\']+)["\']', html)
     counts = Counter(declared_ids)
     duplicates = sorted(element_id for element_id, count in counts.items() if count > 1)
