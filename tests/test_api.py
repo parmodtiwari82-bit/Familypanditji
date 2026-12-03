@@ -2091,6 +2091,31 @@ def test_scripture_integrity_endpoint_reports_local_corpus_without_claiming_appr
     assert isinstance(payload["warnings"], list)
 
 
+def test_panchang_nakshatra_and_yoga_exact_boundaries(monkeypatch):
+    from datetime import datetime, timezone
+    import vedic_calc
+
+    monkeypatch.setattr(vedic_calc, "ayanamsa_lahiri_approx", lambda moment: 0.0)
+    monkeypatch.setattr(vedic_calc, "solar_event", lambda *args: None)
+    moment = datetime(2026, 11, 21, 12, 0, tzinfo=timezone.utc)
+    span = 360.0 / 27.0
+
+    def limbs(longitude):
+        return vedic_calc.calculate_panchang(
+            moment, 26.4499, 80.3319,
+            tropical_override={"Sun": 0.0, "Moon": longitude},
+        )
+
+    for boundary_index in range(1, 27):
+        boundary = boundary_index * span
+        before = limbs(boundary - 1e-8)
+        at = limbs(boundary)
+        assert before["nakshatra"] == vedic_calc.NAKSHATRAS[boundary_index - 1]
+        assert at["nakshatra"] == vedic_calc.NAKSHATRAS[boundary_index]
+        assert before["yoga"] == vedic_calc.YOGAS[boundary_index - 1]
+        assert at["yoga"] == vedic_calc.YOGAS[boundary_index]
+
+
 def test_panchang_tithi_and_karana_exact_boundaries(monkeypatch):
     from datetime import datetime, timezone
     import vedic_calc
