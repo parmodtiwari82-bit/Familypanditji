@@ -69,7 +69,7 @@ def test_divisional_chart_rejects_unknown_method():
 
 def test_longitude_normalization_accepts_valid_negative_and_wrapped_values():
     assert navamsa_sign(-360.0) == navamsa_sign(0.0)
-    assert divisional_sign(720.0, 12, "dwadasamsa") == divisional_sign(0.0, 9, "dwadasamsa")
+    assert divisional_sign(720.0, 12, "dwadasamsa") == divisional_sign(0.0, 12, "dwadasamsa")
 
 
 def test_jpl_mode_kundli_and_advanced_charts_include_mean_rahu_ketu():
