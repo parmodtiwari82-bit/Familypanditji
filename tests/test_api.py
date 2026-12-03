@@ -946,6 +946,37 @@ def test_frontend_exposes_free_panchang_and_kundli_forms_without_geolocation():
     assert "geolocation" not in html.lower()
 
 
+def test_advanced_jyotish_api_passes_kundli_sidereal_lagna_into_varga_calculation(monkeypatch):
+    captured = {}
+    tropical = {"Sun": 10.0, "Moon": 20.0}
+    engine_info = {"id": "test_ephemeris", "status": "test"}
+
+    monkeypatch.setattr(main, "resolve_astronomy_engine", lambda moment, engine: (tropical, engine_info))
+    monkeypatch.setattr(main, "resolve_ascendant", lambda moment, lat, lon, engine: 123.0)
+    monkeypatch.setattr(main, "calculate_kundli", lambda *args, **kwargs: {
+        "lagna": {"longitude_degrees": 98.7654, "rashi": "Karka"},
+        "house_system": "whole_sign",
+        "ascendant_calculation": "test_reference",
+    })
+
+    def capture_advanced(moment, latitude, longitude, **kwargs):
+        captured.update(kwargs)
+        return {"navamsa_d9": {}, "vimshottari": {}}
+
+    monkeypatch.setattr(main, "calculate_advanced_jyotish", capture_advanced)
+    response = client.post("/api/jyotish/advanced", json={
+        "birth_date": "1990-12-10", "birth_time": "00:40",
+        "latitude": 26.4499, "longitude": 80.3319, "timezone": "Asia/Kolkata",
+        "engine": "auto",
+    })
+
+    assert response.status_code == 200
+    assert captured["tropical_override"] is tropical
+    assert captured["ascendant_sidereal_override"] == pytest.approx(98.7654)
+    assert response.json()["lagna"]["longitude_degrees"] == pytest.approx(98.7654)
+    assert response.json()["ascendant_calculation"] == "test_reference"
+
+
 def test_advanced_jyotish_returns_d9_and_birth_anchored_vimshottari_without_storage():
     response = client.post("/api/jyotish/advanced", json={
         "birth_date": "1990-12-10", "birth_time": "00:40",
