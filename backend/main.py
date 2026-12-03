@@ -1,6 +1,7 @@
 import hmac
 import importlib.util
 import json
+import math
 import os
 import sqlite3
 import uuid
@@ -9,6 +10,7 @@ import threading
 import time
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 from fastapi import FastAPI, Header, HTTPException, Query, Request
@@ -56,8 +58,18 @@ def validate_runtime_config(environment: str, allowed_origins: list[str],
     """Fail fast on unsafe or invalid runtime settings, especially in production."""
     if environment not in {"development", "staging", "production"}:
         raise ValueError("APP_ENV must be development, staging or production.")
-    if not 1 <= timeout_seconds <= 120:
-        raise ValueError("AI_TIMEOUT_SECONDS must be between 1 and 120.")
+    if not math.isfinite(timeout_seconds) or not 1 <= timeout_seconds <= 120:
+        raise ValueError("AI_TIMEOUT_SECONDS must be a finite value between 1 and 120.")
+    parsed_ai_url = urlsplit(ai_base_url)
+    if (
+        parsed_ai_url.scheme not in {"http", "https"}
+        or not parsed_ai_url.hostname
+        or parsed_ai_url.username is not None
+        or parsed_ai_url.password is not None
+        or parsed_ai_url.query
+        or parsed_ai_url.fragment
+    ):
+        raise ValueError("AI_BASE_URL must be an absolute HTTP(S) URL without credentials, query or fragment.")
     if not 1 <= ASK_RATE_LIMIT_MAX <= 10000:
         raise ValueError("ASK_RATE_LIMIT_MAX must be between 1 and 10000.")
     if not 1 <= ASK_RATE_LIMIT_WINDOW_SECONDS <= 3600:
