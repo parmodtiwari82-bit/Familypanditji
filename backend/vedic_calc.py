@@ -107,6 +107,13 @@ def sign_name(lon: float) -> str:
 
 def nakshatra_name(lon: float) -> str:
     return NAKSHATRAS[min(26, int(_validated_chart_longitude(lon)/(360/27)))]
+def whole_sign_house_number(lagna_sign_index: int, planet_longitude: float) -> int:
+    """Map a planet to its whole-sign house from the ascendant sign (1–12)."""
+    if isinstance(lagna_sign_index, bool) or not isinstance(lagna_sign_index, int) or not 0 <= lagna_sign_index < 12:
+        raise ValueError("lagna_sign_index must be an integer from 0 to 11")
+    planet_sign_index = int(_validated_chart_longitude(planet_longitude) // 30)
+    return ((planet_sign_index - lagna_sign_index) % 12) + 1
+
 
 def solar_event(day: date, latitude: float, longitude: float, sunrise: bool) -> str | None:
     # NOAA simplified sunrise/sunset calculation; UTC result converted by caller.
@@ -261,8 +268,7 @@ def calculate_kundli(local_dt: datetime, latitude: float, longitude: float,
         for house_number in range(1, 13)
     ]
     for name, value in sidereal.items():
-        planet_sign_index = int(norm(value) // 30)
-        house_number = ((planet_sign_index - lagna_sign_index) % 12) + 1
+        house_number = whole_sign_house_number(lagna_sign_index, value)
         planets[name] = {
             "longitude_degrees": round(value, 4),
             "rashi": sign_name(value),
