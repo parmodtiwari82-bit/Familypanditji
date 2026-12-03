@@ -282,3 +282,5 @@ This closeout records repository work and the verification boundary; it is not a
 - Commits: `15b158c` (externalize page styles), `b520fea` (new CSS asset), `e9ac31f` (CSS route and CSP), `98f46a5` (PWA cache), `1382a2b` (frontend tests), `dc76feb` and `08bf05b` (API tests), `40c5bbad998d4839f807b245e84b7326b2eff6cc` (forwarded-header spoofing regression).
 - CI run `47170390654` on the preceding head completed the `test` job successfully; its `container-build` job was still in progress at the time of this entry. The later spoofing regression commit requires its own CI run.
 - Production still requires a genuinely shared gateway/store rate limit; the in-process counters are defense-in-depth only and are not multi-worker or multi-replica enforcement. No production gateway/store has been provisioned or verified.
+
+- Follow-up CSS compatibility fix: removed 72 generated `!important` flags so existing JavaScript `element.style` visibility/layout updates continue to override the extracted stylesheet as they did before. Added a regression assertion that the shared stylesheet contains no `!important` declarations.
