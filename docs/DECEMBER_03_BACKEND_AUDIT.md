@@ -61,6 +61,7 @@ A route inventory was reviewed in `backend/main.py`:
 Follow-up code hardening:
 - Nadi scan intake now uses the shared admin authorization helper, including case-insensitive Bearer scheme handling and minimum token length.
 - Upload bytes are streamed directly to a generated private file path; the handler rejects an excessive declared Content-Length early and also enforces the byte ceiling while streaming, rather than buffering the entire request in memory.
+- JPEG, PNG, TIFF and PDF uploads must also match their declared file signatures; mismatches are rejected and partial files removed. This is a basic format check, not malware scanning or full parser validation.
 - Empty and oversized uploads remove partial files; metadata is written only after the complete scan is accepted.
 - Regression tests cover successful private staging, oversized body rejection, missing admin authentication, missing contributor consent, and no partial files after rejection.
 
