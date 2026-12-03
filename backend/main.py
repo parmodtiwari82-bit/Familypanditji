@@ -43,6 +43,9 @@ APP_ENV = os.getenv("APP_ENV", "development").strip().lower()
 AI_TIMEOUT_SECONDS = float(os.getenv("AI_TIMEOUT_SECONDS", "25"))
 ASK_RATE_LIMIT_MAX = int(os.getenv("ASK_RATE_LIMIT_MAX", "20"))
 ASK_RATE_LIMIT_WINDOW_SECONDS = int(os.getenv("ASK_RATE_LIMIT_WINDOW_SECONDS", "60"))
+COMPUTE_RATE_LIMIT_MAX = int(os.getenv("COMPUTE_RATE_LIMIT_MAX", "10"))
+SEARCH_RATE_LIMIT_MAX = int(os.getenv("SEARCH_RATE_LIMIT_MAX", "30"))
+API_RATE_LIMIT_WINDOW_SECONDS = int(os.getenv("API_RATE_LIMIT_WINDOW_SECONDS", "60"))
 ALLOWED_ORIGINS = [x.strip() for x in os.getenv("ALLOWED_ORIGINS", "*").split(",") if x.strip()]
 # Set true only when the deployment gateway/shared store enforces a cross-worker limit.
 RATE_LIMIT_SHARED_ENFORCED = os.getenv("RATE_LIMIT_SHARED_ENFORCED", "false").strip().lower() == "true"
@@ -97,14 +100,47 @@ app.add_middleware(
 # For multiple workers/replicas, enforce the same limit at a shared gateway/store.
 _ask_rate_windows: dict[str, tuple[float, int]] = {}
 _pandit_application_rate_windows: dict[str, tuple[float, int]] = {}
+_expensive_api_rate_windows: dict[str, tuple[float, int]] = {}
 _ask_rate_lock = threading.Lock()
 
 
 @app.middleware("http")
 async def ask_rate_limit(request, call_next):
+    client_ip = request.client.host if request.client else "unknown"
+    now = time.monotonic()
+
+    # Protect calculation and retrieval endpoints that can consume CPU or corpus I/O.
+    limited_routes = {
+        ("GET", "/api/panchang/calculate"): (COMPUTE_RATE_LIMIT_MAX, "Panchang calculation limit reached."),
+        ("POST", "/api/kundli/calculate"): (COMPUTE_RATE_LIMIT_MAX, "Kundli calculation limit reached."),
+        ("POST", "/api/jyotish/advanced"): (COMPUTE_RATE_LIMIT_MAX, "Advanced Jyotish calculation limit reached."),
+        ("GET", "/api/scripture/search"): (SEARCH_RATE_LIMIT_MAX, "Scripture search limit reached."),
+        ("GET", "/api/search"): (SEARCH_RATE_LIMIT_MAX, "Search limit reached."),
+    }
+    route_limit = limited_routes.get((request.method, request.url.path))
+    if route_limit:
+        limit, detail = route_limit
+        key = f"{request.method}:{request.url.path}:{client_ip}"
+        with _ask_rate_lock:
+            started, count = _expensive_api_rate_windows.get(key, (now, 0))
+            if now - started >= API_RATE_LIMIT_WINDOW_SECONDS:
+                started, count = now, 0
+            if count >= limit:
+                retry_after = max(1, int(API_RATE_LIMIT_WINDOW_SECONDS - (now - started)))
+                return JSONResponse(
+                    status_code=429,
+                    content={"detail": detail},
+                    headers={"Retry-After": str(retry_after)},
+                )
+            _expensive_api_rate_windows[key] = (started, count + 1)
+            expired = [
+                key for key, (window_start, _) in _expensive_api_rate_windows.items()
+                if now - window_start >= API_RATE_LIMIT_WINDOW_SECONDS
+            ]
+            for expired_key in expired:
+                _expensive_api_rate_windows.pop(expired_key, None)
+
     if request.method == "POST" and request.url.path == "/api/ask":
-        client_ip = request.client.host if request.client else "unknown"
-        now = time.monotonic()
         with _ask_rate_lock:
             started, count = _ask_rate_windows.get(client_ip, (now, 0))
             if now - started >= ASK_RATE_LIMIT_WINDOW_SECONDS:
@@ -118,7 +154,6 @@ async def ask_rate_limit(request, call_next):
                 )
                 return response
             _ask_rate_windows[client_ip] = (started, count + 1)
-            # Bound memory use by dropping expired client windows on new requests.
             expired = [
                 key for key, (window_start, _) in _ask_rate_windows.items()
                 if now - window_start >= ASK_RATE_LIMIT_WINDOW_SECONDS
@@ -126,8 +161,6 @@ async def ask_rate_limit(request, call_next):
             for key in expired:
                 _ask_rate_windows.pop(key, None)
     if request.method == "POST" and request.url.path == "/api/pandit-applications":
-        client_ip = request.client.host if request.client else "unknown"
-        now = time.monotonic()
         with _ask_rate_lock:
             started, count = _pandit_application_rate_windows.get(client_ip, (now, 0))
             if now - started >= 600:
@@ -139,7 +172,6 @@ async def ask_rate_limit(request, call_next):
                     headers={"Retry-After": str(retry_after)})
             _pandit_application_rate_windows[client_ip] = (started, count + 1)
     return await call_next(request)
-
 
 @app.middleware("http")
 async def security_headers(request, call_next):
