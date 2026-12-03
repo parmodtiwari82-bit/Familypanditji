@@ -275,8 +275,9 @@ def test_installable_app_assets_are_served():
     assert manifest.json()["display"] == "standalone"
     assert manifest.json()["start_url"] == "/"
     assert "APP_SHELL" in worker.text
-    assert '"/", "/app.js"' in worker.text
-    assert "family-pandit-shell-v5" in worker.text
+    assert '"/", "/app.css", "/app.js"' in worker.text
+    assert '"/app.css"' in worker.text
+    assert "family-pandit-shell-v6" in worker.text
     assert "<svg" in icon.text
 
 
@@ -784,7 +785,7 @@ def test_operational_readiness_probe_is_not_cached():
 
 def test_service_worker_versions_its_cache_and_keeps_api_responses_network_only():
     worker = (Path(__file__).resolve().parent.parent / "sw.js").read_text(encoding="utf-8")
-    assert 'const CACHE_NAME = "family-pandit-shell-v5"' in worker
+    assert 'const CACHE_NAME = "family-pandit-shell-v6"' in worker
     assert 'const CACHE_PREFIX = "family-pandit-shell-"' in worker
     assert '"/privacy", "/terms"' in worker
     assert 'url.pathname.startsWith("/api/")' in worker
