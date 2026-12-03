@@ -153,8 +153,8 @@ def calculate_panchang_limb_transitions(moment: datetime, ephemeris_path: str | 
         raise ValueError(
             f"DE440s supports dates from {EPHEMERIS_START_YEAR} through {EPHEMERIS_END_YEAR}"
         )
-    if not 1 <= max_hours <= 96:
-        raise ValueError("max_hours must be between 1 and 96")
+    if isinstance(max_hours, bool) or not isinstance(max_hours, int) or not 1 <= max_hours <= 96:
+        raise ValueError("max_hours must be an integer between 1 and 96")
     path = Path(ephemeris_path).expanduser()
     if not path.is_file():
         raise FileNotFoundError(f"JPL ephemeris file not found: {path}")
@@ -193,27 +193,31 @@ def calculate_panchang_limb_transitions(moment: datetime, ephemeris_path: str | 
         end_t = timescale.from_datetime(end_utc)
         initial = limb_indices(start_t, earth, kernel)
         found: dict[str, datetime] = {}
-        previous_dt = start_utc
-        previous_t = start_t
+        # Keep an independent last-known-initial-state instant for each limb.
+        # Different limbs cross their boundaries at different moments; using a
+        # single shared left endpoint can create an invalid binary-search bracket
+        # after one limb has already crossed.
+        last_same_state = {limb: start_utc for limb in initial}
         step = timedelta(minutes=10)
-        probe_dt = previous_dt + step
+        probe_dt = start_utc + step
         while probe_dt <= end_utc and len(found) < 4:
             probe_t = timescale.from_datetime(probe_dt)
             indices = limb_indices(probe_t, earth, kernel)
             for limb in ("tithi", "nakshatra", "yoga", "karana"):
-                if limb in found or indices[limb] == initial[limb]:
+                if limb in found:
                     continue
-                left_dt, right_dt = previous_dt, probe_dt
-                left_t = previous_t
+                if indices[limb] == initial[limb]:
+                    last_same_state[limb] = probe_dt
+                    continue
+                left_dt, right_dt = last_same_state[limb], probe_dt
                 while (right_dt - left_dt).total_seconds() > 1:
                     middle_dt = left_dt + (right_dt - left_dt) / 2
                     middle_t = timescale.from_datetime(middle_dt)
                     if limb_indices(middle_t, earth, kernel)[limb] == initial[limb]:
-                        left_dt, left_t = middle_dt, middle_t
+                        left_dt = middle_dt
                     else:
                         right_dt = middle_dt
                 found[limb] = right_dt.astimezone(moment.tzinfo)
-            previous_dt, previous_t = probe_dt, probe_t
             probe_dt += step
         return {limb: found[limb].isoformat() if limb in found else None
                 for limb in ("tithi", "nakshatra", "yoga", "karana")}
