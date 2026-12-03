@@ -61,7 +61,7 @@ def test_frontend_exposes_birth_subperiods():
 def test_panchang_ui_displays_estimated_limb_end_times():
     from pathlib import Path
 
-    html = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
+    html = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8") + "\\n" + (Path(__file__).resolve().parents[1] / "app.js").read_text(encoding="utf-8")
     assert "data.limb_ends_at?.tithi" in html
     assert "data.limb_ends_at?.nakshatra" in html
     assert "data.limb_ends_at?.yoga" in html
