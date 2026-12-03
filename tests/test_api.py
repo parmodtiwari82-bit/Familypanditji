@@ -2973,3 +2973,44 @@ def test_ai_provider_timeout_returns_none_for_safe_fallback(monkeypatch):
 
     assert asyncio.run(backend_main.ask_ai("प्रश्न", "hi", "")) is None
 
+def test_ask_falls_back_to_edition_resolved_scripture_when_ai_provider_is_unavailable(monkeypatch):
+    import main as backend_main
+
+    async def unavailable_ai(question, language, context):
+        return None
+
+    monkeypatch.setattr(backend_main, "ask_ai", unavailable_ai)
+    response = client.post("/api/ask", json={
+        "question": "कर्मण्येवाधिकारस्ते",
+        "language": "hi",
+    })
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["mode"] == "scripture-corpus-extract"
+    assert payload["source_status"] == "edition_specific_passages_retrieved"
+    assert payload["evidence_status"] == "scripture_citations_resolved"
+    assert payload["scripture_citations"]
+    assert "कर्मण्येवाधिकारस्ते" in payload["answer"]
+
+
+def test_ask_marks_ai_answers_without_retrieved_passages_as_unverified(monkeypatch):
+    import main as backend_main
+
+    async def generated_answer(question, language, context):
+        return "यह एक सामान्य व्यावहारिक उत्तर है।"
+
+    monkeypatch.setattr(backend_main, "ask_ai", generated_answer)
+    monkeypatch.setattr(backend_main, "find_curated_answer", lambda question: None)
+    monkeypatch.setattr(backend_main, "load_and_resolve", lambda question, root, limit: [])
+
+    response = client.post("/api/ask", json={
+        "question": "एक अनूठी व्यावहारिक समस्या पर सुझाव दें",
+        "language": "hi",
+    })
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["mode"] == "ai-provider"
+    assert payload["source_status"] == "ai_generated_unverified"
+    assert payload["evidence_status"] == "not_source_grounded"
+    assert payload["scripture_citations"] == []
+
