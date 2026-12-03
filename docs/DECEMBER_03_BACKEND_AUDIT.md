@@ -176,3 +176,14 @@ Commits: `de0f8ffd055fd7ef24a1b3f02ad1a24d33628898` (resolver), `33cb8beb9397fab
 5. Complete external security review and production end-to-end checks before describing the service as production-ready.
 
 This closeout records repository work and the verification boundary; it is not a declaration that all production security or release gates are complete.
+
+## 2026-12-03 evening closeout update
+
+- Reviewed the latest JPL sunrise/sunset and transition-search regression tests against the actual implementation.
+- Corrected two stale pytest message matchers: tropical ascendant coordinate validation now matches the function's `latitude|longitude` error text, and invalid transition intervals now match `transition search interval must be positive`.
+- Change committed as `d52c69008d9935cb6e312fdeb08d040181a24be7`.
+- The commit was fetched back from GitHub and its diff verified.
+- GitHub Actions workflow metadata reports the Backend tests workflow as active, but no pull-request workflow run is available for this commit. Test execution is therefore unverified; do not interpret the code commit as a passing test suite.
+- The PR branch is 208 commits ahead and 1 commit behind `main`. GitHub currently reports the PR as not mergeable. Both the PR branch and the new main commit modify `index.html`, so a content-level reconciliation may be required; this has not been attempted or assumed resolved.
+- The local execution environment does not contain a checkout of this repository, so the full pytest suite could not be run locally in this session.
+- Release blockers remain: reconcile the PR with current `main`, obtain a real CI run, review any failing jobs, and confirm the astronomical reference tests with the optional Skyfield/DE440s data available.
