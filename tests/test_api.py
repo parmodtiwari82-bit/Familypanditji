@@ -2671,6 +2671,28 @@ def test_kundli_sidereal_lagna_and_whole_sign_houses_follow_supplied_tropical_as
         assert planet["house"] == expected_house
 
 
+def test_vimshottari_nakshatra_boundaries_advance_to_next_lord():
+    from datetime import datetime, timezone
+    from advanced_jyotish import (
+        DASHA_LORDS,
+        NAKSHATRAS,
+        NAKSHATRA_SPAN,
+        calculate_vimshottari,
+    )
+
+    birth = datetime(1982, 1, 1, 0, 30, tzinfo=timezone.utc)
+    epsilon = 1e-8
+    for boundary_index in range(1, len(NAKSHATRAS)):
+        boundary = boundary_index * NAKSHATRA_SPAN
+        before = calculate_vimshottari(birth, boundary - epsilon)
+        at_boundary = calculate_vimshottari(birth, boundary)
+
+        assert before["birth_nakshatra"] == NAKSHATRAS[boundary_index - 1]
+        assert at_boundary["birth_nakshatra"] == NAKSHATRAS[boundary_index]
+        assert at_boundary["birth_nakshatra_lord"] == DASHA_LORDS[boundary_index % 9]
+        assert at_boundary["mahadasha_periods"][0]["active_at_birth"] is True
+
+
 def test_vimshottari_rejects_invalid_moon_longitude():
     from datetime import datetime, timezone
     from advanced_jyotish import calculate_vimshottari
