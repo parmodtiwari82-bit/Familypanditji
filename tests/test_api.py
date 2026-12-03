@@ -6,6 +6,21 @@ from main import app
 
 client = TestClient(app)
 
+
+def _frontend_source():
+    root = Path(__file__).resolve().parent.parent
+    return (root / "index.html").read_text(encoding="utf-8") + "\\n" + (root / "app.js").read_text(encoding="utf-8")
+
+
+@pytest.fixture(autouse=True)
+def _reset_process_rate_limits_between_tests():
+    # Each test gets a clean synthetic client window; rate-limit behavior is
+    # still tested within each individual test case.
+    main._ask_rate_windows.clear()
+    main._expensive_api_rate_windows.clear()
+    main._pandit_application_rate_windows.clear()
+
+
 def test_satyanarayan_katha_demo_has_five_chapters_and_discloses_narration_status():
     response = client.get("/api/puja-katha/satyanarayan")
     assert response.status_code == 200
@@ -261,7 +276,7 @@ def test_installable_app_assets_are_served():
 
 
 def test_frontend_prevents_duplicate_chat_requests_and_supports_stopping_voice_input():
-    frontend = (Path(__file__).resolve().parent.parent / "index.html").read_text(encoding="utf-8")
+    frontend = _frontend_source()
     assert "let isSending=false;" in frontend
     assert "if(isSending)return;" in frontend
     assert "finally{isSending=false;sendButton.disabled=false}" in frontend
@@ -271,7 +286,7 @@ def test_frontend_prevents_duplicate_chat_requests_and_supports_stopping_voice_i
 
 
 def test_frontend_exposes_voice_picker_and_registers_app_shell():
-    frontend = (Path(__file__).resolve().parent.parent / "index.html").read_text(encoding="utf-8")
+    frontend = _frontend_source()
     assert 'id="voiceChoice"' in frontend
     assert "voiceschanged" in frontend
     assert "navigator.serviceWorker.register('/sw.js')" in frontend
@@ -321,7 +336,7 @@ def test_unified_search_validates_query_language_and_limit():
 
 
 def test_frontend_exposes_unified_ecosystem_search():
-    frontend = (Path(__file__).resolve().parent.parent / "index.html").read_text(encoding="utf-8")
+    frontend = _frontend_source()
     assert 'id="globalSearch"' in frontend
     assert "runGlobalSearch" in frontend
     assert "fetch('/api/search?'" in frontend
@@ -346,7 +361,7 @@ def test_trust_status_is_transparent_about_beta_and_missing_capabilities():
 
 
 def test_frontend_displays_trust_and_release_status():
-    frontend = (Path(__file__).resolve().parent.parent / "index.html").read_text(encoding="utf-8")
+    frontend = _frontend_source()
     assert 'id="trustStatus"' in frontend
     assert 'id="trustList"' in frontend
     assert "loadTrustStatus();" in frontend
@@ -577,7 +592,7 @@ def test_privacy_and_terms_pages_are_served_from_app():
 
 
 def test_frontend_links_to_privacy_and_terms_pages():
-    frontend = (Path(__file__).resolve().parent.parent / "index.html").read_text(encoding="utf-8")
+    frontend = _frontend_source()
     assert 'href="/privacy"' in frontend
     assert 'href="/terms"' in frontend
 
@@ -605,7 +620,7 @@ def test_content_review_policy_is_read_only_and_has_no_public_approval_route():
 
 
 def test_frontend_has_device_local_sadhana_tracker():
-    frontend = (Path(__file__).resolve().parent.parent / "index.html").read_text(encoding="utf-8")
+    frontend = _frontend_source()
     assert 'id="sadhanaPanel"' in frontend
     assert 'id="sadhanaName"' in frontend
     assert 'id="sadhanaGoal"' in frontend
@@ -619,7 +634,7 @@ def test_frontend_has_device_local_sadhana_tracker():
 
 
 def test_frontend_shows_read_only_acharya_review_policy():
-    frontend = (Path(__file__).resolve().parent.parent / "index.html").read_text(encoding="utf-8")
+    frontend = _frontend_source()
     assert 'id="acharyaReviewPanel"' in frontend
     assert 'id="reviewPolicyStatus"' in frontend
     assert 'id="reviewPolicyList"' in frontend
@@ -644,7 +659,7 @@ def test_content_review_schema_and_admin_workflow_docs_exist():
 
 
 def test_sadhana_tracker_allows_user_to_clear_local_data():
-    frontend = (Path(__file__).resolve().parent.parent / "index.html").read_text(encoding="utf-8")
+    frontend = _frontend_source()
     assert 'id="sadhanaClear"' in frontend
     assert "localStorage.removeItem(sadhanaKey)" in frontend
     assert "इस डिवाइस का सेव किया साधना डेटा मिटा दिया गया" in frontend
@@ -670,7 +685,7 @@ def test_static_privacy_page_has_security_headers():
 
 
 def test_puja_guides_provide_private_daily_step_checklists():
-    frontend = (Path(__file__).resolve().parent.parent / "index.html").read_text(encoding="utf-8")
+    frontend = _frontend_source()
     assert "function pujaChecklistKey(id)" in frontend
     assert "function readPujaChecklist(id,count)" in frontend
     assert "function savePujaChecklist(id,values)" in frontend
@@ -681,7 +696,7 @@ def test_puja_guides_provide_private_daily_step_checklists():
 
 
 def test_frontend_has_validated_local_backup_and_restore_controls():
-    frontend = (Path(__file__).resolve().parent.parent / "index.html").read_text(encoding="utf-8")
+    frontend = _frontend_source()
     assert 'id="exportLocalData"' in frontend
     assert 'id="importLocalData"' in frontend
     assert "family-pandit-ji-local-backup" in frontend
@@ -938,7 +953,7 @@ def test_free_kundli_rejects_invalid_birth_input():
 
 
 def test_frontend_exposes_free_panchang_and_kundli_forms_without_geolocation():
-    html = (Path(__file__).resolve().parent.parent / "index.html").read_text(encoding="utf-8")
+    html = _frontend_source()
     for control in ("panchangForm", "pDate", "pLat", "pLon", "kundliForm", "kDate", "kTime", "kLat", "kLon"):
         assert control in html
     assert "/api/panchang/calculate?" in html
@@ -1198,7 +1213,7 @@ def test_birth_chart_rejects_unknown_engine():
 
 
 def test_frontend_exposes_engine_selection_and_displays_provenance():
-    frontend = (Path(__file__).resolve().parent.parent / "index.html").read_text(encoding="utf-8")
+    frontend = _frontend_source()
     assert 'id="pEngine"' in frontend
     assert 'id="kEngine"' in frontend
     assert "engine:document.getElementById('pEngine').value" in frontend
@@ -2323,7 +2338,7 @@ def test_ask_endpoint_enforces_rate_limit_and_retry_after(monkeypatch):
 
  
 def test_frontend_loads_application_logic_from_same_origin_asset():
-    frontend = (Path(__file__).resolve().parent.parent / "index.html").read_text(encoding="utf-8")
+    frontend = _frontend_source()
     script = (Path(__file__).resolve().parent.parent / "app.js").read_text(encoding="utf-8")
     assert '<script src="/app.js" defer></script>' in frontend
     assert "<script>" not in frontend
