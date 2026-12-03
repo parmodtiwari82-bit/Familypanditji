@@ -98,8 +98,10 @@ def ayanamsa_lahiri_approx(dt: datetime) -> float:
     This compact linear-precession approximation omits nutation and the full
     Swiss Ephemeris sidereal-mode algorithm; it is not a Swiss Ephemeris clone.
     """
-    epoch_jd = 2435553.5  # 1956-03-21 00:00 TDT, Swiss Ephemeris Lahiri epoch
-    epoch_degrees = 23.0 + 14.0 / 60.0 + 44.0 / 3600.0
+    # Swiss Ephemeris gives TT=1956-03-21 00:00 at UT=JD 2435553.499636440
+    # (delta-T 31.411589 s) and mean Lahiri ayanamsa 23°14′43.89″.
+    epoch_jd_ut = 2435553.499636440
+    epoch_degrees = 23.0 + 14.0 / 60.0 + 43.89 / 3600.0
     years = (jd(dt) - epoch_jd) / 365.2425
     return epoch_degrees + years * (50.290966 / 3600.0)
 
