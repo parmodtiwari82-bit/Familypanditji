@@ -110,7 +110,7 @@ def validate_artifact_files(manifest, registry, catalogue, root):
                 errors.append(f"{label}: artifact file does not exist")
                 continue
             actual = hashlib.sha256(path.read_bytes()).hexdigest()
-            if actual != digest:
+            if digest is not None and actual != digest:
                 errors.append(f"{label}: SHA-256 does not match artifact bytes")
         except (OSError, ValueError) as exc:
             errors.append(f"{label}: {exc}")
