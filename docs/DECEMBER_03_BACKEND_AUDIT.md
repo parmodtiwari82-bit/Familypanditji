@@ -108,3 +108,12 @@ Added parameterized API tests for both `GET /api/panchang/calculate` and `POST /
 Commit: `4e1366034adaffc986e07fb95321762191a43516`.
 
 **CI status:** the new test commit has not yet been run by GitHub Actions in the available workflow results. Do not treat the tests as passing until the workflow executes.
+
+
+## Unified-search duplicate-result fix — 3 December
+
+Code review found that mantra entries were emitted once by the general knowledge loop and a second time by the dedicated mantra loop. The general loop now skips entries whose category is `mantra`; the dedicated loop remains responsible for returning them with type `mantra`. A regression assertion now verifies that a matching Gayatri mantra appears exactly once in the unified search results.
+
+Commits: `a9fe3a4a92280e901c1de2feb1eb1f98b0063682` (fix), `912d717cbf221e15de56dd67f88d10957898655f` (test).
+
+**Validation status:** source and regression assertion are committed; CI has not yet run on this head, so runtime success remains unverified.
