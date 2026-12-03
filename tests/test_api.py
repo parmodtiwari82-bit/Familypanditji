@@ -2523,6 +2523,17 @@ def test_birth_time_rejects_dst_gap_and_ambiguous_fold(day, clock):
         parse_local_datetime(day, clock, "America/New_York")
 
 
+def test_birth_time_parser_rejects_embedded_utc_offset_in_local_clock():
+    from vedic_calc import parse_local_datetime
+
+    with pytest.raises(ValueError, match="valid ISO date, local time"):
+        parse_local_datetime("1982-01-01", "00:30+05:30", "Asia/Kolkata")
+
+    local = parse_local_datetime("1982-01-01", "00:30", "Asia/Kolkata")
+    assert local.utcoffset().total_seconds() == 5.5 * 60 * 60
+    assert local.isoformat() == "1982-01-01T00:30:00+05:30"
+
+
 def test_optional_jpl_positions_against_published_lahiri_reference():
     """Compare DE440s output with Astrodienst's 1982-01-01 00:00 UT Lahiri table.
 
