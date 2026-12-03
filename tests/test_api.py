@@ -1714,6 +1714,40 @@ def test_vimshottari_periods_are_contiguous_and_subperiods_cover_parent(moon_lon
             assert sum(item["active_at_birth"] for item in pratyantardashas) <= 1
 
 
+@pytest.mark.parametrize(("longitude", "expected"), [
+    (0.0, "मेष"),
+    (29.999999, "मेष"),
+    (30.0, "वृषभ"),
+    (359.999999, "मीन"),
+    (360.0, "मेष"),
+    (-0.001, "मीन"),
+])
+def test_rashi_lookup_normalizes_sign_boundaries(longitude, expected):
+    from vedic_calc import sign_name
+    assert sign_name(longitude) == expected
+
+
+@pytest.mark.parametrize(("longitude", "expected"), [
+    (0.0, "अश्विनी"),
+    (360.0 / 27.0 - 1e-7, "अश्विनी"),
+    (360.0 / 27.0, "भरणी"),
+    (360.0 - 1e-7, "रेवती"),
+    (360.0, "अश्विनी"),
+])
+def test_nakshatra_lookup_handles_exact_boundaries(longitude, expected):
+    from vedic_calc import nakshatra_name
+    assert nakshatra_name(longitude) == expected
+
+
+@pytest.mark.parametrize("longitude", [float("nan"), float("inf"), float("-inf"), True, "12.5"])
+def test_rashi_and_nakshatra_lookup_reject_invalid_longitudes(longitude):
+    from vedic_calc import nakshatra_name, sign_name
+    with pytest.raises(ValueError, match="finite number"):
+        sign_name(longitude)
+    with pytest.raises(ValueError, match="finite number"):
+        nakshatra_name(longitude)
+
+
 def test_complete_kundli_api_flow_returns_rashi_houses_varga_and_dasha():
     """The free engine must return a complete, clearly-labelled chart through both APIs."""
     payload = {
