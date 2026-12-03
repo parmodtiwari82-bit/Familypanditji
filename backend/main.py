@@ -1673,17 +1673,13 @@ def knowledge_topics(category: str | None = None, q: str | None = None):
 
 
 @app.get("/api/search")
-def unified_search(q: str = Query(min_length=1, max_length=500), language: str = "hi", limit: int = 20):
+def unified_search(q: str = Query(min_length=1, max_length=500), language: str = Query(default="hi", pattern="^(hi|sa|en)$"), limit: int = Query(default=20, ge=1, le=50)):
     """Search knowledge, mantra and puja-guide drafts from one endpoint."""
     query = normalize_search_text(q)
     if not query:
         raise HTTPException(status_code=422, detail="Search query cannot be blank.")
     if len(query) > 120:
         raise HTTPException(status_code=422, detail="Search query must be 120 characters or fewer.")
-    if language not in {"hi", "sa", "en"}:
-        raise HTTPException(status_code=422, detail="Language must be hi, sa or en.")
-    if limit < 1 or limit > 50:
-        raise HTTPException(status_code=422, detail="Limit must be between 1 and 50.")
 
     results: list[dict[str, Any]] = []
 
