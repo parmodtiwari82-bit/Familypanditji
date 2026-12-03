@@ -146,3 +146,26 @@ def test_artifact_from_different_source_blocks_citation():
     r, m, c = fixture()
     m["artifacts"][0]["source_id"] = "another.work"
     assert MODULE.resolve_passages("कर्म फल", r, m, c) == []
+
+
+def test_malformed_registry_collections_fail_closed():
+    r, m, c = fixture()
+    r["sources"] = {"source_id": "not-a-list"}
+    assert MODULE.resolve_passages("कर्म फल", r, m, c) == []
+
+    r, m, c = fixture()
+    r["sources"].append({"source_id": ["unhashable", "identifier"]})
+    assert MODULE.resolve_passages("कर्म फल", r, m, c)
+
+
+def test_malformed_passage_collection_fails_closed():
+    r, m, c = fixture()
+    c["passages"] = None
+    assert MODULE.resolve_passages("कर्म फल", r, m, c) == []
+
+
+def test_malformed_registry_record_identifiers_are_ignored():
+    r, m, c = fixture()
+    r["editions"].insert(0, {"edition_id": {"bad": "identifier"}})
+    m["artifacts"].insert(0, {"artifact_id": ["bad", "identifier"]})
+    assert MODULE.resolve_passages("कर्म फल", r, m, c)
