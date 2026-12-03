@@ -99,3 +99,44 @@ def test_jpl_mode_kundli_and_advanced_charts_include_mean_rahu_ketu():
     assert {"Rahu", "Ketu", "Lagna"} <= set(advanced["divisional_charts"]["d10_dashamsa"])
     assert advanced["navamsa_d9"]["Lagna"]["rashi"] == navamsa_sign(45.0)
     assert advanced["lagna_sidereal_longitude_degrees"] == 45.0
+
+def test_kundli_house_assignment_is_complete_and_longitudes_are_normalized():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from vedic_calc import calculate_kundli
+
+    birth = datetime(1982, 1, 1, 0, 30, tzinfo=ZoneInfo("Asia/Kolkata"))
+    tropical = {
+        "Sun": 280.0, "Moon": 100.0, "Mercury": 275.0,
+        "Venus": 300.0, "Mars": 210.0, "Jupiter": 190.0, "Saturn": 200.0,
+        "Rahu": 125.0, "Ketu": 305.0,
+    }
+    chart = calculate_kundli(birth, 26.4499, 80.3319, tropical_override=tropical)
+
+    assert len(chart["houses"]) == 12
+    assert [house["number"] for house in chart["houses"]] == list(range(1, 13))
+    assigned = [planet for house in chart["houses"] for planet in house["planets"]]
+    assert sorted(assigned) == sorted(chart["planets"])
+    for name, planet in chart["planets"].items():
+        assert 0.0 <= planet["longitude_degrees"] < 360.0
+        assert planet["house"] in range(1, 13)
+        assert name in chart["houses"][planet["house"] - 1]["planets"]
+
+
+def test_jpl_panchang_mode_discloses_uncomputed_transition_times():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from vedic_calc import calculate_panchang
+
+    moment = datetime(2026, 12, 3, 8, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
+    positions = {"Sun": 250.0, "Moon": 42.5}
+    result = calculate_panchang(moment, 26.4499, 80.3319, tropical_override=positions)
+
+    assert result["date"] == "2026-12-03"
+    assert result["weekday"] == "गुरुवार"
+    assert result["transition_times_status"] == "not_calculated_for_jpl_mode"
+    assert result["limb_ends_at"] is None
+    assert result["tithi_number"] in range(1, 31)
+    assert result["nakshatra"]
+    assert result["yoga"]
+    assert result["karana"]
