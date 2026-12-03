@@ -789,6 +789,9 @@ def readiness_probe():
         except (OSError, UnicodeError, json.JSONDecodeError):
             checks[f"valid_json:{relative_path}"] = False
 
+    scripture_report = validate_scripture_corpus(PROJECT_ROOT)
+    checks["scripture_corpus_structurally_valid"] = bool(scripture_report.get("ok"))
+
     ready = all(checks.values())
     payload = {
         "status": "ready" if ready else "not_ready",
@@ -796,8 +799,13 @@ def readiness_probe():
         "checks_passed": sum(checks.values()),
         "checks_total": len(checks),
         "checks": checks,
-        "scope": "local_application_files_and_catalogue_structure_only",
-        "note_hi": "यह केवल ऐप की स्थानीय फाइलों और JSON कैटलॉग की उपलब्धता जाँचता है; production launch, बाहरी सेवाओं, सुरक्षा ऑडिट या आचार्य अनुमोदन का प्रमाण नहीं है।" if ready else "आवश्यक ऐप फाइल या कैटलॉग अनुपलब्ध/अमान्य है।",
+        "scripture_corpus": {
+            "counts": scripture_report.get("counts", {}),
+            "warnings": scripture_report.get("warnings", []),
+            "error_count": len(scripture_report.get("errors", [])),
+        },
+        "scope": "local_application_files_catalogue_structure_and_scripture_corpus_integrity_only",
+        "note_hi": "यह ऐप की स्थानीय फाइलों, JSON कैटलॉग और ग्रंथ-संग्रह की संरचनात्मक अखंडता जाँचता है; पाठ की शुद्धता, पुनर्प्रकाशन अधिकार, production launch, बाहरी सेवाओं, सुरक्षा ऑडिट या आचार्य अनुमोदन का प्रमाण नहीं है।" if ready else "आवश्यक ऐप फाइल, कैटलॉग या ग्रंथ-संग्रह की संरचनात्मक जाँच में समस्या मिली है।",
     }
     return payload if ready else JSONResponse(status_code=503, content=payload)
 
