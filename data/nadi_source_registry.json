@@ -1,0 +1,70 @@
+{
+  "schema_version": "1.0",
+  "collection": "Family Pandit Ji - Nadi Vidya research standby",
+  "status": "research_only_no_manuscript_files_ingested",
+  "commercial_use_policy": "Only ingest and redistribute a scan or transcription when the exact item has a verified licence permitting the intended use, or written permission has been obtained. Free online viewing/download is not sufficient.",
+  "sources": [
+    {
+      "id": "eap1217-1-366",
+      "title": "சோதிட நூல் (Cōtiṭa Nūl / Sothida Nool)",
+      "description": "British Library catalogue identifies this as an 18th-century Tamil Nadi astrological work describing predictions according to star positions; begins at leaf 8.",
+      "repository": "British Library Endangered Archives Programme; original held by Tamil University, Thanjavur",
+      "shelfmark": "EAP1217/1/366",
+      "digitized_content": "https://eap.bl.uk/archive-file/EAP1217-1-366",
+      "catalogue_record": "https://searcharchives.bl.uk/catalog/040-004538154",
+      "language": "Tamil",
+      "date": "18th century",
+      "extent": "69 digital images; catalogue describes 34 leaves",
+      "rights_status": "CC BY-NC",
+      "commercial_ingestion_allowed": false,
+      "decision": "metadata_only_exclude_from_commercial_corpus_without_written_permission",
+      "notes": "Non-commercial licence is incompatible with unrestricted commercial app redistribution."
+    },
+    {
+      "id": "saptarishi-nadi-kanya-1961-tva-58572",
+      "title": "Saptarishi Nadi: Kanya Lagnam",
+      "repository": "Tamil Digital Library; publisher listed as Government Oriental Manuscripts Library, Madras",
+      "catalogue_record": "https://tamildigitallibrary.in/Articles/நூல்-58572-Saptarishi%20nadi-%28Kanya%20lagnam%29",
+      "alternate_record": "https://tamildigitallibrary.in/book-details/TkRBNU1UWT1BdG9aYXRvejB0bzk-/TkE9PUF0b1phdG96MHRvOQ--/TWpBPUF0b1phdG96MHRvOQ--",
+      "language": "Tamil",
+      "publication_year": 1961,
+      "availability": "PDF download listed by the library",
+      "rights_status": "not_explicitly_verified",
+      "commercial_ingestion_allowed": false,
+      "decision": "metadata_only_pending_copyright_and_digitization_rights_review",
+      "notes": "A downloadable scan is not automatically public domain or reusable. Verify the underlying edition, editor rights, government-work status, scan terms and any library conditions before copying it into the app."
+    },
+    {
+      "id": "goml-online-manuscript-collection",
+      "title": "Government Oriental Manuscripts Library and Research Centre - Online Manuscripts",
+      "repository": "Tamil Nadu Department of Archaeology",
+      "catalogue_record": "https://www.tnarch.gov.in/online-scripts",
+      "availability": "Department reports that a portion of its manuscript holdings has been digitized and made available online",
+      "rights_status": "item_specific_review_required",
+      "commercial_ingestion_allowed": false,
+      "decision": "research_catalogue_only_identify_exact_nadi_items_and_rights",
+      "notes": "Collection-level online access does not establish reuse rights for each manuscript image or edition."
+    },
+    {
+      "id": "nadi-nul-goml-r06555",
+      "title": "Nadi Nul (நாடி நூல்)",
+      "repository": "Government Oriental Manuscript Library, Chennai; Archive of Mathematical Practices",
+      "catalogue_record": "https://exhibits.cooponscitech.in/s/shmp_landing/item/18715",
+      "language": "Tamil",
+      "material": "Paper manuscript",
+      "rights_status": "CC BY-SA-NC 4.0",
+      "commercial_ingestion_allowed": false,
+      "decision": "metadata_only_exclude_from_commercial_corpus_without_written_permission",
+      "notes": "Non-commercial restriction prevents unrestricted commercial reuse."
+    }
+  ],
+  "ingestion_requirements": [
+    "Record exact source institution, shelfmark, edition, manuscript date and scan date.",
+    "Verify licence and permissions for commercial redistribution, derivative OCR/transcription, translation and AI processing.",
+    "Preserve required attribution and ShareAlike obligations where applicable.",
+    "Store source images privately until rights review is complete.",
+    "Create checksums and immutable source manifests for approved files.",
+    "OCR/transcribe Tamil, retain page/folio anchors, and obtain independent human collation before citation eligibility.",
+    "Do not treat Nadi readings as scientifically validated or generate factual guarantees about a person's future."
+  ]
+}
