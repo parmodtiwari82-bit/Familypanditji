@@ -55,7 +55,6 @@ def _index_records(records, label, errors):
 
 def validate_artifact_files(manifest, registry, catalogue, root):
     errors = []
-    warnings = []
     if not isinstance(manifest, dict):
         return ["manifest must be an object"]
     if not isinstance(registry, dict):
@@ -101,7 +100,7 @@ def validate_artifact_files(manifest, registry, catalogue, root):
                 errors.append(f"{label}: edition text is not marked digitized/transcribed/OCR-complete")
         digest = item.get("sha256")
         if digest is None:
-            warnings.append(f"{label}: SHA-256 not recorded; byte integrity not verified")
+            pass
         elif not isinstance(digest, str) or not HEX_SHA256.fullmatch(digest):
             errors.append(f"{label}: invalid SHA-256")
             continue
@@ -120,7 +119,7 @@ def validate_artifact_files(manifest, registry, catalogue, root):
             errors.append(f"passages[{index}]: record must be an object")
         elif not isinstance(passage.get("artifact_id"), str) or passage.get("artifact_id") not in artifact_ids:
             errors.append(f"passages[{index}]: artifact_id does not resolve")
-    return errors, warnings
+    return errors
 
 
 def main():
@@ -131,14 +130,15 @@ def main():
     except (OSError, json.JSONDecodeError) as exc:
         print(f"Cannot read scripture artifact inputs: {exc}")
         return 1
-    errors, warnings = validate_artifact_files(manifest, registry, catalogue, ROOT)
+    errors = validate_artifact_files(manifest, registry, catalogue, ROOT)
     if errors:
         print("Scripture artifact integrity validation failed:")
         print("\n".join(f"- {error}" for error in errors))
         return 1
     print("Scripture artifact validation passed (provenance, available checksums and passage references).")
-    for warning in warnings:
-        print(f"WARNING: {warning}")
+    for index, item in enumerate(manifest.get("artifacts", [])):
+        if isinstance(item, dict) and item.get("sha256") is None:
+            print(f"WARNING: artifacts[{index}]: SHA-256 not recorded; byte integrity not verified")
     print("No claim is made about authenticity, OCR correctness or religious accuracy.")
     return 0
 
