@@ -236,11 +236,16 @@ def test_puja_guides_search_ignores_punctuation_and_spacing():
 def test_installable_app_assets_are_served():
     manifest = client.get("/manifest.webmanifest")
     worker = client.get("/sw.js")
+    app_script = client.get("/app.js")
     icon = client.get("/icons/panditji.svg")
-    assert manifest.status_code == worker.status_code == icon.status_code == 200
+    assert manifest.status_code == worker.status_code == app_script.status_code == icon.status_code == 200
+    assert "application/javascript" in app_script.headers["content-type"]
+    assert "loadTrustStatus" in app_script.text
     assert manifest.json()["display"] == "standalone"
     assert manifest.json()["start_url"] == "/"
     assert "APP_SHELL" in worker.text
+    assert '"/", "/app.js"' in worker.text
+    assert "family-pandit-shell-v5" in worker.text
     assert "<svg" in icon.text
 
 
