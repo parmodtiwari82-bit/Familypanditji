@@ -3053,3 +3053,39 @@ def test_unmatched_ask_returns_honest_fallback_in_each_supported_language(
     assert payload["scripture_citations"] == []
     assert expected_text in payload["answer"]
 
+def test_ai_answer_receives_resolved_scripture_provenance_and_returns_citations(monkeypatch):
+    import main as backend_main
+    captured = {}
+
+    async def inspect_ai_context(question, language, context):
+        captured["question"] = question
+        captured["language"] = language
+        captured["context"] = context
+        return "गीता में यह प्रसंग अध्याय 1, श्लोक 1 में आता है।"
+
+    monkeypatch.setattr(backend_main, "ask_ai", inspect_ai_context)
+    response = client.post("/api/ask", json={
+        "question": "धर्मक्षेत्रे कुरुक्षेत्रे",
+        "language": "hi",
+    })
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["mode"] == "ai-provider"
+    assert payload["source_status"] == "ai_answer_with_resolved_passages"
+    assert payload["evidence_status"] == "scripture_citations_resolved"
+    assert payload["scripture_citations"]
+    assert captured["language"] == "hi"
+    assert "SOURCE: भगवद्गीता" in captured["context"]
+    assert "LOCATION: अध्याय 1, श्लोक 1" in captured["context"]
+    assert "PASSAGE_ID: bg-01-01" in captured["context"]
+
+
+@pytest.mark.parametrize("language", ["fr", "hi-IN", ""])
+def test_ask_rejects_unsupported_response_languages(language):
+    response = client.post("/api/ask", json={
+        "question": "नमस्ते",
+        "language": language,
+    })
+    assert response.status_code == 422
+
