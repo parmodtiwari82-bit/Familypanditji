@@ -77,3 +77,59 @@ Never accept a client-supplied owner ID as proof of ownership. Do not enable clo
 - Vastu answers cite the exact source/tradition and disclose uncertainty/disagreement.
 - No deterministic claims that Vastu caused personal misfortune; no guaranteed or destructive remedies.
 - Safety-critical building concerns are referred to qualified professionals.
+
+
+## New-build house planning assistant (plot-to-layout)
+
+Add a second entry point: **"घर बनवाने के लिए वास्तु-अनुकूल नक्शा सुझाएँ"**. This is a planning assistant, separate from inspection of an existing home.
+
+### User inputs
+
+Collect the minimum data needed before drawing a concept:
+- plot width and length, unit, plot shape and any irregular corners;
+- which side(s) face a public road and the confirmed north direction;
+- plot entrance/gate position and any known easements or site restrictions;
+- desired floors, bedrooms, bathrooms, kitchen, puja space, parking, utility/laundry, store and family/living areas;
+- household needs such as accessibility, ventilation, daylight and privacy;
+- local authority/building rules and setback/FAR/height limits, if known. If unknown, mark these as requiring local verification.
+
+Allow a "quick concept" with partial inputs, but clearly label assumptions and never pretend an incomplete plan is construction-ready.
+
+### What the app should generate
+
+- A direction-aware **conceptual room-zoning plan** with a compass rose and labelled north/east/south/west.
+- Suggested zones for kitchen, puja/mandir, bedrooms, living/dining, toilets/bathrooms, stairs, parking, water/storage and open spaces, based on the selected Vastu tradition and the user's stated priorities.
+- A readable 2D schematic/floor-plan preview with approximate room dimensions only when plot dimensions and constraints support them.
+- A room-by-room explanation: suggested location, traditional Vastu basis/source, alternative placements where schools differ, practical pros/cons, and confidence/assumption notes.
+- At least one practical non-Vastu layout alternative where daylight, cross-ventilation, plumbing, circulation, privacy, accessibility or site constraints make the traditional placement unsuitable.
+- A downloadable/shareable brief for an architect, not a stamped engineering/municipal drawing.
+
+### Design principles
+
+- Never force every room into a rigid universal direction. Vastu schools, regional practice and texts differ; show the selected rule-set and cite its source.
+- Prioritize safe circulation, daylight, ventilation, sanitation, fire egress, structural grid, plumbing efficiency and accessibility. Vastu suggestions must not override these.
+- Do not calculate structural members, foundations, beams, columns, electrical load, plumbing sizing or code compliance as if professionally certified.
+- Do not label the output "approved", "sanctioned", "architectural working drawing" or "construction-ready".
+- Before construction, require review by a locally licensed architect/engineer and verification against the applicable development authority, bylaws, setbacks, FAR/FSI, fire and safety requirements.
+
+### Proposed output contract
+
+The plan response should include:
+1. confirmed plot orientation and input assumptions;
+2. compass-marked site outline and road edge(s);
+3. room-zone diagram with labels and approximate dimensions (or explicitly "not dimensioned");
+4. Vastu rule references and tradition profile used;
+5. conflicts, alternatives and practical building-design notes;
+6. items requiring architect/engineer/local-authority verification;
+7. clear disclaimer that this is an educational concept, not a construction drawing.
+
+### Acceptance tests
+
+- Rotating the plot orientation rotates all direction labels and suggested zones consistently.
+- Road frontage on any cardinal side is supported; corner plots can show two road edges.
+- Missing or conflicting north input blocks directional recommendations until user confirmation or marks the result as provisional.
+- Dimensions, unit conversions and room-area totals are internally consistent.
+- The generator never claims code compliance or construction readiness.
+- The output always shows at least one non-Vastu practical constraint note.
+- The user can select a named Vastu tradition or choose "compare traditions"; conflicting rules are displayed as alternatives.
+- The schematic is clearly distinguished from a professional CAD/structural drawing.
