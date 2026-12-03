@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -43,6 +44,55 @@ def test_ephemeris_requires_explicit_local_file(tmp_path):
         calculate_tropical_longitudes(
             datetime(2026, 11, 21, tzinfo=timezone.utc), tmp_path / "missing.bsp"
         )
+
+
+@pytest.mark.parametrize(
+    ("local_date", "expected_hours"),
+    [("2026-03-08", 23), ("2026-11-01", 25)],
+)
+def test_local_civil_day_utc_bounds_respect_dst_length(local_date, expected_hours):
+    from datetime import timedelta
+    from precision_ephemeris import _local_civil_day_utc_bounds
+
+    moment = datetime.fromisoformat(local_date + "T12:00:00").replace(
+        tzinfo=ZoneInfo("America/New_York")
+    )
+    start_utc, end_utc = _local_civil_day_utc_bounds(moment)
+    assert start_utc.tzinfo == timezone.utc
+    assert end_utc.tzinfo == timezone.utc
+    assert end_utc - start_utc == timedelta(hours=expected_hours)
+
+
+def test_sunrise_sunset_empty_events_represent_polar_day_or_night():
+    from precision_ephemeris import _format_sunrise_sunset_events
+
+    assert _format_sunrise_sunset_events([], [], timezone.utc) == {
+        "sunrise": None,
+        "sunset": None,
+    }
+
+
+def test_sunrise_sunset_event_formatter_rejects_mismatched_arrays():
+    from precision_ephemeris import _format_sunrise_sunset_events
+
+    with pytest.raises(ValueError, match="equal lengths"):
+        _format_sunrise_sunset_events([object()], [], timezone.utc)
+
+
+def test_sunrise_sunset_event_formatter_converts_to_local_timezone():
+    from precision_ephemeris import _format_sunrise_sunset_events
+
+    class FakeSkyfieldTime:
+        def utc_datetime(self):
+            return datetime(2026, 11, 21, 6, 0, tzinfo=timezone.utc)
+
+    result = _format_sunrise_sunset_events(
+        [FakeSkyfieldTime(), FakeSkyfieldTime()],
+        [True, False],
+        ZoneInfo("Asia/Kolkata"),
+    )
+    assert result["sunrise"] == "2026-11-21T11:30:00+05:30"
+    assert result["sunset"] == "2026-11-21T11:30:00+05:30"
 
 
 def test_jpl_sunrise_requires_timezone_aware_datetime(tmp_path):
