@@ -33,3 +33,13 @@ If Skyfield or the local kernel is absent, the test is skipped. CI must not repo
 - Rahu/Ketu use the project's mean-node model and are not included in this comparison.
 - Ascendant, houses, divisional charts, Panchang conventions and transition times need separate independent references and regional review.
 - A single epoch is a regression anchor, not a comprehensive validation across centuries or all birth-time edge cases.
+
+
+## Ascendant cross-check
+
+The optional integration test `test_optional_jpl_tropical_ascendant_against_usno_sidereal_time_reference` independently checks the Skyfield apparent-GAST ascendant against the U.S. Naval Observatory approximate GMST recipe at 1982-01-01 00:00 UT, Kanpur coordinates (26.4499 N, 80.3319 E). The expected tropical ascendant from the independent recipe is approximately 79.3831 degrees. A 0.03-degree tolerance accommodates apparent-versus-mean sidereal-time and compact obliquity differences.
+
+- USNO sidereal time method: https://aa.usno.navy.mil/faq/GAST
+- USNO approximate solar coordinates / obliquity: https://aa.usno.navy.mil/faq/sun_approx
+
+This checks the tropical horizon intersection only. The Lahiri ayanamsa, sidereal ascendant, whole-sign house assignment and regional Jyotish conventions remain separate validation items.
