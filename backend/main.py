@@ -1288,6 +1288,41 @@ def scripture_search(q: str = Query(min_length=1, max_length=500), limit: int = 
 
 
 
+
+@app.get("/api/subscription/plans")
+def subscription_plans(language: str = Query(default="hi", pattern="^(hi|sa|en)$")):
+    """List proposed plan features; this endpoint does not sell plans or grant entitlements."""
+    plans_path = PROJECT_ROOT / "data" / "subscription_plans.json"
+    try:
+        with plans_path.open(encoding="utf-8") as handle:
+            payload = json.load(handle)
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        raise HTTPException(status_code=503, detail="Subscription plan catalogue is unavailable.")
+    name_key = "name_sa" if language == "sa" else ("name_en" if language == "en" else "name_hi")
+    label_key = "label_en" if language == "en" else ("label_sa" if language == "sa" else "label_hi")
+    localized = []
+    for plan in payload["plans"]:
+        localized.append({
+            "id": plan["id"],
+            "name": plan.get(name_key, plan.get("name_hi", plan["id"])),
+            "available_now": plan["available_now"],
+            "features": [
+                {"id": feature["id"], "label": feature.get(label_key, feature.get("label_hi", feature["id"])),
+                 "status": feature["status"]}
+                for feature in plan["features"]
+            ],
+        })
+    return {
+        "status": payload["subscription_status"],
+        "billing_available": payload["billing_available"],
+        "currency": payload["currency"],
+        "prices": payload["prices"],
+        "language": language,
+        "plans": localized,
+        "note": payload["note_en"] if language == "en" else payload["note_hi"],
+    }
+
+
 @app.get("/api/morning-alarm/catalogue")
 def morning_alarm_catalogue(language: str = Query(default="hi", pattern="^(hi|sa|en)$")):
     """Expose planned morning-alarm content metadata without implying audio playback is ready."""
