@@ -2,6 +2,13 @@
 
 A mobile-first Hindi/Sanskrit/English spiritual guidance platform.
 
+
+### Nadi Vidya research standby (backend only)
+
+- `GET /api/nadi/standby` reports a disabled-by-default research integration; it does not claim Nadi readings are scientifically validated.
+- `POST /api/nadi/standby/scans` is a private manuscript-scan intake route for JPEG/PNG/TIFF/PDF only. It remains disabled unless the operator explicitly sets `NADI_SCAN_UPLOAD_ENABLED=true`; when enabled it requires the admin bearer token and `X-Nadi-Consent: true`. Maximum upload size is 20 MB. Files are staged outside public static assets and are not automatically indexed, OCR'd, trained on, or used for predictions.
+- Before enabling: confirm written digitization/redistribution/AI-use rights, contributor consent, malware scanning, encrypted storage/backups, retention/deletion controls, and human transcription/text review. Public Nadi feature remains off.
+
 ## Implemented in this repository
 
 - Responsive browser interface with text chat, searchable mantra cards, device-dependent speech input/output, selectable installed speech voices and native answer sharing.
