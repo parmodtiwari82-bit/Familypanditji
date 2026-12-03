@@ -454,6 +454,43 @@ def language_instruction(language: str) -> str:
         "en": "Answer in clear, respectful English. Preserve Sanskrit mantras in Devanagari and explain them.",
     }[language]
 
+def filter_unresolved_scripture_citations(answer: str, passages: list[dict[str, Any]]) -> tuple[str, int, int]:
+    """Keep only bracketed three-part scripture citations matching retrieved metadata.
+
+    This validates citation identity and location only; it does not prove that the
+    cited passage semantically supports the surrounding generated claim.
+    """
+    allowed = set()
+    for passage in passages:
+        parts = (
+            passage.get("work_title", ""),
+            passage.get("edition_label", ""),
+            passage.get("location", ""),
+        )
+        if all(str(part).strip() for part in parts):
+            allowed.add(normalize_search_text(", ".join(str(part) for part in parts)))
+
+    valid_count = 0
+    removed_count = 0
+
+    def replace_candidate(match):
+        nonlocal valid_count, removed_count
+        candidate = match.group(1).strip()
+        # Three comma-separated parts are reserved for [Work, Edition, Location].
+        if candidate.count(",") < 2:
+            return match.group(0)
+        if normalize_search_text(candidate) in allowed:
+            valid_count += 1
+            return match.group(0)
+        removed_count += 1
+        return ""
+
+    filtered = re.sub(r"\\[([^\\[\\]\\n]{3,300})\\]", replace_candidate, answer)
+    filtered = re.sub(r"[ \\t]{2,}", " ", filtered)
+    filtered = re.sub(r" *([।.!?])", r"\\1", filtered)
+    return filtered.strip(), valid_count, removed_count
+
+
 async def ask_ai(question: str, language: str, context: str) -> str | None:
     if not AI_API_KEY or not AI_MODEL:
         return None
@@ -1908,16 +1945,37 @@ async def ask(payload: AskRequest):
         context += "\n\nRights-eligible, edition-resolved scripture passages retrieved for this question:\n" + evidence_text
     ai_answer = await ask_ai(question, payload.language, context)
     if ai_answer:
+        safe_answer, valid_citation_count, removed_citation_count = filter_unresolved_scripture_citations(
+            ai_answer, scripture_matches
+        )
+        if removed_citation_count:
+            validation_note = {
+                "hi": "नोट: उपलब्ध संस्करण और श्लोक-स्थान से मेल न खाने वाला एक शास्त्रीय संदर्भ हटा दिया गया है।",
+                "sa": "सूचना: उपलब्धेन संस्करणेन श्लोकस्थानेन च असङ्गतः शास्त्रीयः सन्दर्भः निष्कासितः।",
+                "en": "Note: a scripture citation that did not match the retrieved edition and passage location was removed.",
+            }[payload.language]
+            safe_answer = f"{safe_answer}\\n\\n{validation_note}".strip()
+        # Exact citation metadata matching is not semantic verification: the
+        # retrieved verse may still be misapplied by generated prose.
         return AskResponse(
-            answer=ai_answer,
+            answer=safe_answer,
             mode="ai-provider",
             needs_acharya_review=False,
             requires_human_approval=False,
-            # Retrieval proves that passages were found, not that the generated
-            # prose actually cites or accurately applies them. Keep that distinction
-            # explicit until citation-level answer validation is implemented.
-            evidence_status="scripture_passages_retrieved_answer_citation_unverified" if scripture_matches else "not_source_grounded",
-            source_status="ai_answer_with_retrieved_passages_citation_unverified" if scripture_matches else "ai_generated_unverified",
+            evidence_status=(
+                "scripture_passages_retrieved_answer_semantic_support_unverified"
+                if scripture_matches and valid_citation_count
+                else "scripture_passages_retrieved_answer_citation_unverified"
+                if scripture_matches
+                else "not_source_grounded"
+            ),
+            source_status=(
+                "ai_answer_with_unresolved_scripture_citation_removed"
+                if removed_citation_count
+                else "ai_answer_with_retrieved_passages_citation_unverified"
+                if scripture_matches
+                else "ai_generated_unverified"
+            ),
             matched_topic=entry.get("title") if entry else None,
             scripture_citations=scripture_matches,
         )
