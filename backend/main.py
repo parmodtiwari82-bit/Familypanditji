@@ -1244,9 +1244,7 @@ async def upload_nadi_scan(
     """Privately stage a rights-cleared manuscript scan; disabled unless explicitly enabled by operator."""
     if not NADI_SCAN_UPLOAD_ENABLED:
         raise HTTPException(status_code=503, detail="Nadi scan intake is on standby and is not enabled.")
-    token = authorization.removeprefix("Bearer ").strip() if authorization else ""
-    if not ADMIN_API_TOKEN or not hmac.compare_digest(token, ADMIN_API_TOKEN):
-        raise HTTPException(status_code=401, detail="Administrator authentication required.")
+    require_admin_access(authorization)
     if x_nadi_consent.strip().lower() != "true":
         raise HTTPException(status_code=400, detail="Explicit contributor consent is required.")
     content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
@@ -1259,35 +1257,52 @@ async def upload_nadi_scan(
     safe_name = Path(x_file_name.replace("\\\\", "/")).name
     if not safe_name or safe_name in {".", ".."}:
         raise HTTPException(status_code=400, detail="A valid source filename is required.")
-    payload = await request.body()
-    if not payload:
-        raise HTTPException(status_code=400, detail="Uploaded scan is empty.")
-    if len(payload) > NADI_SCAN_MAX_BYTES:
-        raise HTTPException(status_code=413, detail="Scan exceeds the 20 MB upload limit.")
-    # Keep files outside the public static tree and use generated names, never user paths.
+    declared_length = request.headers.get("content-length")
+    if declared_length:
+        try:
+            if int(declared_length) > NADI_SCAN_MAX_BYTES:
+                raise HTTPException(status_code=413, detail="Scan exceeds the 20 MB upload limit.")
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Invalid Content-Length header.")
+    # Stream to a private generated path and stop immediately at the configured limit.
     NADI_SCAN_STORAGE_DIR.mkdir(parents=True, exist_ok=True)
     scan_id = str(uuid.uuid4())
     scan_path = NADI_SCAN_STORAGE_DIR / f"{scan_id}{allowed_types[content_type]}"
     metadata_path = NADI_SCAN_STORAGE_DIR / f"{scan_id}.json"
+    total_bytes = 0
     try:
-        scan_path.write_bytes(payload)
+        with scan_path.open("xb") as output:
+            async for chunk in request.stream():
+                if not chunk:
+                    continue
+                total_bytes += len(chunk)
+                if total_bytes > NADI_SCAN_MAX_BYTES:
+                    raise HTTPException(status_code=413, detail="Scan exceeds the 20 MB upload limit.")
+                output.write(chunk)
+        if total_bytes == 0:
+            raise HTTPException(status_code=400, detail="Uploaded scan is empty.")
         metadata_path.write_text(json.dumps({
             "scan_id": scan_id,
             "original_filename": safe_name[:180],
             "content_type": content_type,
-            "size_bytes": len(payload),
+            "size_bytes": total_bytes,
             "received_at": datetime.now(timezone.utc).isoformat(),
             "contributor_consent_recorded": True,
             "rights_review_status": "pending_manual_verification",
             "textual_review_status": "not_reviewed",
         }, ensure_ascii=False, indent=2), encoding="utf-8")
+    except HTTPException:
+        scan_path.unlink(missing_ok=True)
+        metadata_path.unlink(missing_ok=True)
+        raise
     except OSError:
         scan_path.unlink(missing_ok=True)
+        metadata_path.unlink(missing_ok=True)
         raise HTTPException(status_code=503, detail="Private scan storage is unavailable.")
     return {
         "scan_id": scan_id,
         "status": "privately_staged_pending_rights_and_text_review",
-        "size_bytes": len(payload),
+        "size_bytes": total_bytes,
         "note_hi": "स्कैन निजी स्टोरेज में रखा गया है; यह अभी searchable corpus या AI उत्तरों में शामिल नहीं है।"
     }
 
