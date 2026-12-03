@@ -303,6 +303,24 @@ def test_frontend_exposes_voice_picker_and_registers_app_shell():
 
 
 
+def test_unified_search_includes_only_rights_resolved_scripture_passages():
+    response = client.get(
+        "/api/search",
+        params={"q": "धर्मक्षेत्रे कुरुक्षेत्रे", "language": "hi"},
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    scripture = [item for item in payload["results"] if item["type"] == "scripture"]
+    assert scripture
+    result = scripture[0]
+    assert result["id"] == "bg-01-01"
+    assert result["status"] == "citation_resolved"
+    assert result["source_provenance_status"] == "citation_resolved"
+    assert result["source_provenance"]["provenance_status"] == "traceable"
+    assert result["citation"]["location"] == "अध्याय 1, श्लोक 1"
+    assert result["source_provenance"]["rights_status"] in {"public_domain", "open_licence", "permission_granted"}
+
+
 def test_unified_search_finds_mantra_and_marks_draft_review_status():
     response = client.get("/api/search", params={"q": "Gayatri", "language": "en"})
     assert response.status_code == 200
