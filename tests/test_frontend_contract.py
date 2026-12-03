@@ -5,7 +5,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_advanced_jyotish_uses_same_selected_engine_as_birth_chart():
-    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    html = ((ROOT / "index.html").read_text(encoding="utf-8") + "\\n" + (ROOT / "app.js").read_text(encoding="utf-8"))
     advanced_handler = html.split("document.getElementById('advancedJyotishButton')", 1)[1]
     assert "engine:document.getElementById('kEngine').value" in advanced_handler
     assert "fetch('/api/jyotish/advanced'" in advanced_handler
