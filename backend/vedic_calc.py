@@ -96,11 +96,17 @@ def ayanamsa_lahiri_approx(dt: datetime) -> float:
     years = (jd(dt)-2451545.0)/365.2425
     return 23.85675 + years*(50.290966/3600)
 
+def _validated_chart_longitude(lon: float) -> float:
+    """Normalize a chart longitude after rejecting non-finite or non-numeric input."""
+    if isinstance(lon, bool) or not isinstance(lon, (int, float)) or not isfinite(lon):
+        raise ValueError("longitude must be a finite number")
+    return norm(float(lon))
+
 def sign_name(lon: float) -> str:
-    return SIGNS[int(norm(lon)//30)]
+    return SIGNS[int(_validated_chart_longitude(lon)//30)]
 
 def nakshatra_name(lon: float) -> str:
-    return NAKSHATRAS[int(norm(lon)/(360/27))]
+    return NAKSHATRAS[min(26, int(_validated_chart_longitude(lon)/(360/27)))]
 
 def solar_event(day: date, latitude: float, longitude: float, sunrise: bool) -> str | None:
     # NOAA simplified sunrise/sunset calculation; UTC result converted by caller.
