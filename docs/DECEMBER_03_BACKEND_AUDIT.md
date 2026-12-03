@@ -5,9 +5,9 @@
 This is a repository-level audit of the `feat/digital-pandit-operating-model` branch as inspected on 3 December 2026. It is not a production penetration test, device test, or deployment verification.
 
 - Pull request: #94; currently open and marked draft.
-- Audited head: `a87e61b3b53322fa17b75eb4c2351fe76726a2ef`.
-- GitHub Actions run for that head: `Backend tests`, completed successfully.
-- Jobs reported successful: `test` and `container-build`.
+- Initial audit snapshot: `a87e61b3b53322fa17b75eb4c2351fe76726a2ef`.
+- Latest follow-up snapshot: `fbaf65481279ba530b7ffda81b1eac10f5975311` before the configuration-validation commits recorded below.
+- The earlier successful workflow belongs to the initial snapshot only; it must not be treated as validation of later commits. The latest follow-up head had no matching `pull_request` workflow run when checked.
 
 ## Verified safeguards already present
 
@@ -22,7 +22,7 @@ This is a repository-level audit of the `feat/digital-pandit-operating-model` br
 ## Remaining risks / release blockers
 
 - The current rate limiter stores counters in process memory. The code itself notes that multiple workers/replicas need a shared gateway or shared store. A production deployment must enforce a shared limit at the edge or replace this with a shared backend.
-- The CSP currently permits `'unsafe-inline'` for scripts and styles. Before production, remove inline script allowances where possible (or use nonces/hashes) and validate the complete UI still works.
+- The HTML application script was extracted to same-origin `/app.js` and the script CSP is now `script-src 'self'`; `style-src` still permits `'unsafe-inline'`. Review whether inline styles can be removed or safely nonce/hash-protected before production.
 - CORS safety depends on the actual production `ALLOWED_ORIGINS` value; the repository cannot prove the deployed value.
 - A passing backend test and container-build workflow does not prove HTTPS, secrets, gateway limits, database durability, backups, monitoring, mobile-device behavior, or production security.
 - PR #94 is still draft/open and has not been merged.
@@ -84,3 +84,18 @@ The API middleware now applies separate per-client-IP in-process sliding-window 
 Defaults are 10 requests per 60 seconds for calculation routes and 30 per 60 seconds for search routes. Limits and window length are configurable with `COMPUTE_RATE_LIMIT_MAX`, `SEARCH_RATE_LIMIT_MAX`, and `API_RATE_LIMIT_WINDOW_SECONDS`. Rejections return HTTP 429 and `Retry-After`. Regression tests cover search and Kundli throttling.
 
 These counters are process-local and can be bypassed across replicas or spoofed if the reverse proxy does not normalize client identity. They are defense-in-depth only; production still requires verified edge/shared-store enforcement, trusted-proxy configuration, and abuse monitoring. Do not set `RATE_LIMIT_SHARED_ENFORCED=true` until that deployment control is actually active.
+
+
+## Rate-limit configuration validation follow-up — 3 December
+
+The application now validates the newly added expensive-endpoint throttling settings during runtime configuration checks:
+
+- `COMPUTE_RATE_LIMIT_MAX`: 1–10,000 requests per configured window.
+- `SEARCH_RATE_LIMIT_MAX`: 1–10,000 requests per configured window.
+- `API_RATE_LIMIT_WINDOW_SECONDS`: 1–3,600 seconds.
+
+Regression coverage rejects zero, out-of-range compute/search limits, and invalid window values. This prevents accidental zero/negative or unbounded configuration values from silently weakening the in-process defense. It does not replace the production shared gateway/store requirement.
+
+Commits: `f3745439e73e7d843c76c1954a694fad33f4cde2` (runtime validation), `ad0bb66941e7ea57b52f3a959ede7e58df106ebd` (tests).
+
+**Validation status:** source changes are committed. The exact latest commit still needs a fresh backend test and container-build run; no passing result is claimed here.
