@@ -3174,3 +3174,12 @@ def test_production_rejects_malformed_cors_origins(origin):
             "production", [origin], "https://api.example.com/v1", 25,
             shared_rate_limit_enforced=True,
         )
+
+
+def test_production_hsts_is_emitted_when_tls_is_terminated_upstream(monkeypatch):
+    import main as backend_main
+
+    monkeypatch.setattr(backend_main, "APP_ENV", "production")
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.headers["Strict-Transport-Security"] == "max-age=31536000; includeSubDomains"
