@@ -2348,3 +2348,54 @@ def test_pandit_application_rate_limit_prunes_expired_client_entries(monkeypatch
     assert response.status_code == 201
     assert "expired-client" not in backend_main._pandit_application_rate_windows
     assert backend_main._pandit_application_rate_windows["testclient"][1] == 1
+
+
+
+def test_kundli_calculation_rejects_invalid_ephemeris_and_ascendant_overrides():
+    from datetime import datetime
+    from vedic_calc import calculate_kundli
+    import pytest
+
+    moment = datetime.fromisoformat("1982-01-01T00:30:00+05:30")
+    valid = {
+        "Sun": 10.0, "Moon": 20.0, "Mercury": 30.0, "Venus": 40.0,
+        "Mars": 50.0, "Jupiter": 60.0, "Saturn": 70.0,
+    }
+    for invalid in (float("nan"), float("inf"), float("-inf"), True, "10"):
+        with pytest.raises(ValueError, match="finite number"):
+            calculate_kundli(moment, 26.4499, 80.3319,
+                             tropical_override={**valid, "Moon": invalid})
+        with pytest.raises(ValueError, match="finite number"):
+            calculate_kundli(moment, 26.4499, 80.3319,
+                             tropical_override=valid,
+                             ascendant_tropical_override=invalid)
+
+    with pytest.raises(ValueError, match="include Sun and Moon"):
+        calculate_kundli(moment, 26.4499, 80.3319,
+                         tropical_override={"Sun": 10.0})
+    with pytest.raises(ValueError, match="unsupported planet"):
+        calculate_kundli(moment, 26.4499, 80.3319,
+                         tropical_override={**valid, "Pluto": 90.0})
+
+
+def test_kundli_chart_house_lists_match_each_planets_rashi_and_house():
+    from datetime import datetime
+    from vedic_calc import calculate_kundli, SIGNS
+
+    moment = datetime.fromisoformat("1982-01-01T00:30:00+05:30")
+    chart = calculate_kundli(moment, 26.4499, 80.3319)
+    houses = chart["houses"]
+    assert len(houses) == 12
+    assert [house["number"] for house in houses] == list(range(1, 13))
+    assert len({house["rashi"] for house in houses}) == 12
+    assert houses[0]["rashi"] == chart["lagna"]["rashi"]
+
+    listed = []
+    for house in houses:
+        for planet_name in house["planets"]:
+            listed.append(planet_name)
+            planet = chart["planets"][planet_name]
+            assert planet["house"] == house["number"]
+            assert planet["rashi"] == house["rashi"]
+    assert sorted(listed) == sorted(chart["planets"])
+    assert all(planet["rashi"] in SIGNS for planet in chart["planets"].values())
