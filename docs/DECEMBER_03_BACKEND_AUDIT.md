@@ -46,3 +46,26 @@ This is a repository-level audit of the `feat/digital-pandit-operating-model` br
 ## Completion status
 
 The repository audit and findings are recorded. The existing backend safeguards and latest workflow result are verified as above. Production deployment settings, shared rate limiting, CSP tightening, external security review, and end-to-end production checks remain open. Do not describe the application as production-ready until those gates are closed.
+
+
+## API access-control and upload hardening follow-up
+
+A route inventory was reviewed in `backend/main.py`:
+
+- Public read-only routes: health/readiness, trust/release status, temple and verified-pandit catalogues, astronomy/panchang/Jyotish calculations, scripture integrity/search, subscription and morning-alarm catalogues, puja/katha/samagri/guides, samskaras, mantras, knowledge and general search.
+- Public write route: `POST /api/pandit-applications`; it requires privacy consent, stores applications as private/unverified, and has a per-process limit of 3 submissions per 10 minutes per client IP.
+- Admin-only routes: pending pandit applications and profile create/verify/reject/erase/suspend/status, content review queue, and review-event history. These call the constant-time bearer-token guard.
+- Acharya-only route: `POST /api/admin/reviews`; it requires a separately configured reviewer token plus reviewer identity and qualification metadata.
+- Nadi scan intake: disabled by default; when enabled it requires admin bearer authentication and explicit contributor consent. It is not publicly retrievable or indexed.
+
+Follow-up code hardening:
+- Nadi scan intake now uses the shared admin authorization helper, including case-insensitive Bearer scheme handling and minimum token length.
+- Upload bytes are streamed directly to a generated private file path; the handler rejects an excessive declared Content-Length early and also enforces the byte ceiling while streaming, rather than buffering the entire request in memory.
+- Empty and oversized uploads remove partial files; metadata is written only after the complete scan is accepted.
+- Regression tests cover successful private staging, oversized body rejection, missing admin authentication, missing contributor consent, and no partial files after rejection.
+
+Remaining deployment-level checks:
+- Confirm reverse-proxy request-body limits and timeouts are at least as strict as the application limit.
+- Confirm public routes are protected by edge-level abuse controls where expensive calculations or search could be abused.
+- The current in-process limits are not shared across workers; production remains blocked until a real gateway/shared-store limiter is configured and verified.
+- This route inventory is a source review, not a penetration test or independent security certification.
