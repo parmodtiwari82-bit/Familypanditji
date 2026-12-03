@@ -2930,3 +2930,46 @@ def test_curated_answer_matching_skips_malformed_keyword_collections(monkeypatch
     assert match is not None
     assert match["id"] == "good"
 
+@pytest.mark.parametrize("timeout", [float("nan"), float("inf"), float("-inf")])
+def test_runtime_config_rejects_non_finite_ai_timeouts(timeout):
+    with pytest.raises(ValueError, match="AI_TIMEOUT_SECONDS"):
+        main.validate_runtime_config(
+            "development", ["*"], "https://api.example.com/v1", timeout,
+        )
+
+
+@pytest.mark.parametrize("ai_url", [
+    "ftp://api.example.com/v1",
+    "https:///missing-host",
+    "https://user:secret@api.example.com/v1",
+    "https://api.example.com/v1?token=secret",
+    "https://api.example.com/v1#fragment",
+])
+def test_runtime_config_rejects_unsafe_ai_provider_urls(ai_url):
+    with pytest.raises(ValueError, match="AI_BASE_URL"):
+        main.validate_runtime_config("development", ["*"], ai_url, 25)
+
+
+def test_ai_provider_timeout_returns_none_for_safe_fallback(monkeypatch):
+    import asyncio
+    import main as backend_main
+
+    class FakeAsyncClient:
+        def __init__(self, timeout):
+            assert timeout == backend_main.AI_TIMEOUT_SECONDS
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, traceback):
+            return False
+
+        async def post(self, url, json, headers):
+            raise backend_main.httpx.ReadTimeout("provider timed out")
+
+    monkeypatch.setattr(backend_main, "AI_API_KEY", "test-secret")
+    monkeypatch.setattr(backend_main, "AI_MODEL", "test-model")
+    monkeypatch.setattr(backend_main.httpx, "AsyncClient", FakeAsyncClient)
+
+    assert asyncio.run(backend_main.ask_ai("प्रश्न", "hi", "")) is None
+
