@@ -1812,3 +1812,19 @@ def test_scripture_integrity_endpoint_reports_local_corpus_without_claiming_appr
     assert payload["rights_cleared_for_all_records"] is False
     assert payload["citation_search_eligibility"] == "checked_separately_by_scripture_citation_resolver"
     assert isinstance(payload["warnings"], list)
+
+
+def test_internal_kundli_and_panchang_engines_reject_naive_time_and_invalid_observer_coordinates():
+    from datetime import datetime, timezone
+    from vedic_calc import calculate_kundli, calculate_panchang
+
+    naive = datetime(2026, 11, 21, 12, 0)
+    aware = datetime(2026, 11, 21, 12, 0, tzinfo=timezone.utc)
+
+    for calculate in (calculate_kundli, calculate_panchang):
+        with pytest.raises(ValueError, match="timezone-aware"):
+            calculate(naive, 26.45, 80.33)
+        with pytest.raises(ValueError, match="latitude"):
+            calculate(aware, 91.0, 80.33)
+        with pytest.raises(ValueError, match="longitude"):
+            calculate(aware, 26.45, 181.0)
