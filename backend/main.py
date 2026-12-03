@@ -1692,6 +1692,9 @@ def unified_search(q: str, language: str = "hi", limit: int = 20):
             })
 
     for entry in load_knowledge():
+        # Mantras have their own result type below; do not emit them twice.
+        if entry.get("category") == "mantra":
+            continue
         title = str(entry.get("title", ""))
         answer_field = {"hi": "answer", "sa": "answer_sa", "en": "answer_en"}[language]
         snippet = str(entry.get(answer_field) or entry.get("answer", ""))
