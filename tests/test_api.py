@@ -1951,3 +1951,63 @@ def test_frontend_loads_application_logic_from_same_origin_asset():
     assert '<script src="/app.js" defer></script>' in frontend
     assert "<script>" not in frontend
     assert "loadTrustStatus();" in script
+
+
+def test_nadi_upload_uses_shared_admin_auth_and_streams_to_private_storage(tmp_path, monkeypatch):
+    import main
+
+    monkeypatch.setattr(main, "NADI_SCAN_UPLOAD_ENABLED", True)
+    monkeypatch.setattr(main, "NADI_SCAN_STORAGE_DIR", tmp_path)
+    monkeypatch.setattr(main, "ADMIN_API_TOKEN", "test-admin-token-with-at-least-32-characters")
+    headers = {
+        "Authorization": "bEaReR test-admin-token-with-at-least-32-characters",
+        "X-Nadi-Consent": "true",
+        "X-File-Name": "../../manuscript.pdf",
+        "Content-Type": "application/pdf",
+    }
+    response = client.post("/api/nadi/standby/scans", content=b"sample-scan", headers=headers)
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["size_bytes"] == len(b"sample-scan")
+    files = list(tmp_path.iterdir())
+    assert len(files) == 2
+    metadata = next(path for path in files if path.suffix == ".json")
+    stored_scan = next(path for path in files if path.suffix == ".pdf")
+    assert stored_scan.read_bytes() == b"sample-scan"
+    assert metadata.name.startswith(payload["scan_id"])
+    assert "../../manuscript.pdf" not in metadata.read_text(encoding="utf-8")
+
+
+def test_nadi_upload_rejects_oversized_body_without_leaving_partial_file(tmp_path, monkeypatch):
+    import main
+
+    monkeypatch.setattr(main, "NADI_SCAN_UPLOAD_ENABLED", True)
+    monkeypatch.setattr(main, "NADI_SCAN_STORAGE_DIR", tmp_path)
+    monkeypatch.setattr(main, "NADI_SCAN_MAX_BYTES", 8)
+    monkeypatch.setattr(main, "ADMIN_API_TOKEN", "test-admin-token-with-at-least-32-characters")
+    headers = {
+        "Authorization": "Bearer test-admin-token-with-at-least-32-characters",
+        "X-Nadi-Consent": "true",
+        "Content-Type": "application/pdf",
+    }
+    response = client.post("/api/nadi/standby/scans", content=b"123456789", headers=headers)
+    assert response.status_code == 413
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_nadi_upload_requires_admin_auth_and_contributor_consent(monkeypatch, tmp_path):
+    import main
+
+    monkeypatch.setattr(main, "NADI_SCAN_UPLOAD_ENABLED", True)
+    monkeypatch.setattr(main, "NADI_SCAN_STORAGE_DIR", tmp_path)
+    monkeypatch.setattr(main, "ADMIN_API_TOKEN", "test-admin-token-with-at-least-32-characters")
+    base_headers = {"Content-Type": "application/pdf", "X-Nadi-Consent": "true"}
+    denied = client.post("/api/nadi/standby/scans", content=b"scan", headers=base_headers)
+    assert denied.status_code == 401
+    no_consent = client.post(
+        "/api/nadi/standby/scans", content=b"scan",
+        headers={**base_headers, "Authorization": "Bearer test-admin-token-with-at-least-32-characters",
+                 "X-Nadi-Consent": "false"},
+    )
+    assert no_consent.status_code == 400
+    assert list(tmp_path.iterdir()) == []
