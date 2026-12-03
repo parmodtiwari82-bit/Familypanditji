@@ -1680,16 +1680,32 @@ def unified_search(q: str, language: str = "hi", limit: int = 20):
 
     def add_result(kind: str, item_id: str, title: str, fields: list[str], snippet: str):
         searchable = " ".join(str(value) for value in [title, *fields] if value)
-        if query in normalize_search_text(searchable):
-            results.append({
-                "type": kind,
-                "id": item_id,
-                "title": title,
-                "snippet": snippet[:280],
-                "source_provenance_status": "missing",
-                "source_provenance": {"provenance_status": "missing", "source_ids": [], "edition_ids": [], "citation_locations": [], "rights_status": "not_assessed", "automated_validation_status": "structural_only"},
-                "status": "catalogue_unverified_source_provenance",
-            })
+        normalized_searchable = normalize_search_text(searchable)
+        normalized_title = normalize_search_text(title)
+        normalized_fields = [normalize_search_text(value) for value in fields if value]
+        if query not in normalized_searchable:
+            return
+
+        # Rank exact title hits above title fragments, keyword hits and body-only matches.
+        if normalized_title == query:
+            rank = 0
+        elif query in normalized_title:
+            rank = 1
+        elif any(query == value or query in value or value in query for value in normalized_fields):
+            rank = 2
+        else:
+            rank = 3
+
+        results.append({
+            "type": kind,
+            "id": item_id,
+            "title": title,
+            "snippet": snippet[:280],
+            "_rank": rank,
+            "source_provenance_status": "missing",
+            "source_provenance": {"provenance_status": "missing", "source_ids": [], "edition_ids": [], "citation_locations": [], "rights_status": "not_assessed", "automated_validation_status": "structural_only"},
+            "status": "catalogue_unverified_source_provenance",
+        })
 
     for entry in load_knowledge():
         # Mantras have their own result type below; do not emit them twice.
@@ -1746,8 +1762,10 @@ def unified_search(q: str, language: str = "hi", limit: int = 20):
         snippet = note or "प्रारंभिक सामग्री सूची; अपनी परंपरा के अनुसार जाँचें।"
         add_result("puja-samagri", str(checklist.get("id", "")), title, fields, snippet)
 
-    # Prefer exact title matches, then stable source order; never imply scriptural verification.
-    results.sort(key=lambda item: 0 if normalize_search_text(item["title"]) == query else 1)
+    # Prefer exact titles, then title fragments, keyword hits and body matches.
+    results.sort(key=lambda item: item["_rank"])
+    for item in results:
+        item.pop("_rank", None)
     return {
         "query": q,
         "language": language,
