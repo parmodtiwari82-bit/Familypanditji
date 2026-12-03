@@ -126,3 +126,17 @@ Improved `GET /api/search` result ordering. Matching entries are now ranked by e
 Commits: `959303ce1ac5869a1a799ae71f3e851953a6a3de` (ranking), `5cfe3e7d18466fb88bd107b1d8e403222c898a83` (test).
 
 **Validation status:** code and regression test are committed; GitHub Actions has not yet reported a run for this head. Ranking behavior remains unverified by executed CI.
+
+
+## Scripture citation relevance ordering — 3 December
+
+Improved edition-aware scripture retrieval ordering. The resolver still requires every query token to occur in the eligible passage or its citation metadata, and it retains the existing source, edition, rights, artifact-checksum and extraction-confidence gates. Among eligible matches it now ranks an exact phrase in the passage text first, followed by phrase matches in location, work title, keywords, and finally multi-field token matches. The result limit is applied after ranking, so early catalogue entries no longer crowd out stronger later matches. The internal relevance score is removed from returned citations.
+
+Regression coverage adds:
+- exact phrase in passage text ranks ahead of a keyword-only match;
+- result limit is applied after relevance ordering;
+- internal score is not exposed in the response.
+
+Commits: `de0f8ffd055fd7ef24a1b3f02ad1a24d33628898` (resolver), `33cb8beb9397fab5b33aecf67fb69b36afea85fd` (tests).
+
+**Validation status:** code and tests are committed; no CI run has yet been reported for this branch head. This is search relevance improvement, not a claim of textual authenticity or scholarly verification.
