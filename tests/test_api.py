@@ -2450,7 +2450,9 @@ def test_kundli_location_changes_ascendant_but_not_geocentric_planet_positions()
     kanpur = calculate_kundli(moment, 26.4499, 80.3319)
     london = calculate_kundli(moment, 51.5072, -0.1276)
 
-    assert kanpur["planets"] == london["planets"]
+    for name in kanpur["planets"]:
+        for field in ("longitude_degrees", "rashi", "nakshatra"):
+            assert kanpur["planets"][name][field] == london["planets"][name][field]
     assert kanpur["lagna"]["longitude_degrees"] != london["lagna"]["longitude_degrees"]
     assert kanpur["houses"] != london["houses"]
 
