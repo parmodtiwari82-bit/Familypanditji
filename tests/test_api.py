@@ -1866,3 +1866,18 @@ def test_subscription_plans_support_english_and_reject_unknown_language():
     assert response.json()["plans"][0]["name"] == "Free"
     invalid = client.get("/api/subscription/plans", params={"language": "fr"})
     assert invalid.status_code == 422
+
+def test_vastu_in_app_compass_camera_and_manual_fallback_are_exposed_safely():
+    html = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
+    for element_id in (
+        "vastuStudio", "vastuCompass", "vastuCompassStart", "vastuManualNorth",
+        "vastuCameraStart", "vastuCameraStop", "vastuRoom", "vastuGenerate",
+        "vastuPlotWidth", "vastuPlotLength", "vastuRoadSide",
+    ):
+        assert f'id="{element_id}"' in html
+    assert "navigator.mediaDevices.getUserMedia" in html
+    assert "function vastuStopCamera()" in html
+    assert "function vastuStopCompass()" in html
+    assert "window.addEventListener('pagehide'" in html
+    assert "window.removeEventListener('deviceorientationabsolute'" in html
+    assert "कैमरा लाइव है। ऐप अभी दृश्य को स्वतः पहचान/अपलोड नहीं करता" in html
