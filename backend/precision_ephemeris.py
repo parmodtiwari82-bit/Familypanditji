@@ -138,6 +138,30 @@ def calculate_sunrise_sunset(moment: datetime, latitude: float, longitude: float
             close()
 
 
+def _find_first_index_transition(start_utc: datetime, end_utc: datetime, initial_index: int,
+                                  index_at, step: timedelta = timedelta(minutes=10)) -> datetime | None:
+    """Find the first index change using a valid per-limb bracket and binary search."""
+    if start_utc.tzinfo is None or start_utc.utcoffset() is None:
+        raise ValueError("start_utc must be timezone-aware")
+    if end_utc <= start_utc or step.total_seconds() <= 0:
+        raise ValueError("transition search interval and step must be positive")
+    left_dt = start_utc
+    probe_dt = start_utc + step
+    while probe_dt <= end_utc:
+        if index_at(probe_dt) != initial_index:
+            right_dt = probe_dt
+            while (right_dt - left_dt).total_seconds() > 1:
+                middle_dt = left_dt + (right_dt - left_dt) / 2
+                if index_at(middle_dt) == initial_index:
+                    left_dt = middle_dt
+                else:
+                    right_dt = middle_dt
+            return right_dt
+        left_dt = probe_dt
+        probe_dt += step
+    return None
+
+
 def calculate_panchang_limb_transitions(moment: datetime, ephemeris_path: str | Path,
                                         max_hours: int = 48) -> dict[str, str | None]:
     """Find next Panchang limb boundaries using one local DE440s kernel session.
@@ -193,32 +217,19 @@ def calculate_panchang_limb_transitions(moment: datetime, ephemeris_path: str | 
         end_t = timescale.from_datetime(end_utc)
         initial = limb_indices(start_t, earth, kernel)
         found: dict[str, datetime] = {}
-        # Keep an independent last-known-initial-state instant for each limb.
-        # Different limbs cross their boundaries at different moments; using a
-        # single shared left endpoint can create an invalid binary-search bracket
-        # after one limb has already crossed.
-        last_same_state = {limb: start_utc for limb in initial}
-        step = timedelta(minutes=10)
-        probe_dt = start_utc + step
-        while probe_dt <= end_utc and len(found) < 4:
-            probe_t = timescale.from_datetime(probe_dt)
-            indices = limb_indices(probe_t, earth, kernel)
-            for limb in ("tithi", "nakshatra", "yoga", "karana"):
-                if limb in found:
-                    continue
-                if indices[limb] == initial[limb]:
-                    last_same_state[limb] = probe_dt
-                    continue
-                left_dt, right_dt = last_same_state[limb], probe_dt
-                while (right_dt - left_dt).total_seconds() > 1:
-                    middle_dt = left_dt + (right_dt - left_dt) / 2
-                    middle_t = timescale.from_datetime(middle_dt)
-                    if limb_indices(middle_t, earth, kernel)[limb] == initial[limb]:
-                        left_dt = middle_dt
-                    else:
-                        right_dt = middle_dt
-                found[limb] = right_dt.astimezone(moment.tzinfo)
-            probe_dt += step
+        # Search each limb independently so its binary-search bracket always
+        # straddles that limb's own first transition.
+        for limb in ("tithi", "nakshatra", "yoga", "karana"):
+            transition = _find_first_index_transition(
+                start_utc,
+                end_utc,
+                initial[limb],
+                lambda probe_dt, limb=limb: limb_indices(
+                    timescale.from_datetime(probe_dt), earth, kernel
+                )[limb],
+            )
+            if transition is not None:
+                found[limb] = transition.astimezone(moment.tzinfo)
         return {limb: found[limb].isoformat() if limb in found else None
                 for limb in ("tithi", "nakshatra", "yoga", "karana")}
     finally:
