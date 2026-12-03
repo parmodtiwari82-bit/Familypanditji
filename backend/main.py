@@ -210,7 +210,7 @@ async def security_headers(request, call_next):
     response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
-    response.headers.setdefault("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
+    response.headers.setdefault("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; style-src-elem 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("Permissions-Policy", "camera=(self), microphone=(self), geolocation=()")
     if request.url.path.startswith("/api/") or request.url.path in {"/health", "/ready"}:
@@ -499,6 +499,11 @@ async def ask_ai(question: str, language: str, context: str) -> str | None:
 @app.get("/", include_in_schema=False)
 def home():
     return FileResponse(PROJECT_ROOT / "index.html")
+
+@app.get("/app.css", include_in_schema=False)
+def application_stylesheet():
+    return FileResponse(PROJECT_ROOT / "app.css", media_type="text/css", headers={"Cache-Control": "no-cache"})
+
 
 @app.get("/app.js", include_in_schema=False)
 def application_script():
