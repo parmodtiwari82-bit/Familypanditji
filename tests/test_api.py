@@ -355,8 +355,19 @@ def test_runtime_config_accepts_explicit_production_settings():
 
     validate_runtime_config(
         "production", ["https://app.example.com"],
-        "https://api.example.com/v1", 25,
+        "https://api.example.com/v1", 25, shared_rate_limit_enforced=True,
     )
+
+
+def test_production_requires_shared_rate_limit_enforcement():
+    from main import validate_runtime_config
+    import pytest
+
+    with pytest.raises(ValueError, match="RATE_LIMIT_SHARED_ENFORCED"):
+        validate_runtime_config(
+            "production", ["https://app.example.com"],
+            "https://api.example.com/v1", 25,
+        )
 
 
 def test_production_requires_strong_admin_api_token():
