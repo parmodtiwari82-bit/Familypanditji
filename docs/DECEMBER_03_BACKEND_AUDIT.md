@@ -239,3 +239,15 @@ This closeout records repository work and the verification boundary; it is not a
 - Production container image build passed, and the container smoke test successfully exercised the bundled JPL engine through the Family Pandit Ji API.
 - The two skipped tests are optional astronomy-reference checks; they must not be described as executed or passed. This CI run does not establish independent full-chart accuracy, scripture textual authenticity, rights clearance, mobile sensor behavior or production deployment readiness.
 - Remaining warning: Starlette deprecates the current `httpx` TestClient integration and recommends `httpx2`; track dependency compatibility before the release candidate.
+
+
+## 2026-12-03 — JPL reference checks enabled and CI verified
+
+- Updated the GitHub Actions test job to install the pinned optional Skyfield dependency and download the official JPL DE440s kernel, so the two optional astronomy reference tests run in CI instead of being skipped.
+- CI exposed transcription errors in the manually entered Lahiri reference fixture. Corrected the Sun, Mercury and Venus sign/degree entries against the JPL output and the fixture's sign-degree-minute arithmetic; no astronomy calculation code was altered to hide the discrepancies.
+- Regression/fixture commits: `f1e20e29f1114e48d9a34ee4a0393adf5faf8a48`, `04b6bb1ec738bb512c2b3b25bb096ef7f5e7df41`, and `f9e6dc068e422ef6cb5025632bf44a73365a9198`; workflow setup commit: `b051fd358436f1c99f45a59fe183d38ba2c898cb`.
+- Latest GitHub Actions run **#489 / 47164310244** completed successfully: **445 passed, 0 skipped, 1 warning**. Both optional JPL reference tests ran. Frontend syntax and content/scripture metadata/checksum validations passed.
+- Production container image build passed. Container smoke test successfully exercised the bundled JPL engine through the Family Pandit Ji API.
+- Remaining warning: Starlette deprecates the current `httpx` TestClient integration and recommends `httpx2`; track dependency compatibility before RC.
+- PR #94 is still open and Draft, but GitHub currently reports `mergeable=true`. It has not been merged. Passing CI is not a production deployment or mobile-device sign-off.
+- These tests validate selected reference positions and ascendant calculation, not full-chart accuracy across dates/locations, all Panchang conventions, scripture textual authenticity, rights clearance, mobile sensors, or production deployment readiness.
