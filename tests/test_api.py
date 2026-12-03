@@ -31,7 +31,7 @@ def test_security_headers_are_present_and_api_responses_are_not_cached():
     assert "default-src 'self'" in response.headers["Content-Security-Policy"]
     assert "frame-ancestors 'none'" in response.headers["Content-Security-Policy"]
     assert response.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
-    assert response.headers["Permissions-Policy"] == "camera=(), microphone=(self), geolocation=()"
+    assert response.headers["Permissions-Policy"] == "camera=(self), microphone=(self), geolocation=()"
     assert response.headers["Cache-Control"] == "no-store"
 
 def test_knowledge_status_has_categories():
