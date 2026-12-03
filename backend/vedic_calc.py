@@ -93,8 +93,15 @@ def mean_node_longitudes(dt: datetime) -> tuple[float, float]:
 
 
 def ayanamsa_lahiri_approx(dt: datetime) -> float:
-    years = (jd(dt)-2451545.0)/365.2425
-    return 23.85675 + years*(50.290966/3600)
+    """Return a mean Lahiri-style ayanamsa using the published 1956 epoch anchor.
+
+    This compact linear-precession approximation omits nutation and the full
+    Swiss Ephemeris sidereal-mode algorithm; it is not a Swiss Ephemeris clone.
+    """
+    epoch_jd = 2435553.5  # 1956-03-21 00:00 TDT, Swiss Ephemeris Lahiri epoch
+    epoch_degrees = 23.0 + 14.0 / 60.0 + 44.0 / 3600.0
+    years = (jd(dt) - epoch_jd) / 365.2425
+    return epoch_degrees + years * (50.290966 / 3600.0)
 
 def _validated_chart_longitude(lon: float) -> float:
     """Normalize a chart longitude after rejecting non-finite or non-numeric input."""
