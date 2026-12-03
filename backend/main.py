@@ -277,12 +277,23 @@ class AskResponse(BaseModel):
     matched_topic: str | None = None
     scripture_citations: list[dict[str, Any]] = Field(default_factory=list)
 
-def load_knowledge() -> list[dict[str, Any]]:
+def load_catalogue_records(path: Path, collection_key: str) -> list[dict[str, Any]]:
+    """Load a JSON catalogue defensively; malformed collections fail closed."""
     try:
-        with KNOWLEDGE_PATH.open(encoding="utf-8") as handle:
-            return json.load(handle).get("entries", [])
-    except (OSError, json.JSONDecodeError):
+        with path.open(encoding="utf-8") as handle:
+            payload = json.load(handle)
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError):
         return []
+    if not isinstance(payload, dict):
+        return []
+    records = payload.get(collection_key, [])
+    if not isinstance(records, list):
+        return []
+    return [record for record in records if isinstance(record, dict)]
+
+
+def load_knowledge() -> list[dict[str, Any]]:
+    return load_catalogue_records(KNOWLEDGE_PATH, "entries")
 
 def localized_answer(entry: dict[str, Any], language: str) -> str:
     """Return catalogue text with its explicit source-provenance caveat, with Hindi fallback."""
@@ -295,11 +306,7 @@ def load_answer_sources() -> list[dict[str, Any]]:
     sources = list(load_knowledge())
 
     guides_path = PROJECT_ROOT / "data" / "puja_guides.json"
-    try:
-        with guides_path.open(encoding="utf-8") as handle:
-            guides = json.load(handle).get("guides", [])
-    except (OSError, json.JSONDecodeError):
-        guides = []
+    guides = load_catalogue_records(guides_path, "guides")
     for guide in guides:
         steps_hi = guide.get("steps_hi", [])
         steps_en = guide.get("steps_en", [])
@@ -323,11 +330,7 @@ def load_answer_sources() -> list[dict[str, Any]]:
         })
 
     samskaras_path = PROJECT_ROOT / "data" / "samskaras.json"
-    try:
-        with samskaras_path.open(encoding="utf-8") as handle:
-            samskaras = json.load(handle).get("samskaras", [])
-    except (OSError, json.JSONDecodeError):
-        samskaras = []
+    samskaras = load_catalogue_records(samskaras_path, "samskaras")
     for samskara in samskaras:
         name_hi = str(samskara.get("name_hi", ""))
         name_en = str(samskara.get("name_en", ""))
