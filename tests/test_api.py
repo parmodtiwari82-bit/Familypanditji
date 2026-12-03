@@ -2134,3 +2134,31 @@ def test_compute_endpoints_enforce_per_ip_rate_limit(monkeypatch, method, path, 
         assert int(limited.headers["Retry-After"]) >= 1
     finally:
         main._expensive_api_rate_windows.clear()
+
+
+def test_pandit_application_rate_limit_prunes_expired_client_entries(monkeypatch, tmp_path):
+    import main as backend_main
+
+    backend_main._pandit_application_rate_windows.clear()
+    backend_main._pandit_application_rate_windows["expired-client"] = (0.0, 3)
+    monkeypatch.setattr(backend_main, "PANDIT_DIRECTORY_DB", tmp_path / "applications.sqlite3")
+    payload = {
+        "display_name": "Pandit Test",
+        "contact_phone": "+91 9876543210",
+        "city": "Kanpur",
+        "state": "Uttar Pradesh",
+        "country": "India",
+        "service_categories": ["Vivah Puja"],
+        "languages": ["Hindi"],
+        "tradition": "Smarta",
+        "biography": "Traditional ritual services.",
+        "qualification_summary": "Acharya course",
+        "privacy_consent": True,
+        "website": "",
+    }
+
+    response = client.post("/api/pandit-applications", json=payload)
+
+    assert response.status_code == 201
+    assert "expired-client" not in backend_main._pandit_application_rate_windows
+    assert backend_main._pandit_application_rate_windows["testclient"][1] == 1
