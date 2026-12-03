@@ -1965,15 +1965,15 @@ def test_nadi_upload_uses_shared_admin_auth_and_streams_to_private_storage(tmp_p
         "X-File-Name": "../../manuscript.pdf",
         "Content-Type": "application/pdf",
     }
-    response = client.post("/api/nadi/standby/scans", content=b"sample-scan", headers=headers)
+    response = client.post("/api/nadi/standby/scans", content=b"%PDF-1.4\\nsample-scan", headers=headers)
     assert response.status_code == 200
     payload = response.json()
-    assert payload["size_bytes"] == len(b"sample-scan")
+    assert payload["size_bytes"] == len(b"%PDF-1.4\\nsample-scan")
     files = list(tmp_path.iterdir())
     assert len(files) == 2
     metadata = next(path for path in files if path.suffix == ".json")
     stored_scan = next(path for path in files if path.suffix == ".pdf")
-    assert stored_scan.read_bytes() == b"sample-scan"
+    assert stored_scan.read_bytes() == b"%PDF-1.4\\nsample-scan"
     assert metadata.name.startswith(payload["scan_id"])
     assert "../../manuscript.pdf" not in metadata.read_text(encoding="utf-8")
 
@@ -2010,4 +2010,20 @@ def test_nadi_upload_requires_admin_auth_and_contributor_consent(monkeypatch, tm
                  "X-Nadi-Consent": "false"},
     )
     assert no_consent.status_code == 400
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_nadi_upload_rejects_mismatched_file_signature(tmp_path, monkeypatch):
+    import main
+
+    monkeypatch.setattr(main, "NADI_SCAN_UPLOAD_ENABLED", True)
+    monkeypatch.setattr(main, "NADI_SCAN_STORAGE_DIR", tmp_path)
+    monkeypatch.setattr(main, "ADMIN_API_TOKEN", "test-admin-token-with-at-least-32-characters")
+    headers = {
+        "Authorization": "Bearer test-admin-token-with-at-least-32-characters",
+        "X-Nadi-Consent": "true",
+        "Content-Type": "application/pdf",
+    }
+    response = client.post("/api/nadi/standby/scans", content=b"not-a-pdf", headers=headers)
+    assert response.status_code == 415
     assert list(tmp_path.iterdir()) == []
