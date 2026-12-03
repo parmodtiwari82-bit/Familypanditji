@@ -2399,3 +2399,31 @@ def test_kundli_chart_house_lists_match_each_planets_rashi_and_house():
             assert planet["rashi"] == house["rashi"]
     assert sorted(listed) == sorted(chart["planets"])
     assert all(planet["rashi"] in SIGNS for planet in chart["planets"].values())
+
+
+
+def test_advanced_jyotish_rejects_invalid_ephemeris_and_lagna_overrides():
+    from datetime import datetime
+    import pytest
+    from advanced_jyotish import calculate_advanced_jyotish
+
+    moment = datetime.fromisoformat("1982-01-01T00:30:00+05:30")
+    valid = {
+        "Sun": 10.0, "Moon": 20.0, "Mercury": 30.0, "Venus": 40.0,
+        "Mars": 50.0, "Jupiter": 60.0, "Saturn": 70.0,
+    }
+    for invalid in (float("nan"), float("inf"), float("-inf"), True, "20"):
+        with pytest.raises(ValueError, match="finite number"):
+            calculate_advanced_jyotish(moment, 26.4499, 80.3319,
+                                       tropical_override={**valid, "Moon": invalid})
+        with pytest.raises(ValueError, match="finite number"):
+            calculate_advanced_jyotish(moment, 26.4499, 80.3319,
+                                       tropical_override=valid,
+                                       ascendant_sidereal_override=invalid)
+
+    with pytest.raises(ValueError, match="include Sun and Moon"):
+        calculate_advanced_jyotish(moment, 26.4499, 80.3319,
+                                   tropical_override={"Sun": 10.0})
+    with pytest.raises(ValueError, match="unsupported planet"):
+        calculate_advanced_jyotish(moment, 26.4499, 80.3319,
+                                   tropical_override={**valid, "Pluto": 90.0})
