@@ -105,4 +105,4 @@ def test_frontend_is_compatible_with_self_only_script_csp():
     assert not re.search(r"\son[a-z]+\s*=", html, re.IGNORECASE)
     script_tags = re.findall(r"<script\b([^>]*)>", html, re.IGNORECASE)
     assert script_tags == [' src="/app.js" defer']
-    assert not re.search(r"\beval\s*\\(|new Function\s*\\(|javascript:", script, re.IGNORECASE)
+    assert not re.search(r"\beval\s*\(|new Function\s*\(|javascript:", script, re.IGNORECASE)
