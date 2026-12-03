@@ -271,3 +271,14 @@ This closeout records repository work and the verification boundary; it is not a
 - This run is the latest result returned by the commit-scoped `pull_request` lookup for the current PR head `a3a7496a07d20a7eb1d1e0fbc578dc3d5b9d3a99`.
 - The successful test job and container build provide CI evidence for that exact head. They do not establish production configuration, external security review, live shared rate limiting, mobile-device behavior, corpus rights/textual accuracy, or release readiness.
 - PR #94 remains open and Draft; no merge or deployment was performed.
+
+## 3 December — external CSS and rate-limit spoofing regression
+
+- Extracted the page's inline `<style>` block and 23 repeated inline-style patterns into the same-origin `/app.css` asset; `index.html` now has no inline `style` element or `style=` attributes.
+- Added a same-origin CSS route, included the stylesheet in the PWA app-shell cache, and bumped the shell cache to v6.
+- Tightened stylesheet-element CSP to `style-src 'self'` and `style-src-elem 'self'`. The app still uses JavaScript-driven element style attributes for live UI states, so `style-src-attr 'unsafe-inline'` remains explicitly scoped to attributes rather than style elements; this is a partial hardening, not a claim that all inline styling is eliminated at runtime.
+- Added frontend/API assertions for external CSS delivery, CSP directives, and the v6 app-shell cache.
+- Added a regression proving changing the client-supplied `X-Forwarded-For` header does not bypass the per-process /api/ask rate limit. The app keys its local guard to the ASGI peer address and does not trust an unconfigured client header.
+- Commits: `15b158c` (externalize page styles), `b520fea` (new CSS asset), `e9ac31f` (CSS route and CSP), `98f46a5` (PWA cache), `1382a2b` (frontend tests), `dc76feb` and `08bf05b` (API tests), `40c5bbad998d4839f807b245e84b7326b2eff6cc` (forwarded-header spoofing regression).
+- CI run `47170390654` on the preceding head completed the `test` job successfully; its `container-build` job was still in progress at the time of this entry. The later spoofing regression commit requires its own CI run.
+- Production still requires a genuinely shared gateway/store rate limit; the in-process counters are defense-in-depth only and are not multi-worker or multi-replica enforcement. No production gateway/store has been provisioned or verified.
