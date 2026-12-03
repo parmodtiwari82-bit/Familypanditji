@@ -235,6 +235,19 @@ def test_transition_search_requires_timezone_aware_end():
         )
 
 
+@pytest.mark.parametrize("invalid_step", [None, 0, -1, 1.5, "10 minutes"])
+def test_transition_search_rejects_non_timedelta_or_nonpositive_step(invalid_step):
+    from datetime import timedelta
+    from precision_ephemeris import _find_first_index_transition
+
+    start = datetime(2026, 11, 21, tzinfo=timezone.utc)
+    with pytest.raises(ValueError, match="step must be a positive timedelta"):
+        _find_first_index_transition(
+            start, start + timedelta(hours=1), 0, lambda _probe: 0,
+            step=invalid_step,
+        )
+
+
 def test_transition_search_rejects_invalid_interval():
     from datetime import timedelta
     from precision_ephemeris import _find_first_index_transition
