@@ -503,8 +503,11 @@ def test_pandit_directory_validates_verification_filter():
 
 @pytest.mark.parametrize("overrides", [
     {"birth_date": "2026-02-30"},
+    {"birth_date": "1990/12/10"},
     {"birth_time": "25:61"},
+    {"birth_time": "00:40:30"},
     {"timezone": "Not/A_Real_Timezone"},
+    {"timezone": "A" * 65},
     {"latitude": 91},
     {"longitude": 181},
 ])
@@ -864,8 +867,21 @@ def test_free_panchang_rejects_invalid_date_and_coordinates():
     bad_lat = client.get("/api/panchang/calculate", params={
         "date": "2026-11-21", "latitude": 120, "longitude": 80.3,
     })
+    bad_clock = client.get("/api/panchang/calculate", params={
+        "date": "2026-11-21", "time": "25:61", "latitude": 26.4, "longitude": 80.3,
+    })
+    malformed_date = client.get("/api/panchang/calculate", params={
+        "date": "21-11-2026", "latitude": 26.4, "longitude": 80.3,
+    })
+    long_timezone = client.get("/api/panchang/calculate", params={
+        "date": "2026-11-21", "latitude": 26.4, "longitude": 80.3,
+        "timezone_name": "A" * 65,
+    })
     assert bad_date.status_code == 422
     assert bad_lat.status_code == 422
+    assert bad_clock.status_code == 422
+    assert malformed_date.status_code == 422
+    assert long_timezone.status_code == 422
 
 
 def test_free_kundli_calculation_returns_nine_planets_and_no_storage_claim():
