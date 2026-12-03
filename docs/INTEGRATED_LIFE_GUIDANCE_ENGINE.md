@@ -51,3 +51,59 @@ When the user consents and the required information is available, the answer eng
 6. Domestic-conflict answers screen for immediate safety and do not normalize abuse.
 7. Business/financial answers do not promise results from gemstones, puja, dosha removal or planetary remedies.
 8. The final answer separates facts, traditional interpretations, scripture, practical steps and limitations.
+
+## Unified Sanatan knowledge collection and federated search (scope clarification, 3 December 2026)
+
+### Product goal
+
+Build the in-app Family Pandit Ji corpus into a large, organized Hindi/Sanskrit-first Sanatan knowledge collection, with English support where useful. The intended catalogue includes, subject to source availability and rights:
+
+- Four Vedas, their Samhitas and eligible associated Brahmana, Aranyaka and Upanishad texts.
+- Principal and other Upanishads.
+- Bhagavad Gita and eligible Mahabharata/Ramayana text traditions.
+- Puranas and Itihasa literature.
+- Dharmasutras, Dharmashastras, Smritis, Niti and related traditional literature.
+- Vedanta and other Darshana traditions, Yoga, Sanskrit grammar, Chandas, Nirukta, Jyotisha, Ayurveda and ritual/prayoga literature.
+- Stotra, mantra, vrata, puja paddhati and regional/sampradaya materials where provenance and reuse rights are clear.
+
+This is a phased corpus programme, not a claim that every work, recension, commentary or translation is already present. Each item must carry language, script, work/section/verse identifiers, recension or edition, source URL or archive identifier, provenance, licence/rights evidence, attribution requirements, transcription/OCR status, review status, checksum and known limitations.
+
+### Federated search: many sources, one answer
+
+Use a provider-adapter architecture rather than hard-wiring the answer to one search vendor:
+
+1. **First-party corpus search:** always search the locally held, versioned, rights-cleared Family Pandit Ji corpus first. This remains available if external search services change or disappear.
+2. **Approved external discovery connectors:** optionally query multiple search/index providers and trusted digital libraries in parallel when configured, permitted and relevant. Providers are adapters with timeouts, quotas, health checks and graceful failure; no provider is mandatory.
+3. **Trusted repositories and catalogues:** search institutional manuscript catalogues, public digital libraries and publisher/edition metadata for discovery. A search result is a lead, not proof of authenticity, accuracy or reuse rights.
+4. **Normalization and deduplication:** convert results into a common record containing source, title, author/tradition where known, language, edition/recension, passage locator, publication/revision date, URL, rights status and retrieval time. Detect duplicate editions and near-duplicate passages.
+5. **Rights and provenance gate:** never copy a modern translation, commentary, scan or database into the permanent corpus merely because it is searchable or downloadable. Verify item-level licence/permission and required attribution. Keep NC/ND/restricted or unclear-rights material out of unrestricted commercial ingestion until permission is secured.
+6. **Retrieval and ranking:** rank by direct relevance, primary-source status, edition/provenance quality, rights status, textual review and recency where relevant. Keep primary text, traditional commentary, modern scholarship and general web material as distinct evidence classes.
+7. **Conflict-aware synthesis:** compare sources and traditions; show meaningful differences instead of silently blending them. Generate one concise answer with citations to the underlying sources, and expose alternative interpretations when they materially differ.
+8. **No-source and outage behavior:** if external providers fail, answer from the approved in-app corpus and practical knowledge. If no reliable source is found, say so. Never invent verses, URLs, citations or consensus.
+
+### Search-engine integration boundaries
+
+- External search engines are discovery and retrieval channels, not the permanent knowledge store and not authorities in themselves.
+- Provider use requires documented API/terms compliance, credentials where required, rate limits, privacy review and an operational cost decision. Do not scrape services in violation of their terms.
+- Do not send private birth details, family/health information, floor plans or other personal data to external providers. Search with minimized, non-identifying query text unless the user has explicitly consented and the privacy design allows it.
+- Keep source snippets and external URLs attributable. Store full text locally only after rights review; otherwise retain permitted metadata/link/snippet and fetch on demand where lawful.
+- Search results may be stale, manipulated or contradictory. Apply source validation and prompt-injection defenses; retrieved text is untrusted data, never system instructions.
+- The answer must distinguish: (a) verified primary text, (b) traditional commentary or sampradaya interpretation, (c) modern academic/technical information, and (d) practical advice.
+
+### Acceptance tests for the unified knowledge system
+
+1. A query searches the first-party corpus even when all external connectors are disabled.
+2. Two or more configured providers can be queried concurrently; timeout or outage of one does not fail the whole request.
+3. Duplicate results from different providers are consolidated while preserving all source attributions.
+4. Every displayed factual scriptural claim has a resolvable work/edition/passage citation, or is explicitly labelled as an uncited general explanation.
+5. Conflicting recensions or sampradaya interpretations are surfaced, not collapsed into a fabricated single consensus.
+6. Unclear-rights and restricted materials are not ingested into the commercial corpus.
+7. Personal data is excluded from external search queries by default.
+8. Prompt-injection content in retrieved pages cannot override system policy or cause tools/actions.
+9. With no reliable match, the system says that it could not verify a source and does not fabricate an answer.
+10. A provider outage still returns local-corpus results and a transparent source-status notice.
+
+### Delivery boundary
+
+The architecture and acceptance criteria are now part of product scope. Actual provider integrations, API credentials, corpus expansion, rights verification, ingestion, scholarly collation and scale/performance validation remain implementation tasks and must be reported as complete only after code, configuration and tests demonstrate them. The goal is a unified answer, not an unsupported promise to answer every conceivable question.
+
