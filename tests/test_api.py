@@ -1713,6 +1713,8 @@ def test_unmatched_question_reports_no_source_without_human_approval():
     assert payload["evidence_status"] == "no_source_match"
     assert payload["source_status"] == "no_matching_source"
     assert "समर्थित स्रोत नहीं मिला" in payload["answer"]
+    assert "ऐप केवल धार्मिक प्रश्नों तक सीमित नहीं है" in payload["answer"]
+    assert "पूजा, मंत्र, संस्कार, व्रत या पंचांग" not in payload["answer"]
 
 def test_scripture_search_resolves_ingested_unlicense_gita_passages():
     response = client.get("/api/scripture/search", params={"q": "कर्मण्येवाधिकारस्ते"})
