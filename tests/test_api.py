@@ -3183,3 +3183,12 @@ def test_production_hsts_is_emitted_when_tls_is_terminated_upstream(monkeypatch)
     response = client.get("/health")
     assert response.status_code == 200
     assert response.headers["Strict-Transport-Security"] == "max-age=31536000; includeSubDomains"
+
+
+def test_development_http_does_not_emit_hsts():
+    import main as backend_main
+
+    assert backend_main.APP_ENV == "development"
+    response = client.get("/health", base_url="http://testserver")
+    assert response.status_code == 200
+    assert "Strict-Transport-Security" not in response.headers
