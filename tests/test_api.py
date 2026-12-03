@@ -30,6 +30,8 @@ def test_security_headers_are_present_and_api_responses_are_not_cached():
     assert response.headers["X-Frame-Options"] == "DENY"
     assert "default-src 'self'" in response.headers["Content-Security-Policy"]
     assert "frame-ancestors 'none'" in response.headers["Content-Security-Policy"]
+    assert "script-src 'self'" in response.headers["Content-Security-Policy"]
+    assert "script-src 'self' 'unsafe-inline'" not in response.headers["Content-Security-Policy"]
     assert response.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
     assert response.headers["Permissions-Policy"] == "camera=(self), microphone=(self), geolocation=()"
     assert response.headers["Cache-Control"] == "no-store"
@@ -1936,3 +1938,11 @@ def test_ask_endpoint_enforces_rate_limit_and_retry_after(monkeypatch):
         assert "limit reached" in limited.json()["detail"].lower()
     finally:
         main._ask_rate_windows.clear()
+
+ 
+def test_frontend_loads_application_logic_from_same_origin_asset():
+    frontend = (Path(__file__).resolve().parent.parent / "index.html").read_text(encoding="utf-8")
+    script = (Path(__file__).resolve().parent.parent / "app.js").read_text(encoding="utf-8")
+    assert '<script src="/app.js" defer></script>' in frontend
+    assert "<script>" not in frontend
+    assert "loadTrustStatus();" in script
