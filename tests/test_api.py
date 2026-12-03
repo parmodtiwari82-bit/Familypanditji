@@ -317,6 +317,14 @@ def test_unified_search_ranks_exact_title_first_without_exposing_internal_rank()
     assert all("_rank" not in item for item in payload["results"])
 
 
+def test_unified_search_matches_reordered_words_but_requires_all_query_terms():
+    reordered = client.get("/api/search", params={"q": "मंत्र गायत्री", "language": "hi"})
+    partial = client.get("/api/search", params={"q": "गायत्री nonexistent", "language": "hi"})
+    assert reordered.status_code == partial.status_code == 200
+    assert any(item["id"] == "gayatri-mantra" for item in reordered.json()["results"])
+    assert partial.json()["results"] == []
+
+
 def test_unified_search_finds_puja_guides_and_knowledge():
     guide = client.get("/api/search", params={"q": "दीप", "language": "hi"})
     knowledge = client.get("/api/search", params={"q": "पञ्चाङ्ग", "language": "sa"})
