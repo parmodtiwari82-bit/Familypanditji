@@ -3,6 +3,12 @@
 A mobile-first Hindi/Sanskrit/English spiritual guidance platform.
 
 
+## Planned Premium feature: Pandit Ji Morning Alarm
+
+- Product and engineering specification: `docs/PREMIUM_MORNING_ALARM.md`.
+- Proposed experience: scheduled morning greeting, mantra/shloka, optional meaning, and positive sankalp with Stop/Snooze controls.
+- **Not implemented yet:** reliable alarm delivery requires native Android scheduling and media-service work; a PWA/browser cannot guarantee playback when closed or locked. Subscription pricing, billing, licensed audio, and device QA remain open.
+
 ### Nadi Vidya research standby (backend only)
 
 - `GET /api/nadi/standby` reports a disabled-by-default research integration; it does not claim Nadi readings are scientifically validated.
