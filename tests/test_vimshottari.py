@@ -52,7 +52,7 @@ def test_advanced_api_returns_birth_subperiods():
 def test_frontend_exposes_birth_subperiods():
     from pathlib import Path
 
-    html = (((Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8") + "\\n" + (Path(__file__).resolve().parents[1] / "app.js").read_text(encoding="utf-8")) + "\\n" + (Path(__file__).resolve().parents[1] / "app.js").read_text(encoding="utf-8"))
+    html = ((((Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8") + "\\n" + (Path(__file__).resolve().parents[1] / "app.js").read_text(encoding="utf-8")) + "\\n" + (Path(__file__).resolve().parents[1] / "app.js").read_text(encoding="utf-8")) + "\\n" + (Path(__file__).resolve().parents[1] / "app.js").read_text(encoding="utf-8"))
     assert "अंतरदशा" in html
     assert "प्रत्यंतरदशा" in html
     assert "birth_pratyantardasha" in html
