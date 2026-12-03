@@ -2669,3 +2669,19 @@ def test_kundli_sidereal_lagna_and_whole_sign_houses_follow_supplied_tropical_as
     for planet in chart["planets"].values():
         expected_house = ((int(planet["longitude_degrees"] // 30) - lagna_index) % 12) + 1
         assert planet["house"] == expected_house
+
+
+def test_vimshottari_rejects_invalid_moon_longitude():
+    from datetime import datetime, timezone
+    from advanced_jyotish import calculate_vimshottari
+
+    birth = datetime(1982, 1, 1, 0, 30, tzinfo=timezone.utc)
+    for invalid in (float("nan"), float("inf"), float("-inf"), True, "20"):
+        with pytest.raises(ValueError, match="finite number"):
+            calculate_vimshottari(birth, invalid)
+
+    # Valid longitudes are normalized consistently at the 0°/360° boundary.
+    at_zero = calculate_vimshottari(birth, 0.0)
+    at_full_circle = calculate_vimshottari(birth, 360.0)
+    assert at_zero["birth_nakshatra"] == at_full_circle["birth_nakshatra"]
+    assert at_zero["birth_period"] == at_full_circle["birth_period"]
