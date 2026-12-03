@@ -2921,3 +2921,12 @@ def test_catalogue_loader_fails_closed_for_invalid_utf8(tmp_path):
     catalogue.write_bytes(b'{"entries": ["\xff"]}')
     assert main.load_catalogue_records(catalogue, "entries") == []
 
+def test_curated_answer_matching_skips_malformed_keyword_collections(monkeypatch):
+    monkeypatch.setattr(main, "load_answer_sources", lambda: [
+        {"id": "bad", "title": "Malformed", "keywords": None},
+        {"id": "good", "title": "Gayatri", "keywords": ["गायत्री मंत्र"]},
+    ])
+    match = main.find_curated_answer("गायत्री मंत्र बताइए")
+    assert match is not None
+    assert match["id"] == "good"
+
