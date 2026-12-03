@@ -67,6 +67,21 @@
  <p id="templeDirectoryStatus" class="hint" aria-live="polite">आधिकारिक स्रोतों वाली मंदिर सूची खोजें।</p>
  <div id="templeDirectoryResults" class="grid"></div>
 </section>
+<section class="panel" id="visualPanditGuide">
+ <div class="section-title">👁️ Visual Pandit Guide — कैमरे से पूजा मार्गदर्शन</div>
+ <p class="hint">कैमरे से पूजा-स्थल या सामग्री का preview लें, या फोटो चुनें। यह सुविधा अभी केवल आपके डिवाइस पर preview दिखाती है; AI द्वारा तस्वीर समझकर निर्देश देने वाला vision backend अभी उपलब्ध नहीं है। तस्वीर सर्वर पर अपलोड नहीं होती।</p>
+ <div class="row" style="margin:10px 0">
+  <button id="visualCameraStart" type="button">📷 लाइव कैमरा शुरू करें</button>
+  <button id="visualCameraStop" class="secondary" type="button" disabled>कैमरा बंद करें</button>
+  <button id="visualCapture" class="secondary" type="button" disabled>फोटो लें</button>
+  <label class="secondary" style="padding:10px 12px;border-radius:11px;cursor:pointer">फोटो चुनें<input id="visualPhotoFile" type="file" accept="image/*" capture="environment" hidden></label>
+ </div>
+ <video id="visualCameraPreview" playsinline autoplay muted class="hide" style="width:100%;max-height:360px;object-fit:contain;border-radius:13px;background:#21170f"></video>
+ <canvas id="visualCaptureCanvas" class="hide"></canvas>
+ <img id="visualPhotoPreview" class="hide" alt="चुनी गई पूजा की तस्वीर का preview" style="width:100%;max-height:360px;object-fit:contain;border-radius:13px;background:#21170f">
+ <p id="visualGuideStatus" class="hint" aria-live="polite">कैमरा केवल आपके बटन दबाने पर शुरू होगा। HTTPS या localhost और कैमरा अनुमति आवश्यक है।</p>
+ <p class="hint">हवन, आग या कपूर के मामले में इस preview को सुरक्षा निरीक्षण न मानें। तस्वीर स्पष्ट न हो तो AI मार्गदर्शन उपलब्ध नहीं होगा।</p>
+</section>
 <section class="panel" id="satyanarayanKatha">
  <div class="section-title">श्री सत्यनारायण भगवान की कथा — आवाज़ डेमो</div>
  <p id="kathaNotice" class="hint" aria-live="polite">कथा लोड हो रही है…</p>
