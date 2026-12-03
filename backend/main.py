@@ -1270,6 +1270,13 @@ async def upload_nadi_scan(
     scan_path = NADI_SCAN_STORAGE_DIR / f"{scan_id}{allowed_types[content_type]}"
     metadata_path = NADI_SCAN_STORAGE_DIR / f"{scan_id}.json"
     total_bytes = 0
+    signature = bytearray()
+    expected_signatures = {
+        "image/jpeg": (lambda data: data.startswith(b"\\xff\\xd8\\xff")),
+        "image/png": (lambda data: data.startswith(b"\\x89PNG\\r\\n\\x1a\\n")),
+        "image/tiff": (lambda data: data.startswith((b"II*\\x00", b"MM\\x00*", b"II+\\x00", b"MM\\x00+"))),
+        "application/pdf": (lambda data: data.startswith(b"%PDF-")),
+    }
     try:
         with scan_path.open("xb") as output:
             async for chunk in request.stream():
@@ -1278,9 +1285,13 @@ async def upload_nadi_scan(
                 total_bytes += len(chunk)
                 if total_bytes > NADI_SCAN_MAX_BYTES:
                     raise HTTPException(status_code=413, detail="Scan exceeds the 20 MB upload limit.")
+                if len(signature) < 8:
+                    signature.extend(chunk[:8 - len(signature)])
                 output.write(chunk)
         if total_bytes == 0:
             raise HTTPException(status_code=400, detail="Uploaded scan is empty.")
+        if not expected_signatures[content_type](bytes(signature)):
+            raise HTTPException(status_code=415, detail="File signature does not match the declared scan type.")
         metadata_path.write_text(json.dumps({
             "scan_id": scan_id,
             "original_filename": safe_name[:180],
