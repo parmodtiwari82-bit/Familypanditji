@@ -117,3 +117,12 @@ Code review found that mantra entries were emitted once by the general knowledge
 Commits: `a9fe3a4a92280e901c1de2feb1eb1f98b0063682` (fix), `912d717cbf221e15de56dd67f88d10957898655f` (test).
 
 **Validation status:** source and regression assertion are committed; CI has not yet run on this head, so runtime success remains unverified.
+
+
+## Unified-search relevance ranking — 3 December
+
+Improved `GET /api/search` result ordering. Matching entries are now ranked by exact title, title substring, keyword match, then other searchable text. The internal rank is removed before the API response, preserving the public response shape. Added a regression test asserting the exact Hindi title "गायत्री मंत्र" ranks the Gayatri mantra record first and that the internal rank is not exposed.
+
+Commits: `959303ce1ac5869a1a799ae71f3e851953a6a3de` (ranking), `5cfe3e7d18466fb88bd107b1d8e403222c898a83` (test).
+
+**Validation status:** code and regression test are committed; GitHub Actions has not yet reported a run for this head. Ranking behavior remains unverified by executed CI.
