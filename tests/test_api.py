@@ -2091,6 +2091,29 @@ def test_scripture_integrity_endpoint_reports_local_corpus_without_claiming_appr
     assert isinstance(payload["warnings"], list)
 
 
+def test_panchang_transition_search_uses_elapsed_utc_time_across_dst(monkeypatch):
+    from datetime import datetime, timezone
+    from zoneinfo import ZoneInfo
+    import vedic_calc
+
+    threshold = datetime(2026, 3, 29, 1, 0, tzinfo=timezone.utc)
+
+    def fake_indices(moment, tropical_override=None):
+        current = moment.astimezone(timezone.utc)
+        index = 0 if current < threshold else 1
+        return {name: index for name in ("tithi", "nakshatra", "yoga", "karana")}
+
+    monkeypatch.setattr(vedic_calc, "_panchang_indices", fake_indices)
+    local_start = datetime(2026, 3, 29, 1, 55, tzinfo=ZoneInfo("Europe/Berlin"))
+    result = datetime.fromisoformat(
+        vedic_calc._next_limb_transition(local_start, "tithi")
+    )
+
+    assert result.hour == 3  # 02:00–02:59 is skipped by the DST clock change.
+    assert result.utcoffset().total_seconds() == 2 * 60 * 60
+    assert abs((result.astimezone(timezone.utc) - threshold).total_seconds()) <= 1
+
+
 def test_panchang_transition_helper_validates_limb_and_ephemeris_override():
     from datetime import datetime, timezone
     import pytest
