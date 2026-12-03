@@ -43,3 +43,10 @@ The optional integration test `test_optional_jpl_tropical_ascendant_against_usno
 - USNO approximate solar coordinates / obliquity: https://aa.usno.navy.mil/faq/sun_approx
 
 This checks the tropical horizon intersection only. The Lahiri ayanamsa, sidereal ascendant, whole-sign house assignment and regional Jyotish conventions remain separate validation items.
+
+
+## Lahiri conversion and whole-sign house invariant tests
+
+Two deterministic unit tests additionally verify that the implemented Lahiri-style approximation is invariant for two timezone representations of the same instant, and that a supplied tropical ascendant is converted by subtracting that approximation before assigning the sidereal Lagna sign and twelve whole-sign houses.
+
+These are implementation-consistency checks only. The J2000 anchor is the constant embedded in the approximation; it is **not** an independent Swiss Ephemeris validation. The Lahiri ayanamsa formula, sidereal Lagna, and whole-sign convention still require a separately sourced Swiss Ephemeris/recognized Panchanga reference fixture before being described as independently validated.
