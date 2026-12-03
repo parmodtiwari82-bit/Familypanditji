@@ -2519,3 +2519,44 @@ def test_optional_jpl_positions_against_published_lahiri_reference():
             f"{body} differs from published Lahiri reference: "
             f"actual={sidereal[body]:.5f}, reference={expected:.5f}"
         )
+
+
+def test_optional_jpl_tropical_ascendant_against_usno_sidereal_time_reference():
+    """Cross-check the JPL/Skyfield ascendant with an independent USNO GMST formula."""
+    import importlib.util
+    import math
+    import os
+    from datetime import datetime, timezone
+    from pathlib import Path
+    import pytest
+
+    if importlib.util.find_spec("skyfield") is None:
+        pytest.skip("optional Skyfield dependency is not installed")
+    kernel_path = Path(os.getenv(
+        "JPL_EPHEMERIS_PATH",
+        Path(__file__).resolve().parents[1] / "backend" / "data" / "ephemeris" / "de440s.bsp",
+    )).expanduser()
+    if not kernel_path.is_file():
+        pytest.skip("local DE440s kernel is not installed")
+
+    from precision_ephemeris import calculate_tropical_ascendant
+
+    instant = datetime(1982, 1, 1, 0, 0, tzinfo=timezone.utc)
+    latitude, longitude = 26.4499, 80.3319
+    actual = calculate_tropical_ascendant(instant, latitude, longitude, kernel_path)
+
+    # Independent USNO approximate sidereal-time recipe, evaluated for 00:00 UT.
+    jd = 2444970.5
+    d0 = -6574.5
+    t = (jd - 2451545.0) / 36525.0
+    gmst_hours = (6.697375 + 0.065709824279 * d0 + 0.0000258 * t * t) % 24.0
+    theta = math.radians((gmst_hours * 15.0 + longitude) % 360.0)
+    obliquity = math.radians(23.439291 - 0.00000036 * (jd - 2451545.0))
+    phi = math.radians(latitude)
+    expected = math.degrees(math.atan2(
+        -math.cos(theta),
+        math.sin(theta) * math.cos(obliquity) + math.tan(phi) * math.sin(obliquity),
+    )) % 360.0
+
+    difference = abs((actual - expected + 180.0) % 360.0 - 180.0)
+    assert difference <= 0.03, f"Ascendant differs from USNO cross-check by {difference:.5f}°"
