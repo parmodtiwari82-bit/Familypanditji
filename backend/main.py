@@ -1744,9 +1744,9 @@ async def ask(payload: AskRequest):
         )
 
     fallback = {
-        "hi": "आपका प्रश्न प्राप्त हुआ। इस बीटा के सीमित ज्ञान-संग्रह में अभी इसका समर्थित स्रोत नहीं मिला। कृपया प्रश्न को पूजा, मंत्र, संस्कार, व्रत या पंचांग के संदर्भ में स्पष्ट करें।",
-        "sa": "प्रश्नः प्राप्तः। अस्य बीटा-संस्करणस्य सीमिते ज्ञानसङ्ग्रहे अद्यापि समर्थकः स्रोतः न प्राप्तः। कृपया प्रश्नं अधिकं स्पष्टं कुरुत।",
-        "en": "Your question was received, but no supporting source was found in this beta's limited knowledge library. Please add context about puja, mantra, samskara, vrata or Panchang.",
+        "hi": "आपका प्रश्न प्राप्त हुआ। इस समय Family Pandit Ji के उपलब्ध ज्ञान-संग्रह में इसका पर्याप्त समर्थित स्रोत नहीं मिला। मैं बिना प्रमाण के उत्तर नहीं गढ़ूँगा। कृपया समस्या का थोड़ा संदर्भ या आवश्यक तथ्य साझा करें; यह ऐप केवल धार्मिक प्रश्नों तक सीमित नहीं है।",
+        "sa": "प्रश्नः प्राप्तः। Family Pandit Ji इत्यस्य उपलब्धे ज्ञानसङ्ग्रहे अस्य पर्याप्तः समर्थकः स्रोतः अद्यापि न प्राप्तः। अप्रमाणितम् उत्तरं न कल्पयामि। कृपया समस्यायाः आवश्यकं सन्दर्भं ददातु।",
+        "en": "Your question was received, but the currently available Family Pandit Ji knowledge library does not yet contain enough supporting evidence. I will not invent an answer. Please share the key context or facts needed; the app is not limited to religious questions.",
     }[payload.language]
     return AskResponse(
         answer=fallback,
