@@ -44,10 +44,12 @@ AI_TIMEOUT_SECONDS = float(os.getenv("AI_TIMEOUT_SECONDS", "25"))
 ASK_RATE_LIMIT_MAX = int(os.getenv("ASK_RATE_LIMIT_MAX", "20"))
 ASK_RATE_LIMIT_WINDOW_SECONDS = int(os.getenv("ASK_RATE_LIMIT_WINDOW_SECONDS", "60"))
 ALLOWED_ORIGINS = [x.strip() for x in os.getenv("ALLOWED_ORIGINS", "*").split(",") if x.strip()]
+# Set true only when the deployment gateway/shared store enforces a cross-worker limit.
+RATE_LIMIT_SHARED_ENFORCED = os.getenv("RATE_LIMIT_SHARED_ENFORCED", "false").strip().lower() == "true"
 
 
 def validate_runtime_config(environment: str, allowed_origins: list[str],
-                            ai_base_url: str, timeout_seconds: float) -> None:
+                            ai_base_url: str, timeout_seconds: float, shared_rate_limit_enforced: bool = False) -> None:
     """Fail fast on unsafe or invalid runtime settings, especially in production."""
     if environment not in {"development", "staging", "production"}:
         raise ValueError("APP_ENV must be development, staging or production.")
@@ -62,6 +64,8 @@ def validate_runtime_config(environment: str, allowed_origins: list[str],
             raise ValueError("Production requires explicit ALLOWED_ORIGINS; wildcard is not allowed.")
         if not ai_base_url.startswith("https://"):
             raise ValueError("Production AI_BASE_URL must use HTTPS.")
+        if not shared_rate_limit_enforced:
+            raise ValueError("Production requires RATE_LIMIT_SHARED_ENFORCED=true with a verified shared gateway/store limit.")
 
 
 def validate_admin_config(environment: str, admin_token: str) -> None:
@@ -70,7 +74,7 @@ def validate_admin_config(environment: str, admin_token: str) -> None:
         raise ValueError("Production requires ADMIN_API_TOKEN with at least 32 characters.")
 
 
-validate_runtime_config(APP_ENV, ALLOWED_ORIGINS, AI_BASE_URL, AI_TIMEOUT_SECONDS)
+validate_runtime_config(APP_ENV, ALLOWED_ORIGINS, AI_BASE_URL, AI_TIMEOUT_SECONDS, RATE_LIMIT_SHARED_ENFORCED)
 validate_admin_config(APP_ENV, ADMIN_API_TOKEN)
 
 app = FastAPI(
