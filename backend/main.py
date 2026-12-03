@@ -1673,7 +1673,7 @@ def knowledge_topics(category: str | None = None, q: str | None = None):
 
 
 @app.get("/api/search")
-def unified_search(q: str, language: str = "hi", limit: int = 20):
+def unified_search(q: str = Query(min_length=1, max_length=500), language: str = "hi", limit: int = 20):
     """Search knowledge, mantra and puja-guide drafts from one endpoint."""
     query = normalize_search_text(q)
     if not query:
