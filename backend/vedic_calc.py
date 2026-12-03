@@ -175,13 +175,16 @@ def _next_limb_transition(local_dt: datetime, limb: str) -> str | None:
     if limb not in {"tithi", "nakshatra", "yoga", "karana"}:
         raise ValueError("limb must be tithi, nakshatra, yoga, or karana")
     _validate_calculation_inputs(local_dt, 0.0, 0.0)
-    initial = _panchang_indices(local_dt)[limb]
-    left = local_dt
-    right = local_dt + timedelta(hours=48)
+    # Search in UTC so elapsed-time steps remain correct across DST gaps/folds.
+    local_zone = local_dt.tzinfo
+    start_utc = local_dt.astimezone(timezone.utc)
+    initial = _panchang_indices(start_utc)[limb]
+    left = start_utc
+    end_utc = start_utc + timedelta(hours=48)
     step = timedelta(minutes=10)
     probe = left + step
     found = None
-    while probe <= right:
+    while probe <= end_utc:
         if _panchang_indices(probe)[limb] != initial:
             found = probe
             break
@@ -190,14 +193,14 @@ def _next_limb_transition(local_dt: datetime, limb: str) -> str | None:
     if found is None:
         return None
     right = found
-    # Resolve the bracket to approximately one second.
+    # Resolve the bracket to approximately one elapsed second.
     while (right - left).total_seconds() > 1:
         middle = left + (right - left) / 2
         if _panchang_indices(middle)[limb] == initial:
             left = middle
         else:
             right = middle
-    return right.isoformat()
+    return right.astimezone(local_zone).isoformat()
 
 
 def _validate_calculation_inputs(moment: datetime, latitude: float, longitude: float) -> None:
