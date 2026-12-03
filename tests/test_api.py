@@ -2469,3 +2469,53 @@ def test_birth_time_rejects_dst_gap_and_ambiguous_fold(day, clock):
 
     with pytest.raises(ValueError, match="does not exist|ambiguous"):
         parse_local_datetime(day, clock, "America/New_York")
+
+
+def test_optional_jpl_positions_against_published_lahiri_reference():
+    """Compare DE440s output with Astrodienst's 1982-01-01 00:00 UT Lahiri table.
+
+    This integration check runs only when the optional Skyfield dependency and
+    a locally installed DE440s kernel are available. The published table rounds
+    several bodies to whole arcminutes, so a 0.15-degree tolerance is used.
+    """
+    import importlib.util
+    import os
+    from datetime import datetime, timezone
+    from pathlib import Path
+    import pytest
+
+    if importlib.util.find_spec("skyfield") is None:
+        pytest.skip("optional Skyfield dependency is not installed")
+    kernel_path = Path(os.getenv(
+        "JPL_EPHEMERIS_PATH",
+        Path(__file__).resolve().parents[1] / "backend" / "data" / "ephemeris" / "de440s.bsp",
+    )).expanduser()
+    if not kernel_path.is_file():
+        pytest.skip("local DE440s kernel is not installed")
+
+    from precision_ephemeris import calculate_tropical_longitudes, to_sidereal_longitudes
+
+    instant = datetime(1982, 1, 1, 0, 0, tzinfo=timezone.utc)
+    tropical = calculate_tropical_longitudes(instant, kernel_path)
+    sidereal = to_sidereal_longitudes(tropical, instant)
+
+    # Astrodienst / Swiss Ephemeris, sidereal Lahiri, geocentric, 00:00 UT.
+    # Degrees are converted from the published sign-degree-minute table.
+    reference = {
+        "Sun": 316.64056,      # 16 Aquarius 38' 26"
+        "Moon": 319.70000,     # 19 Aquarius 42'
+        "Mercury": 298.91667,  # 28 Capricorn 55'
+        "Venus": 225.30000,    # 15 Scorpio 18'
+        "Mars": 163.45000,     # 13 Virgo 27'
+        "Jupiter": 192.46667,  # 12 Libra 28'
+        "Saturn": 177.85000,   # 27 Virgo 51'
+    }
+
+    def angular_difference(a, b):
+        return abs((a - b + 180.0) % 360.0 - 180.0)
+
+    for body, expected in reference.items():
+        assert angular_difference(sidereal[body], expected) <= 0.15, (
+            f"{body} differs from published Lahiri reference: "
+            f"actual={sidereal[body]:.5f}, reference={expected:.5f}"
+        )
