@@ -7,7 +7,7 @@ against a trusted regional Panchang/Acharya before ritual or life decisions.
 from __future__ import annotations
 
 from datetime import date, datetime, time, timedelta, timezone
-from math import atan, atan2, cos, degrees, floor, radians, sin, sqrt, tan
+from math import atan, atan2, cos, degrees, floor, isfinite, radians, sin, sqrt, tan
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 SIGNS = ["मेष", "वृषभ", "मिथुन", "कर्क", "सिंह", "कन्या", "तुला", "वृश्चिक", "धनु", "मकर", "कुम्भ", "मीन"]
@@ -174,8 +174,23 @@ def _next_limb_transition(local_dt: datetime, limb: str) -> str | None:
     return right.isoformat()
 
 
+def _validate_calculation_inputs(moment: datetime, latitude: float, longitude: float) -> None:
+    """Reject ambiguous timestamps and invalid observer coordinates before astronomy math."""
+    if moment.tzinfo is None or moment.utcoffset() is None:
+        raise ValueError("moment must be timezone-aware; pass an explicit local timezone.")
+    for name, value, lower, upper in (
+        ("latitude", latitude, -90.0, 90.0),
+        ("longitude", longitude, -180.0, 180.0),
+    ):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
+            raise ValueError(f"{name} must be a finite number.")
+        if not lower <= value <= upper:
+            raise ValueError(f"{name} must be between {lower:g} and {upper:g} degrees.")
+
+
 def calculate_panchang(local_dt: datetime, latitude: float, longitude: float,
                        tropical_override: dict[str, float] | None = None) -> dict:
+    _validate_calculation_inputs(local_dt, latitude, longitude)
     longs = tropical_override or tropical_longitudes(local_dt)
     moon_sun = norm(longs["Moon"]-longs["Sun"])
     tithi_index = min(29, int(moon_sun/12))
@@ -214,6 +229,7 @@ def calculate_panchang(local_dt: datetime, latitude: float, longitude: float,
 def calculate_kundli(local_dt: datetime, latitude: float, longitude: float,
                      tropical_override: dict[str, float] | None = None,
                      ascendant_tropical_override: float | None = None) -> dict:
+    _validate_calculation_inputs(local_dt, latitude, longitude)
     longs = dict(tropical_override) if tropical_override is not None else tropical_longitudes(local_dt)
     if tropical_override is not None:
         # DE440s supplies the Sun and planets; Rahu/Ketu are mean-node calculations.
