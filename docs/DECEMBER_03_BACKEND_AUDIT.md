@@ -70,3 +70,17 @@ Remaining deployment-level checks:
 - Confirm public routes are protected by edge-level abuse controls where expensive calculations or search could be abused.
 - The current in-process limits are not shared across workers; production remains blocked until a real gateway/shared-store limiter is configured and verified.
 - This route inventory is a source review, not a penetration test or independent security certification.
+
+
+## Costly API abuse controls added
+
+The API middleware now applies separate per-client-IP in-process sliding-window counters to:
+- Panchang calculation: `GET /api/panchang/calculate`
+- Kundli calculation: `POST /api/kundli/calculate`
+- Advanced Jyotish calculation: `POST /api/jyotish/advanced`
+- Scripture search: `GET /api/scripture/search`
+- Unified knowledge search: `GET /api/search`
+
+Defaults are 10 requests per 60 seconds for calculation routes and 30 per 60 seconds for search routes. Limits and window length are configurable with `COMPUTE_RATE_LIMIT_MAX`, `SEARCH_RATE_LIMIT_MAX`, and `API_RATE_LIMIT_WINDOW_SECONDS`. Rejections return HTTP 429 and `Retry-After`. Regression tests cover search and Kundli throttling.
+
+These counters are process-local and can be bypassed across replicas or spoofed if the reverse proxy does not normalize client identity. They are defense-in-depth only; production still requires verified edge/shared-store enforcement, trusted-proxy configuration, and abuse monitoring. Do not set `RATE_LIMIT_SHARED_ENFORCED=true` until that deployment control is actually active.
