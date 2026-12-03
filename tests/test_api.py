@@ -1898,3 +1898,22 @@ def test_parse_local_datetime_accepts_unambiguous_time_in_dst_zone():
 
     result = parse_local_datetime("2026-07-01", "12:30", "America/New_York")
     assert result.isoformat() == "2026-07-01T12:30:00-04:00"
+
+
+
+def test_ask_endpoint_enforces_rate_limit_and_retry_after(monkeypatch):
+    import main
+
+    monkeypatch.setattr(main, "ASK_RATE_LIMIT_MAX", 2)
+    monkeypatch.setattr(main, "ASK_RATE_LIMIT_WINDOW_SECONDS", 60)
+    main._ask_rate_windows.clear()
+    try:
+        payload = {"question": "नमस्ते", "language": "hi"}
+        assert client.post("/api/ask", json=payload).status_code == 200
+        assert client.post("/api/ask", json=payload).status_code == 200
+        limited = client.post("/api/ask", json=payload)
+        assert limited.status_code == 429
+        assert int(limited.headers["Retry-After"]) >= 1
+        assert "limit reached" in limited.json()["detail"].lower()
+    finally:
+        main._ask_rate_windows.clear()
