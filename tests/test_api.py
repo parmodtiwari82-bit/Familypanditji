@@ -1030,6 +1030,33 @@ def test_divisional_sign_normalizes_longitude_and_rejects_unknown_method():
         divisional_sign(10.0, 3, "unknown")
 
 
+@pytest.mark.parametrize(("division", "method"), [
+    (3, "hora"),
+    (2, "drekkana"),
+    (10, "saptamsa"),
+    (7, "dashamsa"),
+    (30, "dwadasamsa"),
+])
+def test_divisional_sign_rejects_method_division_mismatch(division, method):
+    from advanced_jyotish import divisional_sign
+    with pytest.raises(ValueError, match="requires division"):
+        divisional_sign(12.5, division, method)
+
+
+@pytest.mark.parametrize("longitude", [float("nan"), float("inf"), float("-inf"), True, "12.5"])
+def test_divisional_sign_rejects_non_finite_or_non_numeric_longitude(longitude):
+    from advanced_jyotish import divisional_sign
+    with pytest.raises(ValueError, match="finite number"):
+        divisional_sign(longitude, 3, "drekkana")
+
+
+@pytest.mark.parametrize("division", [True, 0, 31, 2.5, "3"])
+def test_divisional_sign_rejects_invalid_division_type_or_range(division):
+    from advanced_jyotish import divisional_sign
+    with pytest.raises(ValueError, match="integer between 1 and 30"):
+        divisional_sign(12.5, division, "drekkana")
+
+
 def test_advanced_jyotish_ui_lists_all_supported_vargas():
     from pathlib import Path
     html = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
