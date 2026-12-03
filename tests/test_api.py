@@ -2084,3 +2084,40 @@ def test_runtime_config_rejects_invalid_expensive_api_rate_limits(monkeypatch, s
         backend_main.validate_runtime_config(
             "development", ["*"], "https://api.example.com/v1", 25,
         )
+
+@pytest.mark.parametrize(("method", "path", "kwargs"), [
+    ("get", "/api/panchang/calculate", {
+        "params": {
+            "date": "2026-12-03",
+            "time": "12:00",
+            "latitude": 26.4499,
+            "longitude": 80.3319,
+            "timezone_name": "Asia/Kolkata",
+            "engine": "approximate",
+        },
+    }),
+    ("post", "/api/jyotish/advanced", {
+        "json": {
+            "birth_date": "1990-12-10",
+            "birth_time": "00:40",
+            "latitude": 26.4499,
+            "longitude": 80.3319,
+            "timezone": "Asia/Kolkata",
+            "engine": "approximate",
+        },
+    }),
+])
+def test_compute_endpoints_enforce_per_ip_rate_limit(monkeypatch, method, path, kwargs):
+    import main
+
+    monkeypatch.setattr(main, "COMPUTE_RATE_LIMIT_MAX", 1)
+    monkeypatch.setattr(main, "API_RATE_LIMIT_WINDOW_SECONDS", 60)
+    main._expensive_api_rate_windows.clear()
+    try:
+        first = getattr(client, method)(path, **kwargs)
+        limited = getattr(client, method)(path, **kwargs)
+        assert first.status_code == 200, first.text
+        assert limited.status_code == 429
+        assert int(limited.headers["Retry-After"]) >= 1
+    finally:
+        main._expensive_api_rate_windows.clear()
