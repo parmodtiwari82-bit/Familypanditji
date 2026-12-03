@@ -1822,8 +1822,8 @@ def test_rashi_and_nakshatra_lookup_reject_invalid_longitudes(longitude):
     (0, 359.99999, 12),
     (11, 0.0, 2),
     (11, 330.0, 1),
-    (5, 180.0, 1),
-    (5, 179.99999, 12),
+    (5, 180.0, 2),
+    (5, 179.99999, 1),
 ])
 def test_whole_sign_house_assignment_wraps_across_zodiac(lagna_index, planet_longitude, expected_house):
     from vedic_calc import whole_sign_house_number
@@ -2519,6 +2519,7 @@ def test_pandit_application_rate_limit_prunes_expired_client_entries(monkeypatch
     import main as backend_main
 
     backend_main._pandit_application_rate_windows.clear()
+    monkeypatch.setattr(backend_main.time, "monotonic", lambda: 601.0)
     backend_main._pandit_application_rate_windows["expired-client"] = (0.0, 3)
     monkeypatch.setattr(backend_main, "PANDIT_DIRECTORY_DB", tmp_path / "applications.sqlite3")
     payload = {
