@@ -2585,3 +2585,50 @@ def test_jpl_tropical_ascendant_rejects_invalid_coordinates(latitude, longitude)
             longitude,
             "unused-kernel-path",
         )
+
+
+def test_lahiri_approximation_is_timezone_invariant_and_has_documented_epoch_anchor():
+    from datetime import datetime, timezone, timedelta
+    from vedic_calc import ayanamsa_lahiri_approx
+
+    j2000_utc = datetime(2000, 1, 1, 12, 0, tzinfo=timezone.utc)
+    same_instant_plus_0530 = j2000_utc.astimezone(
+        timezone(timedelta(hours=5, minutes=30))
+    )
+    # The implementation's documented J2000 anchor is 23.85675 degrees.
+    assert ayanamsa_lahiri_approx(j2000_utc) == pytest.approx(23.85675, abs=1e-8)
+    assert ayanamsa_lahiri_approx(same_instant_plus_0530) == pytest.approx(
+        ayanamsa_lahiri_approx(j2000_utc), abs=1e-10
+    )
+
+
+def test_kundli_sidereal_lagna_and_whole_sign_houses_follow_supplied_tropical_ascendant():
+    from datetime import datetime, timezone
+    from vedic_calc import ayanamsa_lahiri_approx, calculate_kundli, norm, sign_name
+
+    moment = datetime(2000, 1, 1, 12, 0, tzinfo=timezone.utc)
+    tropical_ascendant = 100.0
+    chart = calculate_kundli(
+        moment,
+        26.4499,
+        80.3319,
+        tropical_override={
+            "Sun": 280.0, "Moon": 10.0, "Mercury": 275.0,
+            "Venus": 290.0, "Mars": 180.0, "Jupiter": 40.0,
+            "Saturn": 50.0,
+        },
+        ascendant_tropical_override=tropical_ascendant,
+    )
+
+    expected_sidereal = norm(tropical_ascendant - ayanamsa_lahiri_approx(moment))
+    assert chart["lagna"]["longitude_degrees"] == pytest.approx(expected_sidereal, abs=0.0001)
+    assert chart["lagna"]["rashi"] == sign_name(expected_sidereal)
+    assert len(chart["houses"]) == 12
+    assert [house["number"] for house in chart["houses"]] == list(range(1, 13))
+    lagna_index = int(expected_sidereal // 30)
+    assert [house["rashi"] for house in chart["houses"]] == [
+        sign_name(((lagna_index + index) % 12) * 30.0) for index in range(12)
+    ]
+    for planet in chart["planets"].values():
+        expected_house = ((int(planet["longitude_degrees"] // 30) - lagna_index) % 12) + 1
+        assert planet["house"] == expected_house
