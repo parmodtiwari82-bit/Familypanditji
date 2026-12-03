@@ -1688,18 +1688,28 @@ def unified_search(q: str = Query(min_length=1, max_length=500), language: str =
         normalized_searchable = normalize_search_text(searchable)
         normalized_title = normalize_search_text(title)
         normalized_fields = [normalize_search_text(value) for value in fields if value]
-        if query not in normalized_searchable:
+        query_tokens = set(query.split())
+        searchable_tokens = set(normalized_searchable.split())
+        if query not in normalized_searchable and not query_tokens.issubset(searchable_tokens):
             return
 
-        # Rank exact title hits above title fragments, keyword hits and body-only matches.
+        # Rank exact phrases first, then reordered all-token title/keyword matches,
+        # followed by broader body matches. This supports natural word order
+        # without accepting results that match only one term of a multiword query.
+        title_tokens = set(normalized_title.split())
+        field_tokens = set(" ".join(normalized_fields).split())
         if normalized_title == query:
             rank = 0
         elif query in normalized_title:
             rank = 1
-        elif any(query == value or query in value or value in query for value in normalized_fields):
+        elif query_tokens.issubset(title_tokens):
             rank = 2
-        else:
+        elif any(query == value or query in value or value in query for value in normalized_fields):
             rank = 3
+        elif query_tokens.issubset(field_tokens):
+            rank = 4
+        else:
+            rank = 5
 
         results.append({
             "type": kind,
