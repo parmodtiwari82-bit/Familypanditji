@@ -2891,3 +2891,33 @@ def test_vimshottari_rejects_invalid_moon_longitude():
     at_full_circle = calculate_vimshottari(birth, 360.0)
     assert at_zero["birth_nakshatra"] == at_full_circle["birth_nakshatra"]
     assert at_zero["birth_period"] == at_full_circle["birth_period"]
+
+def test_catalogue_loader_fails_closed_for_invalid_json_shapes(tmp_path):
+    catalogue = tmp_path / "catalogue.json"
+    catalogue.write_text('{"entries": {"unexpected": "mapping"}}', encoding="utf-8")
+    assert main.load_catalogue_records(catalogue, "entries") == []
+
+    catalogue.write_text('[]', encoding="utf-8")
+    assert main.load_catalogue_records(catalogue, "entries") == []
+
+    catalogue.write_text('{not valid json', encoding="utf-8")
+    assert main.load_catalogue_records(catalogue, "entries") == []
+
+
+def test_catalogue_loader_ignores_non_object_records(tmp_path):
+    catalogue = tmp_path / "catalogue.json"
+    catalogue.write_text(
+        '{"entries": [{"id": "valid"}, null, "unexpected", 42, {"id": "also-valid"}]}',
+        encoding="utf-8",
+    )
+    assert main.load_catalogue_records(catalogue, "entries") == [
+        {"id": "valid"},
+        {"id": "also-valid"},
+    ]
+
+
+def test_catalogue_loader_fails_closed_for_invalid_utf8(tmp_path):
+    catalogue = tmp_path / "catalogue.json"
+    catalogue.write_bytes(b'{"entries": ["\xff"]}')
+    assert main.load_catalogue_records(catalogue, "entries") == []
+
