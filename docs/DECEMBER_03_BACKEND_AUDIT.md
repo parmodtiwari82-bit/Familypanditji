@@ -220,3 +220,12 @@ This closeout records repository work and the verification boundary; it is not a
 - Files were fetched back from GitHub and the expected feature/test markers were verified. Tests have NOT been executed; no CI run is associated with the current head.
 - This is camera/photo preview only. AI vision inference, room/puja-item recognition, and image-based ritual guidance are not implemented.
 - PR #94 remains open/draft and not mergeable; base synchronization and full CI remain release blockers.
+
+
+## PR base synchronization follow-up
+
+- GitHub showed one new commit on main (`5b7175c24637b41ad2b19222c55d1125ff1629c7`) adding the Visual Pandit Guide camera/photo preview in index.html with inline JavaScript.
+- The PR branch already contained the same user-facing panel, but its implementation was moved into the existing deferred app.js architecture with explicit local-only preview and cleanup; the equivalent panel was retained and hardened rather than copying the inline script.
+- Created merge commit `6791aaf3856ffa434828e2ce504a7bdf3effc2c6` with the current PR head as first parent and the main commit as second parent, preserving the PR branch tree. Updated the branch using an expected-head check (non-force update).
+- Verified compare result is now `ahead` by 217 and `behind` by 0; PR API reports `mergeable=true`, while `mergeable_state=unstable`. PR remains Draft/open.
+- GitHub Actions workflow is active and listens to pull_request events targeting main, but no workflow run or status check is currently associated with the synchronized head. Test execution remains unverified; do not merge or mark ready until checks run and pass.
