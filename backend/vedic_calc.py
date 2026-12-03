@@ -213,7 +213,8 @@ def _validate_calculation_inputs(moment: datetime, latitude: float, longitude: f
 def calculate_panchang(local_dt: datetime, latitude: float, longitude: float,
                        tropical_override: dict[str, float] | None = None) -> dict:
     _validate_calculation_inputs(local_dt, latitude, longitude)
-    longs = tropical_override or tropical_longitudes(local_dt)
+    longs = (_validated_tropical_longitudes(tropical_override)
+             if tropical_override is not None else tropical_longitudes(local_dt))
     moon_sun = norm(longs["Moon"]-longs["Sun"])
     tithi_index = min(29, int(moon_sun/12))
     yoga_index = int(norm(longs["Sun"]+longs["Moon"]-2*ayanamsa_lahiri_approx(local_dt))/(360/27))
