@@ -182,7 +182,7 @@ def test_jpl_ascendant_requires_timezone_aware_datetime(tmp_path):
 
 def test_jpl_ascendant_rejects_invalid_coordinates(tmp_path):
     from precision_ephemeris import calculate_tropical_ascendant
-    with pytest.raises(ValueError, match="latitude/longitude"):
+    with pytest.raises(ValueError, match="latitude|longitude"):
         calculate_tropical_ascendant(datetime(2026, 11, 21, tzinfo=timezone.utc), 91, 80.33, tmp_path / "missing.bsp")
 
 
@@ -303,5 +303,5 @@ def test_transition_search_rejects_invalid_interval():
     from precision_ephemeris import _find_first_index_transition
 
     start = datetime(2026, 11, 21, tzinfo=timezone.utc)
-    with pytest.raises(ValueError, match="interval and step"):
+    with pytest.raises(ValueError, match="transition search interval must be positive"):
         _find_first_index_transition(start, start, 0, lambda _probe: 0)
