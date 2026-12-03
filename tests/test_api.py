@@ -301,6 +301,7 @@ def test_unified_search_finds_puja_guides_and_knowledge():
 
 def test_unified_search_validates_query_language_and_limit():
     assert client.get("/api/search", params={"q": "   "}).status_code == 422
+    assert client.get("/api/search", params={"q": "x" * 501}).status_code == 422
     assert client.get("/api/search", params={"q": "puja", "language": "fr"}).status_code == 422
     assert client.get("/api/search", params={"q": "puja", "limit": 100}).status_code == 422
 
