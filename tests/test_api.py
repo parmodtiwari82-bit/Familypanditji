@@ -3182,7 +3182,8 @@ def test_production_hsts_is_emitted_when_tls_is_terminated_upstream(monkeypatch)
     monkeypatch.setattr(backend_main, "APP_ENV", "production")
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.headers["Strict-Transport-Security"] == "max-age=31536000; includeSubDomains"
+    assert response.headers["Strict-Transport-Security"] == "max-age=31536000"
+    assert "includeSubDomains" not in response.headers["Strict-Transport-Security"]
 
 
 def test_development_http_does_not_emit_hsts():
