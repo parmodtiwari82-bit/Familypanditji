@@ -50,7 +50,7 @@ jobs:
         run: PYTHONPATH=backend python -c "from pathlib import Path; from scripture_corpus_validation import validate_scripture_corpus; report = validate_scripture_corpus(Path('.')); print(report); assert report['ok'], report['errors']"
       - name: Run API tests
         working-directory: backend
-        run: PYTHONPATH=. pytest -q ../tests
+        run: PYTHONPATH=.:.. pytest -q ../tests
 
   container-build:
     runs-on: ubuntu-latest
