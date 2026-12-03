@@ -1,6 +1,16 @@
 # AI Vastu inspection and in-app compass
 
-**Status: product/engineering specification; not implemented.** Do not advertise camera inspection, room recognition, or compass readings as working until device tests and acceptance checks pass.
+**Status: partial client-side foundation implemented; full feature not complete or device-validated.** The current web UI includes an in-app orientation-sensor compass with manual N/E/S/W fallback, camera preview start/stop, user-selected room labels/directions, and basic new-build directional zoning suggestions. It does not yet perform AI camera/room recognition, capture or analyze a floor plan, generate a dimensioned 2D layout, or provide a source-cited Vastu rule engine. Do not advertise those unfinished capabilities as working. Sensor behavior, camera permissions, and cleanup still require supported-device QA.
+
+## Current implementation boundary (verified 3 December 2026)
+
+- Implemented in `index.html`: in-app compass interface using device orientation events where supported, iOS permission request path, heading display, and manual cardinal-direction fallback.
+- Implemented in `index.html`: camera preview start/stop using browser media capture; camera tracks are stopped on explicit stop, restart, and page hide.
+- Implemented in `index.html`: manual room label/direction selection and a basic direction-based new-house zoning suggestion panel.
+- Implemented safety hardening: Vastu output is rendered with text nodes rather than interpolating user input into HTML; orientation listeners are removed during cleanup.
+- Implemented in `backend/main.py`: camera permission is allowed for the same origin so the in-app camera preview can request access.
+- Not implemented: AI vision/room recognition, automatic room-direction inference, intentional still-image capture and analysis, editable 2D floor-plan generation, measured/dimensioned plan, structured source-cited Vastu knowledge catalogue, and persisted private inspection reports.
+- Not yet verified on physical devices: sensor accuracy/calibration, magnetic-vs-true-north behavior, camera permission denial/revocation, and supported-browser compatibility. CI validates syntax and repository tests, not physical sensor/camera behavior.
 
 ## Product goal
 
