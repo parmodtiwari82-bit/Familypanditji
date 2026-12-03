@@ -3119,3 +3119,24 @@ def test_ask_rate_limit_cannot_be_bypassed_by_spoofing_forwarded_for(monkeypatch
         assert int(spoofed.headers["Retry-After"]) >= 1
     finally:
         backend_main._ask_rate_windows.clear()
+
+
+@pytest.mark.parametrize("origin", [
+    "ftp://app.example.com",
+    "https:///missing-host",
+    "https://user:secret@app.example.com",
+    "https://app.example.com/admin",
+    "https://app.example.com?tenant=one",
+    "https://app.example.com#fragment",
+    "https://app.example.com:invalid",
+    " https://app.example.com",
+])
+def test_production_rejects_malformed_cors_origins(origin):
+    import pytest
+    from main import validate_runtime_config
+
+    with pytest.raises(ValueError, match="ALLOWED_ORIGINS"):
+        validate_runtime_config(
+            "production", [origin], "https://api.example.com/v1", 25,
+            shared_rate_limit_enforced=True,
+        )
