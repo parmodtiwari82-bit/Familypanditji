@@ -653,7 +653,7 @@ def test_operational_readiness_probe_checks_required_assets_and_catalogues():
     assert payload["status"] == "ready"
     assert payload["ready"] is True
     assert payload["checks_passed"] == payload["checks_total"]
-    assert payload["scope"] == "local_application_files_and_catalogue_structure_only"
+    assert payload["scope"] == "local_application_files_catalogue_structure_and_scripture_corpus_integrity_only"
     assert payload["checks"]["valid_json:data/knowledge_hi.json"] is True
     assert payload["checks"]["valid_json:data/pandit_directory.json"] is True
     assert payload["checks"]["valid_json:data/temples.json"] is True
