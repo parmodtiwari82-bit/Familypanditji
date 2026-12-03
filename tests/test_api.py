@@ -2178,6 +2178,23 @@ def test_panchang_tithi_and_karana_exact_boundaries(monkeypatch):
     assert limbs(348.0)["karana"] == "चतुष्पद"
     assert limbs(354.0)["karana"] == "नाग"
 
+    # Verify the complete 60-karana cycle, not only its final three names.
+    moving_karanas = ["बव", "बालव", "कौलव", "तैतिल", "गर", "वणिज", "विष्टि"]
+    expected_karanas = ["किंस्तुघ्न"] + [
+        moving_karanas[(index - 1) % 7] for index in range(1, 57)
+    ] + ["शकुनि", "चतुष्पद", "नाग"]
+    for index, expected in enumerate(expected_karanas):
+        assert limbs(index * 6.0)["karana"] == expected
+
+    # All 30 tithi boundaries must advance at the exact angular threshold.
+    for index in range(1, 30):
+        before = limbs(index * 12.0 - 1e-8)["tithi_number"]
+        at_boundary = limbs(index * 12.0)["tithi_number"]
+        assert before == index
+        assert at_boundary == index + 1
+    assert limbs(0.0)["tithi_number"] == 1
+    assert limbs(360.0)["tithi_number"] == 1
+
 
 def test_panchang_rejects_malformed_ephemeris_longitude_overrides():
     from datetime import datetime, timezone
