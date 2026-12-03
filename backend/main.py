@@ -485,9 +485,9 @@ def filter_unresolved_scripture_citations(answer: str, passages: list[dict[str, 
         removed_count += 1
         return ""
 
-    filtered = re.sub(r"\\[([^\\[\\]\\n]{3,300})\\]", replace_candidate, answer)
-    filtered = re.sub(r"[ \\t]{2,}", " ", filtered)
-    filtered = re.sub(r" *([।.!?])", r"\\1", filtered)
+    filtered = re.sub(r"\[([^\[\]\n]{3,300})\]", replace_candidate, answer)
+    filtered = re.sub(r"[ \t]{2,}", " ", filtered)
+    filtered = re.sub(r" *([।.!?])", r"\1", filtered)
     return filtered.strip(), valid_count, removed_count
 
 
