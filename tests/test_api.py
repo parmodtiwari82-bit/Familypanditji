@@ -3109,8 +3109,8 @@ def test_ai_answer_receives_resolved_scripture_provenance_and_returns_citations(
     assert response.status_code == 200
     payload = response.json()
     assert payload["mode"] == "ai-provider"
-    assert payload["source_status"] == "ai_answer_with_resolved_passages"
-    assert payload["evidence_status"] == "scripture_citations_resolved"
+    assert payload["source_status"] == "ai_answer_with_retrieved_passages_citation_unverified"
+    assert payload["evidence_status"] == "scripture_passages_retrieved_answer_citation_unverified"
     assert payload["scripture_citations"]
     assert captured["language"] == "hi"
     assert "SOURCE: भगवद्गीता" in captured["context"]
