@@ -59,6 +59,40 @@ def test_ai_answer_receives_scripture_context_and_keeps_citation_metadata(monkey
     assert payload["answer"] == "स्रोत सहित परीक्षण उत्तर।"
 
 
+def test_ai_answer_filters_scripture_citation_not_found_in_retrieved_editions(monkeypatch):
+    async def fabricated_citation(question, language, context):
+        return "यह दावा प्रमाणित है [Bhagavad Gita, Fake Edition, अध्याय 99, श्लोक 99]।"
+
+    monkeypatch.setattr(backend_main, "ask_ai", fabricated_citation)
+
+    response = client.post(
+        "/api/ask",
+        json={"question": "धर्मक्षेत्रे कुरुक्षेत्रे", "language": "hi"},
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["source_status"] == "ai_answer_with_unresolved_scripture_citation_removed"
+    assert "Fake Edition" not in payload["answer"]
+    assert "अध्याय 99" not in payload["answer"]
+    assert "शास्त्रीय संदर्भ हटा दिया गया है" in payload["answer"]
+
+
+def test_scripture_citation_filter_keeps_exact_retrieved_reference():
+    passage = {
+        "work_title": "Bhagavad Gita",
+        "edition_label": "Test public-domain edition",
+        "location": "Chapter 1, Verse 1",
+    }
+    answer = "The passage says this [Bhagavad Gita, Test public-domain edition, Chapter 1, Verse 1]."
+    filtered, valid_count, removed_count = backend_main.filter_unresolved_scripture_citations(
+        answer, [passage]
+    )
+    assert filtered == answer
+    assert valid_count == 1
+    assert removed_count == 0
+
+
 def test_unsupported_question_fails_closed_without_ai_or_scripture_evidence(monkeypatch):
     async def no_ai_answer(question, language, context):
         return None
