@@ -371,3 +371,63 @@ document.getElementById('vastuGenerate').addEventListener('click',()=>{
  const next=document.createElement('p'),nextStrong=document.createElement('strong');nextStrong.textContent='अगला कदम: ';next.append(nextStrong,document.createTextNode('यह विवरण आर्किटेक्ट को दें। स्वीकृत/निर्माण योग्य ड्राइंग, संरचना, अग्नि सुरक्षा, प्लंबिंग और स्थानीय नियमों की जाँच योग्य आर्किटेक्ट/इंजीनियर से कराएँ।'));out.append(next);
  out.style.display='block';
 });
+
+// Visual Pandit Guide: local-only camera and photo preview. No image is uploaded.
+(function initVisualPanditGuide(){
+ const video=document.getElementById('visualCameraPreview');
+ const canvas=document.getElementById('visualCaptureCanvas');
+ const image=document.getElementById('visualPhotoPreview');
+ const status=document.getElementById('visualGuideStatus');
+ const start=document.getElementById('visualCameraStart');
+ const stop=document.getElementById('visualCameraStop');
+ const capture=document.getElementById('visualCapture');
+ const fileInput=document.getElementById('visualPhotoFile');
+ if(!video||!canvas||!image||!status||!start||!stop||!capture||!fileInput)return;
+ let stream=null, objectUrl=null;
+ function stopCamera(){
+  if(stream){stream.getTracks().forEach(track=>track.stop());stream=null;}
+  video.pause();video.srcObject=null;video.classList.add('hide');
+  stop.disabled=true;capture.disabled=true;start.disabled=false;
+ }
+ function showImage(src){
+  if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}
+  image.src=src;image.classList.remove('hide');
+ }
+ start.addEventListener('click',async()=>{
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+   status.textContent='इस ब्राउज़र में कैमरा उपलब्ध नहीं। फोटो चुनने का विकल्प इस्तेमाल करें।';return;
+  }
+  stopCamera();
+  try{
+   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+   video.srcObject=stream;video.classList.remove('hide');image.classList.add('hide');
+   await video.play();
+   stop.disabled=false;capture.disabled=false;start.disabled=true;
+   status.textContent='कैमरा चालू है। तस्वीर केवल इस डिवाइस पर रहेगी; AI दृश्य विश्लेषण अभी उपलब्ध नहीं है।';
+  }catch(error){
+   stopCamera();
+   status.textContent=error&&error.name==='NotAllowedError'
+    ?'कैमरा अनुमति नहीं मिली। ब्राउज़र सेटिंग में अनुमति दें या फोटो चुनें।'
+    :'कैमरा शुरू नहीं हो पाया। HTTPS, अनुमति और डिवाइस जाँचें।';
+  }
+ });
+ stop.addEventListener('click',()=>{stopCamera();status.textContent='कैमरा बंद कर दिया गया।';});
+ capture.addEventListener('click',()=>{
+  if(!stream||!video.videoWidth){status.textContent='कैमरा फ्रेम अभी तैयार नहीं है।';return;}
+  canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+  const context=canvas.getContext('2d');
+  if(!context){status.textContent='इस डिवाइस पर फोटो कैप्चर उपलब्ध नहीं है।';return;}
+  context.drawImage(video,0,0);showImage(canvas.toDataURL('image/jpeg',0.88));
+  status.textContent='फोटो का स्थानीय preview तैयार है। AI पहचान/निर्देश सेवा अभी कनेक्ट नहीं है; फोटो अपलोड नहीं हुई।';
+ });
+ fileInput.addEventListener('change',event=>{
+  const chosen=event.target.files&&event.target.files[0];if(!chosen)return;
+  if(!chosen.type.startsWith('image/')){status.textContent='कृपया image फ़ाइल चुनें।';fileInput.value='';return;}
+  if(chosen.size>10*1024*1024){status.textContent='10 MB से छोटी फोटो चुनें।';fileInput.value='';return;}
+  stopCamera();
+  if(objectUrl)URL.revokeObjectURL(objectUrl);
+  objectUrl=URL.createObjectURL(chosen);showImage(objectUrl);
+  status.textContent='फोटो केवल इस डिवाइस पर preview हुई। AI पहचान/निर्देश अभी कनेक्ट नहीं हैं; तस्वीर अपलोड नहीं हुई।';
+ });
+ window.addEventListener('pagehide',()=>{stopCamera();if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}});
+})(); 
