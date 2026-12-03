@@ -2027,3 +2027,43 @@ def test_nadi_upload_rejects_mismatched_file_signature(tmp_path, monkeypatch):
     response = client.post("/api/nadi/standby/scans", content=b"not-a-pdf", headers=headers)
     assert response.status_code == 415
     assert list(tmp_path.iterdir()) == []
+
+
+def test_expensive_search_endpoint_enforces_per_ip_limit(monkeypatch):
+    import main
+
+    monkeypatch.setattr(main, "SEARCH_RATE_LIMIT_MAX", 1)
+    monkeypatch.setattr(main, "API_RATE_LIMIT_WINDOW_SECONDS", 60)
+    main._expensive_api_rate_windows.clear()
+    try:
+        first = client.get("/api/search", params={"q": "Gayatri"})
+        limited = client.get("/api/search", params={"q": "Gayatri"})
+        assert first.status_code == 200
+        assert limited.status_code == 429
+        assert int(limited.headers["Retry-After"]) >= 1
+    finally:
+        main._expensive_api_rate_windows.clear()
+
+
+def test_kundli_calculation_endpoint_enforces_per_ip_limit(monkeypatch):
+    import main
+
+    monkeypatch.setattr(main, "COMPUTE_RATE_LIMIT_MAX", 1)
+    monkeypatch.setattr(main, "API_RATE_LIMIT_WINDOW_SECONDS", 60)
+    main._expensive_api_rate_windows.clear()
+    payload = {
+        "birth_date": "1990-12-10",
+        "birth_time": "00:40",
+        "latitude": 26.4499,
+        "longitude": 80.3319,
+        "timezone": "Asia/Kolkata",
+        "engine": "approximate",
+    }
+    try:
+        first = client.post("/api/kundli/calculate", json=payload)
+        limited = client.post("/api/kundli/calculate", json=payload)
+        assert first.status_code == 200
+        assert limited.status_code == 429
+        assert int(limited.headers["Retry-After"]) >= 1
+    finally:
+        main._expensive_api_rate_windows.clear()
