@@ -100,7 +100,9 @@ def validate_runtime_config(environment: str, allowed_origins: list[str],
                     or not parsed_origin.hostname
                     or parsed_origin.username is not None
                     or parsed_origin.password is not None
-                    or parsed_origin.path not in {"", "/"}
+                    or parsed_origin.path != ""
+                    or "?" in origin
+                    or "#" in origin
                     or bool(parsed_origin.query)
                     or bool(parsed_origin.fragment)
                     or origin != origin.strip()
