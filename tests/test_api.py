@@ -1744,6 +1744,27 @@ def test_vimshottari_periods_are_contiguous_and_subperiods_cover_parent(moon_lon
             assert abs((datetime.fromisoformat(pratyantardashas[-1]["end"]) - sub_end).total_seconds()) < 1
             assert sum(item["active_at_birth"] for item in pratyantardashas) <= 1
 
+    # Across the complete birth-anchored 120-year cycle, the birth instant
+    # must belong to exactly one Antardasha and one Pratyantardasha.
+    all_antardashas = [
+        antardasha
+        for period in periods
+        for antardasha in period["antardashas"]
+    ]
+    all_pratyantardashas = [
+        pratyantardasha
+        for antardasha in all_antardashas
+        for pratyantardasha in antardasha["pratyantardashas"]
+    ]
+    assert sum(item["active_at_birth"] for item in all_antardashas) == 1
+    assert sum(item["active_at_birth"] for item in all_pratyantardashas) == 1
+    assert result["birth_antardasha"] == next(
+        item["lord"] for item in all_antardashas if item["active_at_birth"]
+    )
+    assert result["birth_pratyantardasha"] == next(
+        item["lord"] for item in all_pratyantardashas if item["active_at_birth"]
+    )
+
 
 @pytest.mark.parametrize(("longitude", "expected"), [
     (0.0, "मेष"),
