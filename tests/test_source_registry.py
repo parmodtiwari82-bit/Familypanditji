@@ -58,8 +58,8 @@ def test_ingestion_ready_rejects_unknown_rights():
 def test_chapter_revision_records_are_pinned_but_not_cleared_or_ingested():
     data = json.loads((ROOT / "data" / "scripture_source_registry.json").read_text(encoding="utf-8"))
     assert data["status"] == "candidate_sources"
-    assert len(data["sources"]) == 2
-    assert len(data["editions"]) == 20
+    assert len(data["sources"]) == 5
+    assert len(data["editions"]) == 23
     source = data["sources"][0]
     landing = next(e for e in data["editions"] if e["edition_id"] == "bhagavad-gita.sanskrit.wikisource.rev407843")
     chapter_editions = [e for e in data["editions"] if ".chapter-" in e["edition_id"]]
