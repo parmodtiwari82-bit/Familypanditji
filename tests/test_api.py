@@ -47,6 +47,9 @@ def test_security_headers_are_present_and_api_responses_are_not_cached():
     assert "default-src 'self'" in response.headers["Content-Security-Policy"]
     assert "frame-ancestors 'none'" in response.headers["Content-Security-Policy"]
     assert "script-src 'self'" in response.headers["Content-Security-Policy"]
+    assert "style-src 'self'" in response.headers["Content-Security-Policy"]
+    assert "style-src-elem 'self'" in response.headers["Content-Security-Policy"]
+    assert "style-src-attr 'unsafe-inline'" in response.headers["Content-Security-Policy"]
     assert "script-src 'self' 'unsafe-inline'" not in response.headers["Content-Security-Policy"]
     assert response.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
     assert response.headers["Permissions-Policy"] == "camera=(self), microphone=(self), geolocation=()"
@@ -263,10 +266,12 @@ def test_installable_app_assets_are_served():
     manifest = client.get("/manifest.webmanifest")
     worker = client.get("/sw.js")
     app_script = client.get("/app.js")
+    app_styles = client.get("/app.css")
     icon = client.get("/icons/panditji.svg")
-    assert manifest.status_code == worker.status_code == app_script.status_code == icon.status_code == 200
+    assert manifest.status_code == worker.status_code == app_script.status_code == app_styles.status_code == icon.status_code == 200
     assert "application/javascript" in app_script.headers["content-type"]
     assert "loadTrustStatus" in app_script.text
+    assert "fpj-inline-" in app_styles.text
     assert manifest.json()["display"] == "standalone"
     assert manifest.json()["start_url"] == "/"
     assert "APP_SHELL" in worker.text
