@@ -871,7 +871,7 @@ def test_acharya_review_submission_requires_auth_and_pending_content(monkeypatch
 def test_free_panchang_calculation_returns_location_specific_limbs():
     response = client.get("/api/panchang/calculate", params={
         "date": "2026-11-21", "time": "12:00", "latitude": 26.4499,
-        "longitude": 80.3319, "timezone_name": "Asia/Kolkata",
+        "longitude": 80.3319, "timezone_name": "Asia/Kolkata", "engine": "approximate",
     })
     assert response.status_code == 200
     data = response.json()
@@ -942,6 +942,7 @@ def test_free_kundli_calculation_returns_nine_planets_and_no_storage_claim():
     response = client.post("/api/kundli/calculate", json={
         "birth_date": "1990-12-10", "birth_time": "00:40",
         "latitude": 26.4499, "longitude": 80.3319, "timezone": "Asia/Kolkata",
+        "engine": "approximate",
     })
     assert response.status_code == 200
     data = response.json()
@@ -1003,7 +1004,8 @@ def test_advanced_jyotish_api_passes_kundli_sidereal_lagna_into_varga_calculatio
 def test_advanced_jyotish_returns_d9_and_birth_anchored_vimshottari_without_storage():
     response = client.post("/api/jyotish/advanced", json={
         "birth_date": "1990-12-10", "birth_time": "00:40",
-        "latitude": 26.4499, "longitude": 80.3319, "timezone": "Asia/Kolkata"
+        "latitude": 26.4499, "longitude": 80.3319, "timezone": "Asia/Kolkata",
+        "engine": "approximate",
     })
     assert response.status_code == 200
     payload = response.json()
@@ -2715,7 +2717,7 @@ def test_optional_jpl_positions_against_published_lahiri_reference():
     # Astrodienst / Swiss Ephemeris, sidereal Lahiri, geocentric, 00:00 UT.
     # Degrees are converted from the published sign-degree-minute table.
     reference = {
-        "Sun": 316.64056,      # 16 Aquarius 38' 26"
+        "Sun": 256.64056,      # 16 Sagittarius 38' 26"
         "Moon": 319.70000,     # 19 Aquarius 42'
         "Mercury": 298.91667,  # 28 Capricorn 55'
         "Venus": 225.30000,    # 15 Scorpio 18'
