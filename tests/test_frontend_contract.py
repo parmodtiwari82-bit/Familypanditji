@@ -95,3 +95,14 @@ def test_frontend_uses_external_stylesheet_without_inline_style_markup():
 def test_external_stylesheet_preserves_runtime_inline_style_overrides():
     stylesheet = (ROOT / "app.css").read_text(encoding="utf-8")
     assert "!important" not in stylesheet
+
+
+def test_frontend_is_compatible_with_self_only_script_csp():
+    import re
+
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    script = (ROOT / "app.js").read_text(encoding="utf-8")
+    assert not re.search(r"\\son[a-z]+\\s*=", html, re.IGNORECASE)
+    script_tags = re.findall(r"<script\\b([^>]*)>", html, re.IGNORECASE)
+    assert script_tags == [' src="/app.js" defer']
+    assert not re.search(r"\\beval\\s*\\(|new Function\\s*\\(|javascript:", script, re.IGNORECASE)
