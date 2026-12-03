@@ -2560,3 +2560,28 @@ def test_optional_jpl_tropical_ascendant_against_usno_sidereal_time_reference():
 
     difference = abs((actual - expected + 180.0) % 360.0 - 180.0)
     assert difference <= 0.03, f"Ascendant differs from USNO cross-check by {difference:.5f}°"
+
+
+@pytest.mark.parametrize(
+    "latitude,longitude",
+    [
+        (True, 80.3319),
+        (26.4499, False),
+        (float("nan"), 80.3319),
+        (26.4499, float("inf")),
+        (91.0, 80.3319),
+        (26.4499, 181.0),
+        ("26.4499", 80.3319),
+    ],
+)
+def test_jpl_tropical_ascendant_rejects_invalid_coordinates(latitude, longitude):
+    from datetime import datetime, timezone
+    from precision_ephemeris import calculate_tropical_ascendant
+
+    with pytest.raises(ValueError, match="finite number|between"):
+        calculate_tropical_ascendant(
+            datetime(1982, 1, 1, tzinfo=timezone.utc),
+            latitude,
+            longitude,
+            "unused-kernel-path",
+        )
