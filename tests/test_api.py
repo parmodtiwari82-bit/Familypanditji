@@ -657,6 +657,10 @@ def test_operational_readiness_probe_checks_required_assets_and_catalogues():
     assert payload["checks"]["valid_json:data/knowledge_hi.json"] is True
     assert payload["checks"]["valid_json:data/pandit_directory.json"] is True
     assert payload["checks"]["valid_json:data/temples.json"] is True
+    assert payload["checks"]["scripture_corpus_structurally_valid"] is True
+    assert payload["scripture_corpus"]["counts"]["passages"] == 818
+    assert payload["scripture_corpus"]["error_count"] == 0
+    assert "पाठ की शुद्धता" in payload["note_hi"]
     assert "production launch" in payload["note_hi"]
 
 
@@ -670,6 +674,23 @@ def test_operational_readiness_probe_returns_503_when_required_catalogue_is_miss
     assert payload["ready"] is False
     assert payload["checks"]["data/temples.json"] is False
     assert payload["checks"]["valid_json:data/temples.json"] is False
+
+
+def test_operational_readiness_probe_fails_when_scripture_corpus_has_structural_errors(monkeypatch):
+    import main as backend_main
+
+    monkeypatch.setattr(backend_main, "validate_scripture_corpus", lambda root: {
+        "ok": False,
+        "errors": ["passage source reference is broken"],
+        "warnings": [],
+        "counts": {"passages": 818},
+    })
+    response = client.get("/ready")
+    assert response.status_code == 503
+    payload = response.json()
+    assert payload["ready"] is False
+    assert payload["checks"]["scripture_corpus_structurally_valid"] is False
+    assert payload["scripture_corpus"]["error_count"] == 1
 
 
 def test_operational_readiness_probe_rejects_invalid_temple_catalogue(monkeypatch, tmp_path):
