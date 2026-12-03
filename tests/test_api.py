@@ -1881,3 +1881,20 @@ def test_vastu_in_app_compass_camera_and_manual_fallback_are_exposed_safely():
     assert "window.addEventListener('pagehide'" in html
     assert "window.removeEventListener('deviceorientationabsolute'" in html
     assert "कैमरा लाइव है। ऐप अभी दृश्य को स्वतः पहचान/अपलोड नहीं करता" in html
+
+
+def test_parse_local_datetime_rejects_daylight_saving_gap_and_repeated_time():
+    from vedic_calc import parse_local_datetime
+    import pytest
+
+    with pytest.raises(ValueError, match="does not exist"):
+        parse_local_datetime("2026-03-08", "02:30", "America/New_York")
+    with pytest.raises(ValueError, match="ambiguous"):
+        parse_local_datetime("2026-11-01", "01:30", "America/New_York")
+
+
+def test_parse_local_datetime_accepts_unambiguous_time_in_dst_zone():
+    from vedic_calc import parse_local_datetime
+
+    result = parse_local_datetime("2026-07-01", "12:30", "America/New_York")
+    assert result.isoformat() == "2026-07-01T12:30:00-04:00"
