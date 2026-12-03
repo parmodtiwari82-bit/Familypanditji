@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-from fastapi import FastAPI, Header, HTTPException, Query
+from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -31,6 +31,9 @@ AI_API_KEY = os.getenv("AI_API_KEY", "").strip()
 AI_BASE_URL = os.getenv("AI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
 AI_MODEL = os.getenv("AI_MODEL", "").strip()
 ADMIN_API_TOKEN = os.getenv("ADMIN_API_TOKEN", "").strip()
+NADI_SCAN_UPLOAD_ENABLED = os.getenv("NADI_SCAN_UPLOAD_ENABLED", "false").strip().lower() == "true"
+NADI_SCAN_STORAGE_DIR = Path(os.getenv("NADI_SCAN_STORAGE_DIR", str(PROJECT_ROOT / "private_uploads" / "nadi_scans"))).expanduser()
+NADI_SCAN_MAX_BYTES = 20 * 1024 * 1024
 ACHARYA_API_TOKEN = os.getenv("ACHARYA_API_TOKEN", "").strip()
 ACHARYA_REVIEWER_ID = os.getenv("ACHARYA_REVIEWER_ID", "").strip()
 ACHARYA_REVIEWER_QUALIFICATION = os.getenv("ACHARYA_REVIEWER_QUALIFICATION", "").strip()
@@ -1161,6 +1164,86 @@ def pandit_directory(status: str = "verified"):
         "booking_available": False,
         "verification_policy": "किसी प्रोफ़ाइल को verified तभी दिखाया जाएगा जब पहचान और योग्यता की मानवीय जाँच पूरी हो।",
         "note": "अभी कोई सत्यापित पंडित प्रोफ़ाइल उपलब्ध नहीं है; खाली सूची का अर्थ सेवा की उपलब्धता नहीं है।",
+    }
+
+
+@app.get("/api/nadi/standby")
+def nadi_standby_status():
+    """Expose the Nadi research integration status without activating public features."""
+    return {
+        "module": "nadi_vidya_research",
+        "status": "standby_upload_disabled" if not NADI_SCAN_UPLOAD_ENABLED else "private_scan_intake_enabled",
+        "public_prediction_enabled": False,
+        "scan_upload_enabled": NADI_SCAN_UPLOAD_ENABLED,
+        "accepted_scan_types": ["image/jpeg", "image/png", "image/tiff", "application/pdf"],
+        "max_upload_bytes": NADI_SCAN_MAX_BYTES,
+        "storage_visibility": "private_local_storage_no_public_download_route",
+        "requirements_before_activation": [
+            "written manuscript digitization and AI/commercial-use permission",
+            "contributor identity and informed consent",
+            "source, collection, language, script, folio/page and provenance metadata",
+            "malware scanning, encrypted persistent storage, backup and retention/deletion policy",
+            "human transcription and independent textual review"
+        ],
+        "note_hi": "नाड़ी विद्या मॉड्यूल मुख्य उत्पाद से अलग standby में है। अभी सार्वजनिक अपलोड और भविष्यवाणी बंद हैं।"
+    }
+
+
+@app.post("/api/nadi/standby/scans")
+async def upload_nadi_scan(
+    request: Request,
+    authorization: str | None = Header(default=None),
+    x_file_name: str = Header(default="scan.bin", alias="X-File-Name"),
+    x_nadi_consent: str = Header(default="", alias="X-Nadi-Consent"),
+):
+    """Privately stage a rights-cleared manuscript scan; disabled unless explicitly enabled by operator."""
+    if not NADI_SCAN_UPLOAD_ENABLED:
+        raise HTTPException(status_code=503, detail="Nadi scan intake is on standby and is not enabled.")
+    token = authorization.removeprefix("Bearer ").strip() if authorization else ""
+    if not ADMIN_API_TOKEN or not hmac.compare_digest(token, ADMIN_API_TOKEN):
+        raise HTTPException(status_code=401, detail="Administrator authentication required.")
+    if x_nadi_consent.strip().lower() != "true":
+        raise HTTPException(status_code=400, detail="Explicit contributor consent is required.")
+    content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+    allowed_types = {
+        "image/jpeg": ".jpg", "image/png": ".png",
+        "image/tiff": ".tif", "application/pdf": ".pdf"
+    }
+    if content_type not in allowed_types:
+        raise HTTPException(status_code=415, detail="Only JPEG, PNG, TIFF or PDF manuscript scans are accepted.")
+    safe_name = Path(x_file_name.replace("\\\\", "/")).name
+    if not safe_name or safe_name in {".", ".."}:
+        raise HTTPException(status_code=400, detail="A valid source filename is required.")
+    payload = await request.body()
+    if not payload:
+        raise HTTPException(status_code=400, detail="Uploaded scan is empty.")
+    if len(payload) > NADI_SCAN_MAX_BYTES:
+        raise HTTPException(status_code=413, detail="Scan exceeds the 20 MB upload limit.")
+    # Keep files outside the public static tree and use generated names, never user paths.
+    NADI_SCAN_STORAGE_DIR.mkdir(parents=True, exist_ok=True)
+    scan_id = str(uuid.uuid4())
+    scan_path = NADI_SCAN_STORAGE_DIR / f"{scan_id}{allowed_types[content_type]}"
+    metadata_path = NADI_SCAN_STORAGE_DIR / f"{scan_id}.json"
+    try:
+        scan_path.write_bytes(payload)
+        metadata_path.write_text(json.dumps({
+            "scan_id": scan_id,
+            "original_filename": safe_name[:180],
+            "content_type": content_type,
+            "size_bytes": len(payload),
+            "received_at": datetime.now(timezone.utc).isoformat(),
+            "contributor_consent_recorded": True,
+            "rights_review_status": "pending_manual_verification",
+            "textual_review_status": "not_reviewed",
+        }, ensure_ascii=False, indent=2), encoding="utf-8")
+    except OSError:
+        scan_path.unlink(missing_ok=True)
+        raise HTTPException(status_code=503, detail="Private scan storage is unavailable.")
+    return {
+        "scan_id": scan_id,
+        "status": "privately_staged_pending_rights_and_text_review",
+        "size_bytes": len(payload),
+        "note_hi": "स्कैन निजी स्टोरेज में रखा गया है; यह अभी searchable corpus या AI उत्तरों में शामिल नहीं है।"
     }
 
 
