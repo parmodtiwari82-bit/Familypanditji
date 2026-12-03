@@ -187,3 +187,25 @@ This closeout records repository work and the verification boundary; it is not a
 - The PR branch is 208 commits ahead and 1 commit behind `main`. GitHub currently reports the PR as not mergeable. Both the PR branch and the new main commit modify `index.html`, so a content-level reconciliation may be required; this has not been attempted or assumed resolved.
 - The local execution environment does not contain a checkout of this repository, so the full pytest suite could not be run locally in this session.
 - Release blockers remain: reconcile the PR with current `main`, obtain a real CI run, review any failing jobs, and confirm the astronomical reference tests with the optional Skyfield/DE440s data available.
+
+## 3 December — final JPL civil-day boundary follow-up
+
+- Added regression tests for the local-civil-day UTC boundary helper:
+  - Kanpur/Asia-Kolkata local midnight start and next-midnight end.
+  - New York spring-forward 23-hour and fall-back 25-hour civil days.
+  - Exact local-midnight offsets on both DST transition dates.
+  - Rejection of naive datetimes and tzinfo objects that return no UTC offset.
+- Commits: `5cf552e35c45da7be920f71cd020c751b550953c` (India/DST boundary tests), `8cc68a485562a4c67d5db4082184c07de4fbdfe4` (naive-timezone rejection tests).
+- Both commits were fetched back from GitHub; the PR head is `8cc68a485562a4c67d5db4082184c07de4fbdfe4`.
+- No GitHub Actions run is associated with the latest commit in the available run lookup. The tests are committed but not confirmed executed.
+- PR #94 remains open/draft and GitHub reports it as not mergeable. Comparison with `main` reports 211 commits ahead and 1 behind. `index.html` differs between the two branches; no blind overwrite or merge was attempted.
+- The current connector does not expose a safe branch-update/rebase operation or workflow-dispatch action. The local session has no checked-out repository, so neither a local pytest run nor conflict-resolution merge can be truthfully reported.
+
+### Remaining blockers after this follow-up
+
+1. Bring the PR branch up to date with `main` and resolve the `index.html` divergence after reviewing both versions.
+2. Obtain a real Actions run for the exact head and address any failures.
+3. Run the optional Skyfield/DE440s reference tests in the CI/container environment.
+4. Complete the production security/deployment gates listed above.
+
+**Day-end status:** JPL civil-day boundary test coverage was extended and committed. Execution, PR reconciliation, CI, and production readiness remain unverified/open.
