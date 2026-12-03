@@ -3014,3 +3014,42 @@ def test_ask_marks_ai_answers_without_retrieved_passages_as_unverified(monkeypat
     assert payload["evidence_status"] == "not_source_grounded"
     assert payload["scripture_citations"] == []
 
+@pytest.mark.parametrize("ai_url", [
+    "https://api.example.com:invalid/v1",
+    "https://api.example.com:99999/v1",
+    "https://[invalid-ipv6/v1",
+])
+def test_runtime_config_rejects_malformed_ai_provider_ports_and_hosts(ai_url):
+    with pytest.raises(ValueError, match="AI_BASE_URL"):
+        main.validate_runtime_config("development", ["*"], ai_url, 25)
+
+
+@pytest.mark.parametrize(("language", "expected_text"), [
+    ("hi", "पर्याप्त समर्थित स्रोत नहीं मिला"),
+    ("sa", "अद्यापि न प्राप्तः"),
+    ("en", "does not yet contain enough supporting evidence"),
+])
+def test_unmatched_ask_returns_honest_fallback_in_each_supported_language(
+    monkeypatch, language, expected_text
+):
+    import main as backend_main
+
+    async def unavailable_ai(question, requested_language, context):
+        return None
+
+    monkeypatch.setattr(backend_main, "ask_ai", unavailable_ai)
+    monkeypatch.setattr(backend_main, "find_curated_answer", lambda question: None)
+    monkeypatch.setattr(backend_main, "load_and_resolve", lambda question, root, limit: [])
+
+    response = client.post("/api/ask", json={
+        "question": "एक विशिष्ट अनसूचित विषय पर तथ्यात्मक जानकारी चाहिए",
+        "language": language,
+    })
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["mode"] == "curated-beta-fallback"
+    assert payload["source_status"] == "no_matching_source"
+    assert payload["evidence_status"] == "no_source_match"
+    assert payload["scripture_citations"] == []
+    assert expected_text in payload["answer"]
+
