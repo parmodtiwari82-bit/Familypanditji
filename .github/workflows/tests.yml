@@ -35,6 +35,14 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+      - name: Install optional high-precision astronomy dependencies
+        working-directory: backend
+        run: pip install -r requirements-astronomy.txt
+      - name: Download JPL DE440s kernel for independent astronomy reference tests
+        run: |
+          python scripts/download_ephemeris.py --directory backend/data/ephemeris
+        env:
+          JPL_EPHEMERIS_PATH: ${{ github.workspace }}/backend/data/ephemeris/de440s.bsp
       - name: Validate staging smoke-test script
         run: |
           bash -n scripts/staging_smoke_test.sh
