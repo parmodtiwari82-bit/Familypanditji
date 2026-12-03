@@ -499,36 +499,46 @@ document.getElementById('advancedJyotishButton').addEventListener('click',async(
  }catch(error){status.textContent='त्रुटि: '+error.message}
 });
 
-let vastuOrientationHandler=null, vastuCameraStream=null, vastuHeadingDegrees=null;
+let vastuOrientationHandler=null, vastuCameraStream=null, vastuHeadingDegrees=null, vastuLastAbsoluteAt=0;
 function vastuDirection(deg){const names=['उत्तर','उत्तर-पूर्व','पूर्व','दक्षिण-पूर्व','दक्षिण','दक्षिण-पश्चिम','पश्चिम','उत्तर-पश्चिम'];return names[Math.round((((deg%360)+360)%360)/45)%8];}
 function vastuSetHeading(deg,source){if(!Number.isFinite(deg))return;vastuHeadingDegrees=((deg%360)+360)%360;document.getElementById('vastuNeedle').style.transform='rotate('+vastuHeadingDegrees+'deg)';document.getElementById('vastuHeading').textContent=vastuDirection(vastuHeadingDegrees)+' • '+Math.round(vastuHeadingDegrees)+'°';document.getElementById('vastuCompassStatus').textContent=source;}
+function vastuStopCompass(){if(vastuOrientationHandler){window.removeEventListener('deviceorientationabsolute',vastuOrientationHandler,true);window.removeEventListener('deviceorientation',vastuOrientationHandler,true);vastuOrientationHandler=null;}}
+function vastuStopCamera(){if(vastuCameraStream){vastuCameraStream.getTracks().forEach(track=>track.stop());vastuCameraStream=null;}const video=document.getElementById('vastuCamera');if(video){video.pause();video.srcObject=null;video.style.display='none';}}
 document.getElementById('vastuCompassStart').addEventListener('click',async()=>{
  const status=document.getElementById('vastuCompassStatus');
  if(!('DeviceOrientationEvent' in window)){status.textContent='इस ब्राउज़र/डिवाइस में कम्पास सेंसर उपलब्ध नहीं; मैनुअल दिशा चुनें।';return;}
  try{if(typeof DeviceOrientationEvent.requestPermission==='function'){const permission=await DeviceOrientationEvent.requestPermission();if(permission!=='granted')throw new Error('सेंसर अनुमति नहीं मिली');}
-  if(vastuOrientationHandler)window.removeEventListener('deviceorientationabsolute',vastuOrientationHandler);
-  vastuOrientationHandler=e=>{const heading=Number.isFinite(e.webkitCompassHeading)?e.webkitCompassHeading:(Number.isFinite(e.alpha)?(360-e.alpha)%360:null);if(heading!==null)vastuSetHeading(heading,e.absolute?'डिवाइस सेंसर • चुंबकीय दिशा; धातु/मैग्नेट से रीडिंग प्रभावित हो सकती है':'डिवाइस ओरिएंटेशन • उत्तर संदर्भ/सटीकता फोन पर निर्भर');};
+  vastuStopCompass();vastuLastAbsoluteAt=0;
+  vastuOrientationHandler=e=>{
+   if(e.absolute){vastuLastAbsoluteAt=Date.now();}
+   else if(vastuLastAbsoluteAt&&Date.now()-vastuLastAbsoluteAt<1500){return;}
+   const heading=Number.isFinite(e.webkitCompassHeading)?e.webkitCompassHeading:(Number.isFinite(e.alpha)?(360-e.alpha)%360:null);
+   if(heading!==null)vastuSetHeading(heading,e.absolute?'डिवाइस सेंसर रीडिंग • चुंबकीय/डिवाइस संदर्भ; धातु और मैग्नेट से प्रभावित हो सकती है':'अनुमानित ओरिएंटेशन • सच्चे उत्तर की गारंटी नहीं; मैनुअल पुष्टि करें');
+  };
   window.addEventListener('deviceorientationabsolute',vastuOrientationHandler,true);window.addEventListener('deviceorientation',vastuOrientationHandler,true);
-  status.textContent='फोन को समतल रखें और धातु/मैग्नेट से दूर कैलिब्रेट करें। सेंसर न मिले तो मैनुअल दिशा चुनें।';
+  status.textContent='फोन को समतल रखें और धातु/मैग्नेट से दूर कैलिब्रेट करें। सेंसर रीडिंग उपलब्ध न हो तो मैनुअल दिशा चुनें।';
  }catch(err){status.textContent='कम्पास शुरू नहीं हुआ: '+err.message+'। मैनुअल दिशा चुनें।';}
 });
 document.getElementById('vastuManualNorth').addEventListener('change',e=>{if(e.target.value!=='')vastuSetHeading(Number(e.target.value),'मैनुअल दिशा • सेंसर माप नहीं');});
 document.getElementById('vastuCameraStart').addEventListener('click',async()=>{
  const video=document.getElementById('vastuCamera'),notes=document.getElementById('vastuRoomNotes');
  if(!navigator.mediaDevices?.getUserMedia){notes.textContent='इस ब्राउज़र में कैमरा उपलब्ध नहीं। कमरे की जानकारी मैनुअली भर सकते हैं।';return;}
- try{vastuCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});video.srcObject=vastuCameraStream;video.style.display='block';await video.play();notes.textContent='कैमरा लाइव है। ऐप अभी दृश्य को स्वतः पहचान/अपलोड नहीं करता; कमरे और दिशा की पुष्टि स्वयं करें।';}
- catch(err){notes.textContent='कैमरा अनुमति/उपलब्धता नहीं मिली: '+err.message;}
+ try{vastuStopCamera();vastuCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});video.srcObject=vastuCameraStream;video.style.display='block';await video.play();notes.textContent='कैमरा लाइव है। ऐप अभी दृश्य को स्वतः पहचान/अपलोड नहीं करता; कमरे और दिशा की पुष्टि स्वयं करें।';}
+ catch(err){vastuStopCamera();notes.textContent='कैमरा अनुमति/उपलब्धता नहीं मिली: '+err.message;}
 });
-document.getElementById('vastuCameraStop').addEventListener('click',()=>{if(vastuCameraStream){vastuCameraStream.getTracks().forEach(t=>t.stop());vastuCameraStream=null;}const v=document.getElementById('vastuCamera');v.pause();v.srcObject=null;v.style.display='none';document.getElementById('vastuRoomNotes').textContent='कैमरा बंद है।';});
+document.getElementById('vastuCameraStop').addEventListener('click',()=>{vastuStopCamera();document.getElementById('vastuRoomNotes').textContent='कैमरा बंद है।';});
+window.addEventListener('pagehide',()=>{vastuStopCamera();vastuStopCompass();});
 document.getElementById('vastuGenerate').addEventListener('click',()=>{
  const w=Number(document.getElementById('vastuPlotWidth').value),l=Number(document.getElementById('vastuPlotLength').value),road=document.getElementById('vastuRoadSide').value,needs=document.getElementById('vastuRooms').value.trim(),north=document.getElementById('vastuManualNorth').value;
- const out=document.getElementById('vastuPlanResult');
- if(!(w>0&&l>0&&w<=1000&&l<=1000)||!road){out.textContent='कृपया प्लॉट की सही चौड़ाई, लंबाई और सड़क की दिशा भरें।';return;}
+ const out=document.getElementById('vastuPlanResult');out.replaceChildren();
+ if(!(w>0&&l>0&&w<=1000&&l<=1000)||!road){out.textContent='कृपया प्लॉट की सही चौड़ाई, लंबाई और सड़क की दिशा भरें।';out.style.display='block';return;}
  const provisional=north===''&&vastuHeadingDegrees===null;
  const rows=[['पूजा-स्थान','उत्तर-पूर्व (ईशान) को पारंपरिक रूप से प्राथमिकता दी जाती है; विकल्प घर की योजना पर निर्भर।'],['रसोई','दक्षिण-पूर्व (आग्नेय) एक प्रचलित पारंपरिक सुझाव; वेंटिलेशन और सुरक्षित गैस/बिजली प्राथमिक।'],['मास्टर बेडरूम','दक्षिण-पश्चिम को कई वास्तु परंपराओं में सुझाया जाता है।'],['बैठक','उत्तर/पूर्व/उत्तर-पश्चिम जैसे विकल्प प्लॉट और रोशनी के अनुसार जाँचे जा सकते हैं।'],['टॉयलेट/बाथरूम','स्थान परंपरा के अनुसार बदलता है; सीवर ढलान, वेंटिलेशन और स्वच्छता को प्राथमिकता दें।'],['सीढ़ियाँ','दिशा/स्थान के नियम अलग-अलग परंपराओं में भिन्न हैं; संरचनात्मक इंजीनियर से डिजाइन कराएँ।']];
- let html='<b>प्रारंभिक ज़ोनिंग सुझाव • निर्माण नक्शा नहीं</b><p>प्लॉट: '+w+' × '+l+' फीट ('+(w*l)+' वर्गफीट) • सड़क: '+road+' • जरूरतें: '+(needs||'अभी नहीं बताई गईं')+'</p>';
- if(provisional)html+='<p><b>दिशा अपुष्ट:</b> उत्तर दिशा मैनुअली सेट करें या कम्पास सेंसर से जाँचें। नीचे के सुझाव सामान्य पारंपरिक दिशाएँ हैं، प्लॉट पर अभी मैप नहीं किए गए।</p>';
- html+='<ul>'+rows.map(x=>'<li><b>'+x[0]+':</b> '+x[1]+'</li>').join('')+'</ul><p>ये सामान्य पारंपरिक उदाहरण हैं, सार्वभौमिक नियम नहीं। अलग-अलग वास्तु ग्रंथ/परंपराएँ अलग मत दे सकती हैं। सटीक नक्शे के लिए प्रवेश, उत्तर, प्लॉट आकार, setbacks, स्थानीय भवन उपनियम और कमरे की संख्या चाहिए।</p><p><b>अगला कदम:</b> यह विवरण आर्किटेक्ट को दें। स्वीकृत/निर्माण योग्य ड्राइंग, संरचना, अग्नि सुरक्षा, प्लंबिंग और स्थानीय नियमों की जाँच योग्य आर्किटेक्ट/इंजीनियर से कराएँ।</p>';
- out.innerHTML=html;out.style.display='block';
-});
-</script></body></html>
+ const heading=document.createElement('strong');heading.textContent='प्रारंभिक ज़ोनिंग सुझाव • निर्माण नक्शा नहीं';out.append(heading);
+ const summary=document.createElement('p');summary.textContent='प्लॉट: '+w+' × '+l+' फीट ('+(w*l)+' वर्गफीट) • सड़क: '+road+' • जरूरतें: '+(needs||'अभी नहीं बताई गईं');out.append(summary);
+ if(provisional){const warning=document.createElement('p');warning.textContent='दिशा अपुष्ट: उत्तर दिशा मैन्युअली सेट करें या कम्पास सेंसर से जाँचें। नीचे के सुझाव सामान्य पारंपरिक दिशाएँ हैं, प्लॉट पर अभी मैप नहीं किए गए।';out.append(warning);}
+ const list=document.createElement('ul');for(const [label,detail] of rows){const item=document.createElement('li'),strong=document.createElement('strong');strong.textContent=label+': ';item.append(strong,document.createTextNode(detail));list.append(item);}out.append(list);
+ const caveat=document.createElement('p');caveat.textContent='ये सामान्य पारंपरिक उदाहरण हैं, सार्वभौमिक नियम नहीं। अलग-अलग वास्तु ग्रंथ/परंपराएँ अलग मत दे सकती हैं। सटीक नक्शे के लिए प्रवेश, उत्तर, प्लॉट आकार, setbacks, स्थानीय भवन उपनियम और कमरे की संख्या चाहिए।';out.append(caveat);
+ const next=document.createElement('p'),nextStrong=document.createElement('strong');nextStrong.textContent='अगला कदम: ';next.append(nextStrong,document.createTextNode('यह विवरण आर्किटेक्ट को दें। स्वीकृत/निर्माण योग्य ड्राइंग, संरचना, अग्नि सुरक्षा, प्लंबिंग और स्थानीय नियमों की जाँच योग्य आर्किटेक्ट/इंजीनियर से कराएँ।'));out.append(next);
+ out.style.display='block';
+});</script></body></html>
