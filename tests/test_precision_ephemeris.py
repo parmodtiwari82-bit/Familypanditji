@@ -63,6 +63,36 @@ def test_local_civil_day_utc_bounds_respect_dst_length(local_date, expected_hour
     assert end_utc - start_utc == timedelta(hours=expected_hours)
 
 
+def test_local_civil_day_utc_bounds_are_local_midnights_in_india():
+    from precision_ephemeris import _local_civil_day_utc_bounds
+
+    moment = datetime(2026, 12, 3, 15, 45, tzinfo=ZoneInfo("Asia/Kolkata"))
+    start_utc, end_utc = _local_civil_day_utc_bounds(moment)
+
+    assert start_utc.astimezone(moment.tzinfo).isoformat() == "2026-12-03T00:00:00+05:30"
+    assert end_utc.astimezone(moment.tzinfo).isoformat() == "2026-12-04T00:00:00+05:30"
+
+
+@pytest.mark.parametrize(
+    ("local_date", "expected_start", "expected_end"),
+    [
+        ("2026-03-08", "2026-03-08T00:00:00-05:00", "2026-03-09T00:00:00-04:00"),
+        ("2026-11-01", "2026-11-01T00:00:00-04:00", "2026-11-02T00:00:00-05:00"),
+    ],
+)
+def test_local_civil_day_utc_bounds_preserve_midnight_across_dst(
+    local_date, expected_start, expected_end
+):
+    from precision_ephemeris import _local_civil_day_utc_bounds
+
+    zone = ZoneInfo("America/New_York")
+    moment = datetime.fromisoformat(local_date + "T12:00:00").replace(tzinfo=zone)
+    start_utc, end_utc = _local_civil_day_utc_bounds(moment)
+
+    assert start_utc.astimezone(zone).isoformat() == expected_start
+    assert end_utc.astimezone(zone).isoformat() == expected_end
+
+
 def test_sunrise_sunset_empty_events_represent_polar_day_or_night():
     from precision_ephemeris import _format_sunrise_sunset_events
 
