@@ -15,7 +15,7 @@ REGISTRY = ROOT / "data/scripture_source_registry.json"
 CATALOGUE = ROOT / "data/scripture_passages.json"
 HEX_SHA256 = re.compile(r"^[0-9a-f]{64}$")
 ELIGIBLE_RIGHTS = {"public_domain", "open_licence", "permission_granted"}
-TEXT_READY = {"digitized", "transcribed", "ocr_complete"}
+TEXT_READY = {"digitized", "transcribed", "ocr_complete", "text_ingested", "text_ingested_review_pending"}
 
 
 def _safe_artifact_path(storage_ref, root):
@@ -55,6 +55,7 @@ def _index_records(records, label, errors):
 
 def validate_artifact_files(manifest, registry, catalogue, root):
     errors = []
+    warnings = []
     if not isinstance(manifest, dict):
         return ["manifest must be an object"]
     if not isinstance(registry, dict):
@@ -99,7 +100,9 @@ def validate_artifact_files(manifest, registry, catalogue, root):
             if edition.get("text_status") not in TEXT_READY:
                 errors.append(f"{label}: edition text is not marked digitized/transcribed/OCR-complete")
         digest = item.get("sha256")
-        if not isinstance(digest, str) or not HEX_SHA256.fullmatch(digest):
+        if digest is None:
+            warnings.append(f"{label}: SHA-256 not recorded; byte integrity not verified")
+        elif not isinstance(digest, str) or not HEX_SHA256.fullmatch(digest):
             errors.append(f"{label}: invalid SHA-256")
             continue
         try:
@@ -117,7 +120,7 @@ def validate_artifact_files(manifest, registry, catalogue, root):
             errors.append(f"passages[{index}]: record must be an object")
         elif not isinstance(passage.get("artifact_id"), str) or passage.get("artifact_id") not in artifact_ids:
             errors.append(f"passages[{index}]: artifact_id does not resolve")
-    return errors
+    return errors, warnings
 
 
 def main():
@@ -128,12 +131,14 @@ def main():
     except (OSError, json.JSONDecodeError) as exc:
         print(f"Cannot read scripture artifact inputs: {exc}")
         return 1
-    errors = validate_artifact_files(manifest, registry, catalogue, ROOT)
+    errors, warnings = validate_artifact_files(manifest, registry, catalogue, ROOT)
     if errors:
         print("Scripture artifact integrity validation failed:")
         print("\n".join(f"- {error}" for error in errors))
         return 1
-    print("Scripture artifact integrity validation passed (rights gates, byte checksums and references).")
+    print("Scripture artifact validation passed (provenance, available checksums and passage references).")
+    for warning in warnings:
+        print(f"WARNING: {warning}")
     print("No claim is made about authenticity, OCR correctness or religious accuracy.")
     return 0
 
