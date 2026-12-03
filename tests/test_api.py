@@ -2427,3 +2427,43 @@ def test_advanced_jyotish_rejects_invalid_ephemeris_and_lagna_overrides():
     with pytest.raises(ValueError, match="unsupported planet"):
         calculate_advanced_jyotish(moment, 26.4499, 80.3319,
                                    tropical_override={**valid, "Pluto": 90.0})
+
+
+
+def test_kundli_same_instant_in_different_timezones_has_same_planetary_positions():
+    from vedic_calc import calculate_kundli, parse_local_datetime
+
+    kanpur_local = parse_local_datetime("1982-01-01", "00:30", "Asia/Kolkata")
+    utc_same_instant = parse_local_datetime("1981-12-31", "19:00", "UTC")
+    assert kanpur_local.astimezone(__import__("datetime").timezone.utc) == utc_same_instant
+
+    first = calculate_kundli(kanpur_local, 26.4499, 80.3319)
+    second = calculate_kundli(utc_same_instant, 26.4499, 80.3319)
+    assert first["planets"] == second["planets"]
+    assert first["lagna"] == second["lagna"]
+
+
+def test_kundli_location_changes_ascendant_but_not_geocentric_planet_positions():
+    from vedic_calc import calculate_kundli, parse_local_datetime
+
+    moment = parse_local_datetime("1982-01-01", "00:30", "Asia/Kolkata")
+    kanpur = calculate_kundli(moment, 26.4499, 80.3319)
+    london = calculate_kundli(moment, 51.5072, -0.1276)
+
+    assert kanpur["planets"] == london["planets"]
+    assert kanpur["lagna"]["longitude_degrees"] != london["lagna"]["longitude_degrees"]
+    assert kanpur["houses"] != london["houses"]
+
+
+@pytest.mark.parametrize(
+    "day,clock",
+    [
+        ("2024-03-10", "02:30"),  # nonexistent local time during spring-forward
+        ("2024-11-03", "01:30"),  # repeated local time during fall-back
+    ],
+)
+def test_birth_time_rejects_dst_gap_and_ambiguous_fold(day, clock):
+    from vedic_calc import parse_local_datetime
+
+    with pytest.raises(ValueError, match="does not exist|ambiguous"):
+        parse_local_datetime(day, clock, "America/New_York")
