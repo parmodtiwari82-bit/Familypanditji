@@ -239,16 +239,32 @@ def calculate_panchang(local_dt: datetime, latitude: float, longitude: float,
         "accuracy_note_hi": "यह निःशुल्क प्रारंभिक खगोलीय गणना है। स्थानीय पंचांग, अयनांश, दृश्य क्षितिज और परंपरा के अनुसार अंतर हो सकता है। पूजा/व्रत के अंतिम निर्णय से पहले स्थानीय प्रमाणित पंचांग/आचार्य से मिलान करें।",
     }
 
+def _validated_tropical_longitudes(values: dict[str, float]) -> dict[str, float]:
+    """Validate ephemeris longitude overrides before deriving sidereal positions."""
+    allowed = {"Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Rahu", "Ketu"}
+    if not isinstance(values, dict):
+        raise ValueError("tropical_override must be a mapping of planet names to longitudes")
+    unknown = set(values) - allowed
+    if unknown:
+        raise ValueError("tropical_override contains unsupported planet names")
+    if not {"Sun", "Moon"} <= set(values):
+        raise ValueError("tropical_override must include Sun and Moon longitudes")
+    return {name: _validated_chart_longitude(value) for name, value in values.items()}
+
+
 def calculate_kundli(local_dt: datetime, latitude: float, longitude: float,
                      tropical_override: dict[str, float] | None = None,
                      ascendant_tropical_override: float | None = None) -> dict:
     _validate_calculation_inputs(local_dt, latitude, longitude)
-    longs = dict(tropical_override) if tropical_override is not None else tropical_longitudes(local_dt)
+    longs = (_validated_tropical_longitudes(tropical_override)
+             if tropical_override is not None else tropical_longitudes(local_dt))
     if tropical_override is not None:
         # DE440s supplies the Sun and planets; Rahu/Ketu are mean-node calculations.
         rahu, ketu = mean_node_longitudes(local_dt)
-        longs.setdefault("Rahu", rahu)
-        longs.setdefault("Ketu", ketu)
+        longs.setdefault("Rahu", _validated_chart_longitude(rahu))
+        longs.setdefault("Ketu", _validated_chart_longitude(ketu))
+    if ascendant_tropical_override is not None:
+        ascendant_tropical_override = _validated_chart_longitude(ascendant_tropical_override)
     ayan = ayanamsa_lahiri_approx(local_dt)
     sidereal = {name: norm(value-ayan) for name,value in longs.items()}
     # Approximate local sidereal time and ascendant from ecliptic horizon intersection.
