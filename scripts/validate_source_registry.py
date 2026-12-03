@@ -39,7 +39,7 @@ def validate_registry(data):
         rights, ingestion = item.get("rights_status"), item.get("ingestion_status")
         if rights not in RIGHTS:
             errors.append(f"{label}: invalid rights_status")
-        if ingestion not in {"not_started", "metadata_only", "text_ingested", "blocked"}:
+        if ingestion not in {"not_started", "metadata_only", "text_ingested", "text_ingested_review_pending", "blocked"}:
             errors.append(f"{label}: invalid ingestion_status")
         if ingestion == "text_ingested" and rights not in SAFE:
             errors.append(f"{label}: text_ingested requires an eligible rights_status")
