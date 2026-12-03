@@ -240,7 +240,7 @@ async def security_headers(request, call_next):
     # Browsers only honor HSTS when received over HTTPS; emitting it for all
     # production responses therefore covers trusted TLS-terminated deployments.
     if APP_ENV == "production" or request.url.scheme == "https":
-        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
     return response
 
 class AcharyaReviewSubmission(BaseModel):
