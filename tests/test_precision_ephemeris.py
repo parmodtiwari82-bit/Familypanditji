@@ -93,6 +93,26 @@ def test_local_civil_day_utc_bounds_preserve_midnight_across_dst(
     assert end_utc.astimezone(zone).isoformat() == expected_end
 
 
+def test_local_civil_day_utc_bounds_reject_naive_datetime():
+    from precision_ephemeris import _local_civil_day_utc_bounds
+
+    with pytest.raises(ValueError, match="moment must be timezone-aware"):
+        _local_civil_day_utc_bounds(datetime(2026, 12, 3, 12, 0))
+
+
+def test_local_civil_day_utc_bounds_reject_timezone_without_offset():
+    from datetime import tzinfo
+    from precision_ephemeris import _local_civil_day_utc_bounds
+
+    class NoOffsetTimezone(tzinfo):
+        def utcoffset(self, _dt):
+            return None
+
+    moment = datetime(2026, 12, 3, 12, 0, tzinfo=NoOffsetTimezone())
+    with pytest.raises(ValueError, match="moment must be timezone-aware"):
+        _local_civil_day_utc_bounds(moment)
+
+
 def test_sunrise_sunset_empty_events_represent_polar_day_or_night():
     from precision_ephemeris import _format_sunrise_sunset_events
 
