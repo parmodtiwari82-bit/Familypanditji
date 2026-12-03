@@ -2719,7 +2719,7 @@ def test_optional_jpl_positions_against_published_lahiri_reference():
     reference = {
         "Sun": 256.64056,      # 16 Sagittarius 38' 26"
         "Moon": 319.70000,     # 19 Aquarius 42'
-        "Mercury": 298.91667,  # 28 Capricorn 55'
+        "Mercury": 268.91667,  # 28 Sagittarius 55'
         "Venus": 225.30000,    # 15 Scorpio 18'
         "Mars": 163.45000,     # 13 Virgo 27'
         "Jupiter": 192.46667,  # 12 Libra 28'
