@@ -160,6 +160,33 @@ def test_transition_search_returns_none_when_no_boundary_occurs():
     assert found is None
 
 
+def test_transition_search_checks_final_partial_step_before_horizon():
+    from datetime import timedelta
+    from precision_ephemeris import _find_first_index_transition
+
+    start = datetime(2026, 11, 21, tzinfo=timezone.utc)
+    boundary = start + timedelta(minutes=13)
+    end = start + timedelta(minutes=13, seconds=20)
+    found = _find_first_index_transition(
+        start, end, 0,
+        lambda probe: 0 if probe < boundary else 1,
+        step=timedelta(minutes=10),
+    )
+    assert found is not None
+    assert abs((found - boundary).total_seconds()) <= 1
+
+
+def test_transition_search_requires_timezone_aware_end():
+    from datetime import timedelta
+    from precision_ephemeris import _find_first_index_transition
+
+    start = datetime(2026, 11, 21, tzinfo=timezone.utc)
+    with pytest.raises(ValueError, match="end_utc must be timezone-aware"):
+        _find_first_index_transition(
+            start, datetime(2026, 11, 21, 1), 0, lambda _probe: 0
+        )
+
+
 def test_transition_search_rejects_invalid_interval():
     from datetime import timedelta
     from precision_ephemeris import _find_first_index_transition
