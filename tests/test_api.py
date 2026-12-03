@@ -3192,3 +3192,79 @@ def test_development_http_does_not_emit_hsts():
     response = client.get("http://testserver/health")
     assert response.status_code == 200
     assert "Strict-Transport-Security" not in response.headers
+
+
+@pytest.mark.parametrize("malformed_payload", [
+    None,
+    [],
+    {},
+    {"choices": []},
+    {"choices": [{}]},
+    {"choices": [{"message": None}]},
+    {"choices": [{"message": {}}]},
+    {"choices": [{"message": {"content": ""}}]},
+    {"choices": [{"message": {"content": 42}}]},
+])
+def test_ai_provider_malformed_or_empty_responses_fail_closed(monkeypatch, malformed_payload):
+    import asyncio
+    import main as backend_main
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return malformed_payload
+
+    class FakeAsyncClient:
+        def __init__(self, timeout):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, traceback):
+            return False
+
+        async def post(self, url, json, headers):
+            return FakeResponse()
+
+    monkeypatch.setattr(backend_main, "AI_API_KEY", "test-secret")
+    monkeypatch.setattr(backend_main, "AI_MODEL", "test-model")
+    monkeypatch.setattr(backend_main.httpx, "AsyncClient", FakeAsyncClient)
+
+    assert asyncio.run(backend_main.ask_ai("प्रश्न", "hi", "")) is None
+
+
+def test_ai_provider_answer_is_trimmed_and_bounded(monkeypatch):
+    import asyncio
+    import main as backend_main
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"choices": [{"message": {"content": "  " + ("उत्तर" * 2000) + "  "}}]}
+
+    class FakeAsyncClient:
+        def __init__(self, timeout):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, traceback):
+            return False
+
+        async def post(self, url, json, headers):
+            return FakeResponse()
+
+    monkeypatch.setattr(backend_main, "AI_API_KEY", "test-secret")
+    monkeypatch.setattr(backend_main, "AI_MODEL", "test-model")
+    monkeypatch.setattr(backend_main.httpx, "AsyncClient", FakeAsyncClient)
+
+    answer = asyncio.run(backend_main.ask_ai("प्रश्न", "hi", ""))
+    assert answer is not None
+    assert len(answer) == 6000
+    assert answer == answer.strip()
