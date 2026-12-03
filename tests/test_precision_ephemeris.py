@@ -87,10 +87,16 @@ def test_jpl_panchang_transitions_require_local_ephemeris_file(tmp_path):
         calculate_panchang_limb_transitions(datetime(2026, 11, 21, tzinfo=timezone.utc), tmp_path / "missing.bsp")
 
 
-def test_jpl_panchang_transitions_validate_scan_horizon(tmp_path):
+@pytest.mark.parametrize("invalid_horizon", [0, 97, True, 1.5, "24"])
+def test_jpl_panchang_transitions_validate_scan_horizon(tmp_path, invalid_horizon):
     from precision_ephemeris import calculate_panchang_limb_transitions
+
     with pytest.raises(ValueError, match="max_hours"):
-        calculate_panchang_limb_transitions(datetime(2026, 11, 21, tzinfo=timezone.utc), tmp_path / "missing.bsp", max_hours=0)
+        calculate_panchang_limb_transitions(
+            datetime(2026, 11, 21, tzinfo=timezone.utc),
+            tmp_path / "missing.bsp",
+            max_hours=invalid_horizon,
+        )
 
 
 def test_jpl_ascendant_requires_timezone_aware_datetime(tmp_path):
