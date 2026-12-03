@@ -235,7 +235,11 @@ async def security_headers(request, call_next):
     response.headers.setdefault("Permissions-Policy", "camera=(self), microphone=(self), geolocation=()")
     if request.url.path.startswith("/api/") or request.url.path in {"/health", "/ready"}:
         response.headers["Cache-Control"] = "no-store"
-    if request.url.scheme == "https":
+    # TLS is commonly terminated by the deployment gateway, so the ASGI
+    # request may appear as HTTP even when the public client used HTTPS.
+    # Browsers only honor HSTS when received over HTTPS; emitting it for all
+    # production responses therefore covers trusted TLS-terminated deployments.
+    if APP_ENV == "production" or request.url.scheme == "https":
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     return response
 
