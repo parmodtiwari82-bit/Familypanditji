@@ -90,3 +90,8 @@ def test_frontend_uses_external_stylesheet_without_inline_style_markup():
     assert "<style" not in html
     assert " style=" not in html
     assert (ROOT / "app.css").is_file()
+
+
+def test_external_stylesheet_preserves_runtime_inline_style_overrides():
+    stylesheet = (ROOT / "app.css").read_text(encoding="utf-8")
+    assert "!important" not in stylesheet
