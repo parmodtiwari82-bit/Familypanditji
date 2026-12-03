@@ -1287,6 +1287,28 @@ def scripture_search(q: str = Query(min_length=1, max_length=500), limit: int = 
     }
 
 
+
+@app.get("/api/morning-alarm/catalogue")
+def morning_alarm_catalogue(language: str = Query(default="hi", pattern="^(hi|sa|en)$")):
+    """Expose planned morning-alarm content metadata without implying audio playback is ready."""
+    catalogue_path = PROJECT_ROOT / "data" / "morning_alarm_catalogue.json"
+    try:
+        with catalogue_path.open(encoding="utf-8") as handle:
+            payload = json.load(handle)
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        raise HTTPException(status_code=503, detail="Morning alarm catalogue is unavailable.")
+    items = [
+        item for item in payload["items"]
+        if language in item["available_languages"]
+    ]
+    return {
+        **{key: value for key, value in payload.items() if key != "items"},
+        "language": language,
+        "count": len(items),
+        "items": items,
+    }
+
+
 @app.get("/api/puja-katha/satyanarayan")
 def satyanarayan_katha_demo():
     """Return the Hindi narration demo; browser speech is initiated by the user."""
