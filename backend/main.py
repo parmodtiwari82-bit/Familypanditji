@@ -378,7 +378,10 @@ def find_curated_answer(question: str) -> dict[str, Any] | None:
     best_by_topic: dict[str, tuple[tuple[int, int, int], dict[str, Any]]] = {}
     for entry in load_answer_sources():
         topic_id = str(entry.get("id", entry.get("title", "")))
-        for keyword in entry.get("keywords", []):
+        keywords = entry.get("keywords", [])
+        if not isinstance(keywords, list):
+            continue
+        for keyword in keywords:
             normalized_keyword = normalize_search_text(str(keyword))
             if not normalized_keyword or f" {normalized_keyword} " not in folded:
                 continue
