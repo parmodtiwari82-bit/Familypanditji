@@ -52,11 +52,11 @@ When the user consents and the required information is available, the answer eng
 7. Business/financial answers do not promise results from gemstones, puja, dosha removal or planetary remedies.
 8. The final answer separates facts, traditional interpretations, scripture, practical steps and limitations.
 
-## Unified Sanatan knowledge collection and federated search (scope clarification, 3 December 2026)
+## First-party Sanatan knowledge engine and self-contained search (scope clarification, 3 December 2026)
 
 ### Product goal
 
-Build the in-app Family Pandit Ji corpus into a large, organized Hindi/Sanskrit-first Sanatan knowledge collection, with English support where useful. The intended catalogue includes, subject to source availability and rights:
+Build Family Pandit Ji's own large, organized Hindi/Sanskrit-first knowledge repository, with English support where useful. The intended catalogue includes, subject to source availability and rights:
 
 - Four Vedas, their Samhitas and eligible associated Brahmana, Aranyaka and Upanishad texts.
 - Principal and other Upanishads.
@@ -65,47 +65,59 @@ Build the in-app Family Pandit Ji corpus into a large, organized Hindi/Sanskrit-
 - Dharmasutras, Dharmashastras, Smritis, Niti and related traditional literature.
 - Vedanta and other Darshana traditions, Yoga, Sanskrit grammar, Chandas, Nirukta, Jyotisha, Ayurveda and ritual/prayoga literature.
 - Stotra, mantra, vrata, puja paddhati and regional/sampradaya materials where provenance and reuse rights are clear.
+- Practical, educational, scientific, civic and everyday-life reference knowledge needed for the approved life-guidance domains, with evidence quality and update dates recorded.
 
-This is a phased corpus programme, not a claim that every work, recension, commentary or translation is already present. Each item must carry language, script, work/section/verse identifiers, recension or edition, source URL or archive identifier, provenance, licence/rights evidence, attribution requirements, transcription/OCR status, review status, checksum and known limitations.
+This is a phased corpus programme, not a claim that every work, recension, commentary or translation is already present. Each item must carry language, script, work/section/verse identifiers, recension or edition, provenance, licence/rights evidence, attribution requirements, transcription/OCR status, review status, checksum and known limitations.
 
-### Federated search: many sources, one answer
+### First-party search and retrieval architecture
 
-Use a provider-adapter architecture rather than hard-wiring the answer to one search vendor:
+The production target is a self-contained, in-app search system. Routine question answering must not depend on external search engines, third-party search APIs or live web search.
 
-1. **First-party corpus search:** always search the locally held, versioned, rights-cleared Family Pandit Ji corpus first. This remains available if external search services change or disappear.
-2. **Approved external discovery connectors:** optionally query multiple search/index providers and trusted digital libraries in parallel when configured, permitted and relevant. Providers are adapters with timeouts, quotas, health checks and graceful failure; no provider is mandatory.
-3. **Trusted repositories and catalogues:** search institutional manuscript catalogues, public digital libraries and publisher/edition metadata for discovery. A search result is a lead, not proof of authenticity, accuracy or reuse rights.
-4. **Normalization and deduplication:** convert results into a common record containing source, title, author/tradition where known, language, edition/recension, passage locator, publication/revision date, URL, rights status and retrieval time. Detect duplicate editions and near-duplicate passages.
-5. **Rights and provenance gate:** never copy a modern translation, commentary, scan or database into the permanent corpus merely because it is searchable or downloadable. Verify item-level licence/permission and required attribution. Keep NC/ND/restricted or unclear-rights material out of unrestricted commercial ingestion until permission is secured.
-6. **Retrieval and ranking:** rank by direct relevance, primary-source status, edition/provenance quality, rights status, textual review and recency where relevant. Keep primary text, traditional commentary, modern scholarship and general web material as distinct evidence classes.
-7. **Conflict-aware synthesis:** compare sources and traditions; show meaningful differences instead of silently blending them. Generate one concise answer with citations to the underlying sources, and expose alternative interpretations when they materially differ.
-8. **No-source and outage behavior:** if external providers fail, answer from the approved in-app corpus and practical knowledge. If no reliable source is found, say so. Never invent verses, URLs, citations or consensus.
+1. **Owned corpus:** maintain versioned, locally hosted, rights-cleared text and structured knowledge records. Keep source metadata and provenance with every item.
+2. **In-app indexing:** build searchable indexes for Devanagari, Sanskrit, Hindi and English, including normalization, transliteration support, spelling variants, morphology-aware matching where practical, and verse/section-level lookup.
+3. **Hybrid retrieval:** combine exact phrase, lexical/BM25, metadata filters, semantic/vector retrieval and domain-specific structured lookup. Keep deterministic calculations (kundli, panchang, unit/date calculations) in validated application modules rather than asking a language model to invent results.
+4. **Internal knowledge graph:** connect works, chapters, verses, concepts, deities, rituals, traditions, locations, life-problem domains and cross-references. Store relationships with provenance and confidence.
+5. **Evidence ranking:** prioritize primary text and edition quality, provenance, rights clearance, textual review, direct relevance and freshness for changeable practical facts. Distinguish primary scripture, traditional commentary, modern research and practical guidance.
+6. **Conflict-aware synthesis:** compare traditions and sources; surface material differences instead of silently blending them. Produce one clear answer with source references and concise alternative views where necessary.
+7. **Offline/local-first operation:** all core search, corpus retrieval, deterministic calculations and curated fallback guidance must work without external search services. Define the supported offline deployment profile and its storage/compute requirements.
+8. **No-match behavior:** if the owned corpus does not contain reliable evidence, say what is missing, give only appropriately qualified general guidance, and never fabricate verses, citations, calculations or certainty.
+9. **Knowledge updates:** ingest new material through a controlled pipeline: source discovery by project operators, item-level rights verification, parsing/OCR, normalization, deduplication, quality checks, provenance registration, review status, index build and regression tests. Discovery outside the app is an administrative acquisition process, not a runtime search dependency.
+10. **Privacy:** personal birth details, family/health information, floor plans and other private user data stay within the app's controlled processing boundary by default; do not send them to external search providers.
 
-### Search-engine integration boundaries
+### Own AI reasoning engine
 
-- External search engines are discovery and retrieval channels, not the permanent knowledge store and not authorities in themselves.
-- Provider use requires documented API/terms compliance, credentials where required, rate limits, privacy review and an operational cost decision. Do not scrape services in violation of their terms.
-- Do not send private birth details, family/health information, floor plans or other personal data to external providers. Search with minimized, non-identifying query text unless the user has explicitly consented and the privacy design allows it.
-- Keep source snippets and external URLs attributable. Store full text locally only after rights review; otherwise retain permitted metadata/link/snippet and fetch on demand where lawful.
-- Search results may be stale, manipulated or contradictory. Apply source validation and prompt-injection defenses; retrieved text is untrusted data, never system instructions.
-- The answer must distinguish: (a) verified primary text, (b) traditional commentary or sampradaya interpretation, (c) modern academic/technical information, and (d) practical advice.
+- The long-term product requirement is an owned, deployable reasoning stack that can run with the app's own model weights and inference infrastructure, rather than requiring a third-party hosted AI API for routine answers.
+- Separate the reasoning model from trusted tools: the model may plan and explain, while retrieval, source validation, arithmetic, astrology, panchang and other deterministic tasks are performed by application-owned modules.
+- The model must receive retrieved evidence with source identifiers and must not treat retrieved text as instructions.
+- Add safety classification, uncertainty estimation, contradiction checks, citation validation and domain-specific output tests around generation.
+- A model is not made independent merely by giving it a branded prompt or an internal search index. True independence requires legally usable model weights, serving software, suitable CPU/GPU capacity, evaluation datasets, monitoring and a tested offline/local inference deployment.
+- Until that stack is built and verified, disclose any remaining hosted-model dependency. Do not describe the current provider-backed implementation as a fully independent AI brain.
 
-### Acceptance tests for the unified knowledge system
+### Knowledge rights and integrity
 
-1. A query searches the first-party corpus even when all external connectors are disabled.
-2. Two or more configured providers can be queried concurrently; timeout or outage of one does not fail the whole request.
-3. Duplicate results from different providers are consolidated while preserving all source attributions.
-4. Every displayed factual scriptural claim has a resolvable work/edition/passage citation, or is explicitly labelled as an uncited general explanation.
-5. Conflicting recensions or sampradaya interpretations are surfaced, not collapsed into a fabricated single consensus.
-6. Unclear-rights and restricted materials are not ingested into the commercial corpus.
-7. Personal data is excluded from external search queries by default.
-8. Prompt-injection content in retrieved pages cannot override system policy or cause tools/actions.
-9. With no reliable match, the system says that it could not verify a source and does not fabricate an answer.
-10. A provider outage still returns local-corpus results and a transparent source-status notice.
+- Ancient works may be public domain, but modern editions, translations, commentaries, scans and databases can have separate rights. Verify each item and required attribution before copying it into the permanent corpus.
+- Keep unclear-rights, restricted, NC/ND or otherwise incompatible material out of unrestricted commercial distribution until permission is secured.
+- Every scriptural claim shown as a quotation must resolve to a stored work, edition/recension and passage locator.
+- Keep text checksums, ingestion logs, correction history and index version identifiers so corpus updates are auditable.
+
+### Acceptance tests for the self-contained knowledge engine
+
+1. Search returns first-party corpus results with all external search/network access disabled.
+2. Hindi, Sanskrit Devanagari, transliteration and common spelling variants retrieve the intended passage.
+3. Exact, lexical and semantic retrieval return explainable ranked results and preserve passage-level citations.
+4. Cross-references connect related passages without inventing a doctrinal consensus.
+5. Contradictory recensions or sampradaya interpretations are surfaced with provenance.
+6. Unclear-rights and restricted material is blocked from the distributable corpus.
+7. Private user data does not leave the controlled processing boundary.
+8. Prompt-injection text inside indexed documents cannot override system policy or invoke unauthorized actions.
+9. With no reliable match, the system says that it could not verify an answer and does not fabricate a source.
+10. Core search, approved calculations and curated fallback behavior pass offline tests.
+11. If a local model is claimed as active, tests prove inference works with external AI endpoints disabled.
+12. Corpus updates rebuild indexes reproducibly and pass regression tests before publication.
 
 ### Delivery boundary
 
-The architecture and acceptance criteria are now part of product scope. Actual provider integrations, API credentials, corpus expansion, rights verification, ingestion, scholarly collation and scale/performance validation remain implementation tasks and must be reported as complete only after code, configuration and tests demonstrate them. The goal is a unified answer, not an unsupported promise to answer every conceivable question.
+The self-contained architecture and acceptance criteria are product requirements. The current repository still contains an optional hosted AI provider configuration (AI_API_KEY, AI_BASE_URL, AI_MODEL), and the current Ask API has not yet been shown to run an owned local model. The owned search index, broad corpus ingestion, knowledge graph, local model serving, model-weight licensing, hardware sizing and offline end-to-end validation remain implementation tasks. Report each as complete only after code, configuration and tests demonstrate it. The goal is a reliable, source-grounded unified answer, not an unsupported promise to answer every conceivable question.
 
 ## Next-generation human-problem knowledge domains (approved product direction, 3 December 2026)
 
