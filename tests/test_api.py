@@ -1748,6 +1748,35 @@ def test_rashi_and_nakshatra_lookup_reject_invalid_longitudes(longitude):
         nakshatra_name(longitude)
 
 
+@pytest.mark.parametrize(("lagna_index", "planet_longitude", "expected_house"), [
+    (0, 0.0, 1),
+    (0, 29.99999, 1),
+    (0, 30.0, 2),
+    (0, 359.99999, 12),
+    (11, 0.0, 2),
+    (11, 330.0, 1),
+    (5, 180.0, 1),
+    (5, 179.99999, 12),
+])
+def test_whole_sign_house_assignment_wraps_across_zodiac(lagna_index, planet_longitude, expected_house):
+    from vedic_calc import whole_sign_house_number
+    assert whole_sign_house_number(lagna_index, planet_longitude) == expected_house
+
+
+@pytest.mark.parametrize("lagna_index", [True, -1, 12, 1.5, "0"])
+def test_whole_sign_house_assignment_rejects_invalid_lagna_index(lagna_index):
+    from vedic_calc import whole_sign_house_number
+    with pytest.raises(ValueError, match="lagna_sign_index"):
+        whole_sign_house_number(lagna_index, 10.0)
+
+
+@pytest.mark.parametrize("longitude", [float("nan"), float("inf"), float("-inf"), True, "10"])
+def test_whole_sign_house_assignment_rejects_invalid_planet_longitude(longitude):
+    from vedic_calc import whole_sign_house_number
+    with pytest.raises(ValueError, match="finite number"):
+        whole_sign_house_number(0, longitude)
+
+
 def test_complete_kundli_api_flow_returns_rashi_houses_varga_and_dasha():
     """The free engine must return a complete, clearly-labelled chart through both APIs."""
     payload = {
