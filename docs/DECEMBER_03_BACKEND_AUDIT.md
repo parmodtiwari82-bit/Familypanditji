@@ -27,11 +27,18 @@ This is a repository-level audit of the `feat/digital-pandit-operating-model` br
 - A passing backend test and container-build workflow does not prove HTTPS, secrets, gateway limits, database durability, backups, monitoring, mobile-device behavior, or production security.
 - PR #94 is still draft/open and has not been merged.
 
-## 4 December implementation priorities
+## Follow-up implementation completed on 3 December
+
+- Added `RATE_LIMIT_SHARED_ENFORCED` as an explicit deployment setting.
+- Production startup now fails closed unless `RATE_LIMIT_SHARED_ENFORCED=true` is set, in addition to explicit CORS and HTTPS AI endpoint requirements.
+- Added a regression test proving production configuration is rejected when this setting is absent and accepted when explicitly enabled.
+- This is a deployment guard, **not** a shared limiter implementation: the hosting gateway/shared store must actually enforce a cross-worker limit before the flag is enabled. Do not set it merely to bypass startup validation.
+
+## Remaining implementation priorities
 
 1. Trace every public API route and classify public, private, and admin-only access.
 2. Confirm request-size and input-validation limits for costly endpoints and uploads.
-3. Plan/implement shared rate limiting for multi-worker production deployment (gateway first if hosting supports it).
+3. Configure and verify an actual shared gateway/store rate limit; only then set `RATE_LIMIT_SHARED_ENFORCED=true`.
 4. Tighten CSP without breaking the app; add regression tests for the final policy.
 5. Add/verify security tests for admin authorization, CORS production configuration, response headers, and error responses.
 6. Re-run the full test and container workflow on the resulting exact commit.
