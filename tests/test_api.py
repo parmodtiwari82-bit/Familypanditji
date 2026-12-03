@@ -2067,3 +2067,20 @@ def test_kundli_calculation_endpoint_enforces_per_ip_limit(monkeypatch):
         assert int(limited.headers["Retry-After"]) >= 1
     finally:
         main._expensive_api_rate_windows.clear()
+
+
+@pytest.mark.parametrize(("setting", "value", "message"), [
+    ("COMPUTE_RATE_LIMIT_MAX", 0, "COMPUTE_RATE_LIMIT_MAX"),
+    ("COMPUTE_RATE_LIMIT_MAX", 10001, "COMPUTE_RATE_LIMIT_MAX"),
+    ("SEARCH_RATE_LIMIT_MAX", 0, "SEARCH_RATE_LIMIT_MAX"),
+    ("API_RATE_LIMIT_WINDOW_SECONDS", 0, "API_RATE_LIMIT_WINDOW_SECONDS"),
+    ("API_RATE_LIMIT_WINDOW_SECONDS", 3601, "API_RATE_LIMIT_WINDOW_SECONDS"),
+])
+def test_runtime_config_rejects_invalid_expensive_api_rate_limits(monkeypatch, setting, value, message):
+    import main as backend_main
+
+    monkeypatch.setattr(backend_main, setting, value)
+    with pytest.raises(ValueError, match=message):
+        backend_main.validate_runtime_config(
+            "development", ["*"], "https://api.example.com/v1", 25,
+        )
