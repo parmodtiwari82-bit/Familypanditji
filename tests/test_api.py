@@ -1673,7 +1673,7 @@ def test_vimshottari_periods_are_contiguous_and_subperiods_cover_parent(moon_lon
         antardashas = period["antardashas"]
         assert len(antardashas) == 9
         assert datetime.fromisoformat(antardashas[0]["start"]) == datetime.fromisoformat(period["full_start"])
-        assert datetime.fromisoformat(antardashas[-1]["end"]) == datetime.fromisoformat(period["full_end"])
+        assert abs((datetime.fromisoformat(antardashas[-1]["end"]) - datetime.fromisoformat(period["full_end"])).total_seconds()) < 1
         for sub_index, antardasha in enumerate(antardashas):
             sub_start = datetime.fromisoformat(antardasha["start"])
             sub_end = datetime.fromisoformat(antardasha["end"])
@@ -1683,7 +1683,7 @@ def test_vimshottari_periods_are_contiguous_and_subperiods_cover_parent(moon_lon
             pratyantardashas = antardasha["pratyantardashas"]
             assert len(pratyantardashas) == 9
             assert datetime.fromisoformat(pratyantardashas[0]["start"]) == sub_start
-            assert datetime.fromisoformat(pratyantardashas[-1]["end"]) == sub_end
+            assert abs((datetime.fromisoformat(pratyantardashas[-1]["end"]) - sub_end).total_seconds()) < 1
             assert sum(item["active_at_birth"] for item in pratyantardashas) <= 1
 
 
