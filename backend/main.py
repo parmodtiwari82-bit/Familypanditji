@@ -1272,9 +1272,9 @@ async def upload_nadi_scan(
     total_bytes = 0
     signature = bytearray()
     expected_signatures = {
-        "image/jpeg": (lambda data: data.startswith(b"\\xff\\xd8\\xff")),
-        "image/png": (lambda data: data.startswith(b"\\x89PNG\\r\\n\\x1a\\n")),
-        "image/tiff": (lambda data: data.startswith((b"II*\\x00", b"MM\\x00*", b"II+\\x00", b"MM\\x00+"))),
+        "image/jpeg": (lambda data: data.startswith(bytes.fromhex("ffd8ff"))),
+        "image/png": (lambda data: data.startswith(bytes.fromhex("89504e470d0a1a0a"))),
+        "image/tiff": (lambda data: data.startswith(tuple(bytes.fromhex(value) for value in ("49492a00", "4d4d002a", "49492b00", "4d4d002b")))),
         "application/pdf": (lambda data: data.startswith(b"%PDF-")),
     }
     try:
