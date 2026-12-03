@@ -3095,3 +3095,27 @@ def test_ask_rejects_unsupported_response_languages(language):
     })
     assert response.status_code == 422
 
+
+
+def test_ask_rate_limit_cannot_be_bypassed_by_spoofing_forwarded_for(monkeypatch):
+    import main as backend_main
+
+    monkeypatch.setattr(backend_main, "ASK_RATE_LIMIT_MAX", 1)
+    monkeypatch.setattr(backend_main, "ASK_RATE_LIMIT_WINDOW_SECONDS", 60)
+    backend_main._ask_rate_windows.clear()
+    try:
+        first = client.post(
+            "/api/ask",
+            json={"question": "पहला प्रश्न", "language": "hi"},
+            headers={"X-Forwarded-For": "198.51.100.10"},
+        )
+        spoofed = client.post(
+            "/api/ask",
+            json={"question": "दूसरा प्रश्न", "language": "hi"},
+            headers={"X-Forwarded-For": "203.0.113.20"},
+        )
+        assert first.status_code == 200
+        assert spoofed.status_code == 429
+        assert int(spoofed.headers["Retry-After"]) >= 1
+    finally:
+        backend_main._ask_rate_windows.clear()
