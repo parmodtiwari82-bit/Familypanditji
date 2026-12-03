@@ -227,6 +227,16 @@ def test_knowledge_topics_searches_sanskrit_answer_text():
     assert any(topic["id"] == "panchang-five-limbs" for topic in response.json()["topics"])
 
 
+def test_catalogue_search_filters_reject_oversized_query_parameters():
+    oversized_query = "x" * 121
+    oversized_category = "x" * 61
+    assert client.get("/api/puja-guides", params={"q": oversized_query}).status_code == 422
+    assert client.get("/api/puja-guides", params={"category": oversized_category}).status_code == 422
+    assert client.get("/api/mantras", params={"q": oversized_query}).status_code == 422
+    assert client.get("/api/knowledge/topics", params={"q": oversized_query}).status_code == 422
+    assert client.get("/api/knowledge/topics", params={"category": oversized_category}).status_code == 422
+
+
 def test_puja_guides_search_ignores_punctuation_and_spacing():
     response = client.get("/api/puja-guides", params={"q": "दीप   प्रज्वलित"})
     assert response.status_code == 200
