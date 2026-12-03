@@ -419,6 +419,37 @@ def test_runtime_config_accepts_explicit_production_settings():
     )
 
 
+@pytest.mark.parametrize("origin", [
+    "http://app.example.com",
+    "https://app.example.com/path",
+    "https://app.example.com?mode=test",
+    "https://user:secret@app.example.com",
+    "https://app.example.com:invalid",
+    "https:///missing-host",
+    "https://app.example.com#fragment",
+])
+def test_production_rejects_non_canonical_cors_origins(origin):
+    from main import validate_runtime_config
+    import pytest
+
+    with pytest.raises(ValueError, match="ALLOWED_ORIGINS"):
+        validate_runtime_config(
+            "production", [origin], "https://api.example.com/v1", 25,
+            shared_rate_limit_enforced=True,
+        )
+
+
+def test_production_accepts_multiple_canonical_https_origins():
+    from main import validate_runtime_config
+
+    validate_runtime_config(
+        "production",
+        ["https://app.example.com", "https://admin.example.com:8443"],
+        "https://api.example.com/v1", 25,
+        shared_rate_limit_enforced=True,
+    )
+
+
 def test_production_requires_shared_rate_limit_enforcement():
     from main import validate_runtime_config
     import pytest
