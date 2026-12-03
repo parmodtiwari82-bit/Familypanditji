@@ -1844,3 +1844,25 @@ def test_morning_alarm_catalogue_discloses_planned_status_and_missing_audio():
 def test_morning_alarm_catalogue_rejects_unsupported_language():
     response = client.get("/api/morning-alarm/catalogue", params={"language": "fr"})
     assert response.status_code == 422
+
+
+def test_subscription_plans_are_proposals_and_do_not_claim_billing_or_premium_access():
+    response = client.get("/api/subscription/plans", params={"language": "hi"})
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["status"] == "plans_proposed_billing_not_connected"
+    assert payload["billing_available"] is False
+    assert payload["prices"] is None
+    plans = {plan["id"]: plan for plan in payload["plans"]}
+    assert plans["free"]["available_now"] is True
+    assert plans["premium"]["available_now"] is False
+    assert all(feature["status"] == "planned_not_available"
+               for feature in plans["premium"]["features"])
+
+
+def test_subscription_plans_support_english_and_reject_unknown_language():
+    response = client.get("/api/subscription/plans", params={"language": "en"})
+    assert response.status_code == 200
+    assert response.json()["plans"][0]["name"] == "Free"
+    invalid = client.get("/api/subscription/plans", params={"language": "fr"})
+    assert invalid.status_code == 422
