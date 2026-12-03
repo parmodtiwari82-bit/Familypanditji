@@ -82,3 +82,11 @@ def test_frontend_literal_dom_references_resolve_to_unique_elements():
     )
     missing = sorted(referenced_ids - set(declared_ids))
     assert not missing, f"JavaScript references missing HTML element IDs: {missing}"
+
+
+def test_frontend_uses_external_stylesheet_without_inline_style_markup():
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    assert '<link rel="stylesheet" href="/app.css">' in html
+    assert "<style" not in html
+    assert " style=" not in html
+    assert (ROOT / "app.css").is_file()
