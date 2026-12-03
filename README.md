@@ -169,3 +169,10 @@ Run `python -m pytest -q tests/test_scripture_corpus_validation.py tests/test_sc
 
 
 The same structural report is available at `GET /api/scripture/integrity`. It returns record counts, blocking structural errors and non-blocking review warnings. It explicitly reports that textual accuracy and blanket rights clearance are not certified; the endpoint does not alter the stricter citation-search eligibility rules.
+
+
+## Planned AI Vastu inspection and in-app compass
+
+- Product/engineering specification: `docs/AI_VASTU_INSPECTION.md`.
+- Includes an in-app compass experience, sensor/manual fallback, camera walkthrough, source-cited Vastu guidance, privacy controls and safety boundaries.
+- **Not implemented yet:** the document is a specification, not a working compass, camera scanner or Vastu diagnosis feature. Phones without a magnetometer cannot provide a true stationary compass heading through software alone.
