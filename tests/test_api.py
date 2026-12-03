@@ -771,7 +771,7 @@ def test_operational_readiness_probe_is_not_cached():
 
 def test_service_worker_versions_its_cache_and_keeps_api_responses_network_only():
     worker = (Path(__file__).resolve().parent.parent / "sw.js").read_text(encoding="utf-8")
-    assert 'const CACHE_NAME = "family-pandit-shell-v4"' in worker
+    assert 'const CACHE_NAME = "family-pandit-shell-v5"' in worker
     assert 'const CACHE_PREFIX = "family-pandit-shell-"' in worker
     assert '"/privacy", "/terms"' in worker
     assert 'url.pathname.startsWith("/api/")' in worker
@@ -1020,7 +1020,7 @@ def test_advanced_jyotish_rejects_invalid_timezone_and_coordinates():
 
 
 def test_frontend_exposes_advanced_jyotish_calculator():
-    html = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
+    html = _frontend_source()
     assert 'id="advancedJyotishButton"' in html
     assert "/api/jyotish/advanced" in html
     assert "D9 नवांश" in html
@@ -1105,7 +1105,7 @@ def test_divisional_sign_rejects_invalid_division_type_or_range(division):
 
 def test_advanced_jyotish_ui_lists_all_supported_vargas():
     from pathlib import Path
-    html = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
+    html = _frontend_source()
     for label in ("D2 होरा", "D3 द्रेष्काण", "D7 सप्तांश", "D9 नवांश", "D10 दशांश", "D12 द्वादशांश"):
         assert label in html
     assert "data.divisional_charts" in html
@@ -1416,7 +1416,7 @@ def test_public_pandit_directory_only_accepts_verified_status_filter():
 
 
 def test_frontend_exposes_verified_only_pandit_directory_search_without_booking_controls():
-    html = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
+    html = _frontend_source()
     for control in ("panditDirectory", "panditCity", "panditService", "panditLanguage", "panditSearchButton", "panditDirectoryResults"):
         assert control in html
     assert "/api/pandits?" in html
@@ -1522,7 +1522,7 @@ def test_temple_directory_filters_by_city_state_and_deity():
 
 
 def test_temple_directory_frontend_has_search_and_official_link_safety():
-    html = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
+    html = _frontend_source()
     for control in ("templeDirectory", "templeQuery", "templeState", "templeDeity", "templeSearchButton", "templeDirectoryResults"):
         assert control in html
     assert "/api/temples?" in html
@@ -1560,7 +1560,7 @@ def test_samskara_detail_returns_404_for_unknown_id():
 
 
 def test_frontend_uses_individual_puja_and_samskara_detail_endpoints():
-    html = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
+    html = _frontend_source()
     assert "'/api/puja-guides/'+encodeURIComponent(item.id)" in html
     assert "'/api/samskaras/'+encodeURIComponent(item.id)" in html
     assert "विस्तृत जानकारी खोलें" in html
@@ -2286,7 +2286,7 @@ def test_subscription_plans_support_english_and_reject_unknown_language():
     assert invalid.status_code == 422
 
 def test_vastu_in_app_compass_camera_and_manual_fallback_are_exposed_safely():
-    html = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
+    html = _frontend_source()
     for element_id in (
         "vastuStudio", "vastuCompass", "vastuCompassStart", "vastuManualNorth",
         "vastuCameraStart", "vastuCameraStop", "vastuRoom", "vastuGenerate",
