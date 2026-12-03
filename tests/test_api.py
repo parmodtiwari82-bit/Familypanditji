@@ -1686,6 +1686,9 @@ def test_ai_provider_keeps_prompt_injection_inside_untrusted_user_message(monkey
     assert "personal difficulties, family and relationship concerns" in messages[0]["content"]
     assert "still answer from practical knowledge and dharmic values" in messages[0]["content"]
     assert "Never invent a verse, quotation, citation" in messages[0]["content"]
+    assert "cite only the supplied work title, edition label and exact location" in messages[0]["content"]
+    assert "Attach each citation to the specific principle it supports" in messages[0]["content"]
+    assert "label that claim as practical guidance rather than scripture" in messages[0]["content"]
     assert "Do not contact, consult, or delegate answer generation to any external human expert" in messages[0]["content"]
     assert "this safety guidance is not outsourced answer generation" in messages[0]["content"]
     assert messages[1]["role"] == "user"
