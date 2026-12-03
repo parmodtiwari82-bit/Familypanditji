@@ -91,6 +91,24 @@ def validate_runtime_config(environment: str, allowed_origins: list[str],
             raise ValueError("Production requires explicit ALLOWED_ORIGINS; wildcard is not allowed.")
         if not ai_base_url.startswith("https://"):
             raise ValueError("Production AI_BASE_URL must use HTTPS.")
+        for origin in allowed_origins:
+            try:
+                parsed_origin = urlsplit(origin)
+                parsed_origin.port
+                invalid_origin = (
+                    parsed_origin.scheme not in {"http", "https"}
+                    or not parsed_origin.hostname
+                    or parsed_origin.username is not None
+                    or parsed_origin.password is not None
+                    or parsed_origin.path not in {"", "/"}
+                    or bool(parsed_origin.query)
+                    or bool(parsed_origin.fragment)
+                    or origin != origin.strip()
+                )
+            except ValueError:
+                invalid_origin = True
+            if invalid_origin:
+                raise ValueError("Production ALLOWED_ORIGINS entries must be valid HTTP(S) origins without credentials, paths, query or fragment.")
         if not shared_rate_limit_enforced:
             raise ValueError("Production requires RATE_LIMIT_SHARED_ENFORCED=true with a verified shared gateway/store limit.")
 
