@@ -155,7 +155,8 @@ def acos_safe(x: float) -> float:
 
 def _panchang_indices(moment: datetime, tropical_override: dict[str, float] | None = None) -> dict[str, int]:
     """Return the four moving Panchang limb indices at a timezone-aware instant."""
-    longs = tropical_override or tropical_longitudes(moment)
+    longs = (_validated_tropical_longitudes(tropical_override)
+             if tropical_override is not None else tropical_longitudes(moment))
     ayan = ayanamsa_lahiri_approx(moment)
     moon_sun = norm(longs["Moon"] - longs["Sun"])
     return {
@@ -171,6 +172,9 @@ def _next_limb_transition(local_dt: datetime, limb: str) -> str | None:
 
     This deliberately reports an estimate, not a certified Panchang transition.
     """
+    if limb not in {"tithi", "nakshatra", "yoga", "karana"}:
+        raise ValueError("limb must be tithi, nakshatra, yoga, or karana")
+    _validate_calculation_inputs(local_dt, 0.0, 0.0)
     initial = _panchang_indices(local_dt)[limb]
     left = local_dt
     right = local_dt + timedelta(hours=48)
