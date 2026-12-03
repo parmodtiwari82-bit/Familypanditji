@@ -251,3 +251,14 @@ This closeout records repository work and the verification boundary; it is not a
 - Remaining warning: Starlette deprecates the current `httpx` TestClient integration and recommends `httpx2`; track dependency compatibility before RC.
 - PR #94 is still open and Draft, but GitHub currently reports `mergeable=true`. It has not been merged. Passing CI is not a production deployment or mobile-device sign-off.
 - These tests validate selected reference positions and ascendant calculation, not full-chart accuracy across dates/locations, all Panchang conventions, scripture textual authenticity, rights clearance, mobile sensors, or production deployment readiness.
+
+
+## 3 December — AI Answer Engine regression and CI #500 closeout
+
+- Added provider URL validation regressions for malformed ports and IPv6 authority values, alongside the existing timeout and URL safety checks.
+- Added multilingual fallback regression coverage for Hindi, Sanskrit and English, and explicit rejection of unsupported language identifiers with HTTP 422.
+- Added a prompt-level integration assertion that the AI provider receives retrieved scripture provenance (work, edition and exact passage location) when a scripture passage is resolved.
+- Commits: `b565daf` (provider URL validation), `f979787` (URL/multilingual regressions), and `6adf0196594a72adccb44fa2310eb4eef68d37ac` (citation-context and language validation tests).
+- GitHub Actions run #500 / 47167001265 completed successfully. The API/test job passed; the production container image build passed; the container smoke test successfully exercised the bundled JPL engine through the Family Pandit Ji API.
+- This confirms the tested code paths and container startup/smoke path only. It does not certify provider answer quality, full multilingual translation quality, complete scripture corpus coverage, complete Jyotish accuracy, mobile behavior or production deployment configuration.
+- PR #94 remains open and Draft. No merge or deployment was performed.
