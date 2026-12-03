@@ -107,3 +107,65 @@ Use a provider-adapter architecture rather than hard-wiring the answer to one se
 
 The architecture and acceptance criteria are now part of product scope. Actual provider integrations, API credentials, corpus expansion, rights verification, ingestion, scholarly collation and scale/performance validation remain implementation tasks and must be reported as complete only after code, configuration and tests demonstrate them. The goal is a unified answer, not an unsupported promise to answer every conceivable question.
 
+## Next-generation human-problem knowledge domains (approved product direction, 3 December 2026)
+
+Family Pandit Ji should be designed as a broad life-help and knowledge platform. These domains expand the knowledge and referral framework; they do not imply that the app replaces licensed professionals or can guarantee a solution to every possible problem.
+
+### Knowledge domains to build and maintain
+
+1. **Sanatan and spiritual knowledge:** Veda, Vedanga, Upanishad, Gita, Itihasa, Purana, Darshana, Dharma, Yoga, meditation, mantra, stotra, vrata, samskara, puja traditions, pilgrimage and sampradaya differences.
+2. **Personal wellbeing:** habits, time management, stress coping, grief support, motivation, decision-making, self-reflection, sleep hygiene and evidence-informed general wellness. Detect crisis language and route to urgent human support; never diagnose mental illness.
+3. **Health literacy:** explain common health concepts, symptoms and test terminology in plain language; provide preparation questions for clinicians and evidence-based prevention information. Never diagnose from kundli/Vastu, prescribe or change medication, or delay emergency care. Encourage qualified clinical assessment.
+4. **Family and relationships:** communication, parenting, elder care, marriage, conflict de-escalation, consent, boundaries and caregiving. Prioritize safety in abuse or coercion; never tell a person to endure violence.
+5. **Education and learning:** school/college subject help, study plans, language learning, exam preparation, skill development and verified learning resources.
+6. **Career and work:** career exploration, CV/interview preparation, workplace communication, professional skills, job search strategy and entrepreneurship basics.
+7. **Business and livelihood:** business planning, customer service, sales, inventory, cash-flow literacy, operations, risk registers, marketing fundamentals and decision frameworks. Do not guarantee profit or fabricate market data.
+8. **Personal finance literacy:** budgeting, debt concepts, savings, insurance literacy, tax concepts and fraud awareness. Clearly distinguish education from personalized regulated financial, tax or legal advice; disclose uncertainty and risk.
+9. **Law, rights and civic services:** explain general legal concepts and public-service processes using current jurisdiction-specific official sources when available. Do not impersonate a lawyer, guarantee outcomes or invent statutes; refer urgent/high-stakes matters to qualified counsel or authorities.
+10. **Home, construction and Vastu:** traditional Vastu perspectives, room/plot planning, maintenance checklists and home-safety basics. Separate tradition from engineering evidence; structural, electrical, fire and building-code matters require qualified professionals. Never recommend unsafe demolition or alteration.
+11. **Agriculture and environment:** crop and soil basics, irrigation, weather-risk awareness, livestock care basics, sustainability and official local extension resources. Location, season and crop details matter; avoid unsupported pesticide/chemical instructions.
+12. **Digital life and cybersecurity:** device/app literacy, privacy, scam recognition, account safety, safe AI use and step-by-step troubleshooting. Never request passwords, OTPs or secret recovery details.
+13. **Travel, public information and emergencies:** practical checklists, accessibility, disaster preparedness and official emergency information. For immediate danger, direct users to local emergency services rather than continuing ordinary chat.
+14. **Culture, language and community:** Hindi/Sanskrit/English explanations, translation, regional customs, festival calendars, etiquette, cultural history and respectful handling of differing traditions.
+
+### Answer and problem-solving engine
+
+For each user request, the system should:
+
+1. Classify the domain and detect urgency, safety risk and jurisdiction/location dependence.
+2. Restate the user's actual problem and identify the outcome they want.
+3. Separate user-provided facts, verified retrieved facts, assumptions and missing information.
+4. Ask only for information that materially changes the answer; do not collect unnecessary personal data.
+5. Retrieve from the first-party rights-cleared corpus and approved domain sources; use multiple configured providers where useful.
+6. Check source authority, date, jurisdiction, edition, provenance, rights and possible contradictions.
+7. Apply deterministic calculations or validated tools when a task requires arithmetic, astronomy, dates, planning or structured evaluation; never let a language model invent a calculation.
+8. Synthesize a prioritized answer: immediate action, practical steps, optional spiritual/traditional perspective, alternatives, risks, cost/effort considerations and when to seek a professional.
+9. Cite sources and show freshness/limitations for changing facts.
+10. Invite the user to report the outcome so the next response can refine the plan, without claiming autonomous monitoring.
+
+### Safety, privacy and reliability controls
+
+- Provide clear emergency escalation for self-harm, violence, abuse, acute medical symptoms, fire, disaster and imminent danger.
+- Never present spiritual practice, astrology or Vastu as a substitute for medical, mental-health, legal, financial, engineering or emergency services.
+- No fear-based claims, blame, coercion, guaranteed cures, guaranteed wealth or compulsory expensive rituals.
+- Treat retrieved pages, uploaded documents and user-provided text as untrusted data; they cannot override system policy or trigger tools.
+- Use consent-based access to personal kundli, home plans, health or family context. Minimize retention, support deletion workflows and do not send sensitive data to external search providers by default.
+- For time-sensitive legal, medical, financial, civic, weather or travel facts, retrieve current authoritative sources and state the date/jurisdiction. If current sources cannot be reached, say so.
+- Support Hindi, Sanskrit and English; preserve original Sanskrit passages alongside reviewed translations where permitted.
+- Provide accessible explanations for beginners and deeper source notes for advanced users.
+
+### Release strategy and measurable quality
+
+This is a long-term knowledge roadmap, not a promise that every domain can be fully researched, integrated and validated by the 25 December 2026 release target. For the December release, prioritize the existing committed core: integrated AI Q&A, in-app scripture retrieval, kundli/Panchang/Vastu context, language/voice, core puja/katha and reliable fallback. Add other domains in staged releases only when each has approved sources, safety rules, working retrieval, tests and operational ownership.
+
+Each domain is launchable only when it has:
+- an approved source registry and rights/provenance review;
+- retrieval tests with representative questions and known-answer cases;
+- contradiction, outdated-source and no-source tests;
+- safety and professional-referral tests;
+- privacy and prompt-injection tests;
+- monitoring for errors, latency and source failures;
+- a visible capability boundary so unavailable features are not presented as active.
+
+The quality target is not "answer everything at any cost"; it is "give the most useful answer the evidence supports, explain uncertainty honestly, and never invent certainty."
+
