@@ -1,6 +1,7 @@
 import pytest
 from pathlib import Path
 from fastapi.testclient import TestClient
+import main
 from main import app
 
 client = TestClient(app)
@@ -858,6 +859,36 @@ def test_free_panchang_calculation_returns_location_specific_limbs():
     assert set(data["limb_ends_at"]) == {"tithi", "nakshatra", "yoga", "karana"}
     assert all(data["limb_ends_at"][limb].endswith("+05:30") for limb in data["limb_ends_at"])
     assert "आचार्य" in data["accuracy_note_hi"]
+
+
+def test_astronomy_auto_mode_reports_approximate_fallback_when_jpl_unavailable(monkeypatch):
+    monkeypatch.setattr(main, "JPL_EPHEMERIS_PATH", Path("/tmp/family-pandit-missing-de440s.bsp"))
+    monkeypatch.setattr(main.importlib.util, "find_spec", lambda name: None)
+    response = client.get("/api/panchang/calculate", params={
+        "date": "2026-11-21", "latitude": 26.4, "longitude": 80.3, "engine": "auto",
+    })
+    assert response.status_code == 200
+    engine = response.json()["engine"]
+    assert engine["id"] == "free_approximate"
+    assert engine["status"] == "approximate"
+    assert "JPL unavailable" in engine["fallback_reason"]
+
+
+def test_astronomy_explicit_jpl_mode_returns_clear_unavailable_response(monkeypatch):
+    monkeypatch.setattr(main, "JPL_EPHEMERIS_PATH", Path("/tmp/family-pandit-missing-de440s.bsp"))
+    monkeypatch.setattr(main.importlib.util, "find_spec", lambda name: None)
+    panchang = client.get("/api/panchang/calculate", params={
+        "date": "2026-11-21", "latitude": 26.4, "longitude": 80.3, "engine": "jpl",
+    })
+    kundli = client.post("/api/kundli/calculate", json={
+        "birth_date": "1990-12-10", "birth_time": "00:40",
+        "latitude": 26.4499, "longitude": 80.3319, "timezone": "Asia/Kolkata",
+        "engine": "jpl",
+    })
+    assert panchang.status_code == 503
+    assert "JPL engine unavailable" in panchang.json()["detail"]
+    assert kundli.status_code == 503
+    assert "JPL engine unavailable" in kundli.json()["detail"]
 
 
 def test_free_panchang_rejects_invalid_date_and_coordinates():
