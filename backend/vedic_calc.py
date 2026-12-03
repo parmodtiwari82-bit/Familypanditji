@@ -318,6 +318,8 @@ def parse_local_datetime(day: str, clock: str, timezone_name: str) -> datetime:
         zone = ZoneInfo(timezone_name)
         parsed_day = date.fromisoformat(day)
         parsed_time = time.fromisoformat(clock)
+        if parsed_time.tzinfo is not None:
+            raise ValueError("clock must be a local wall time without an embedded UTC offset")
     except (ValueError, ZoneInfoNotFoundError) as exc:
         raise ValueError("Use valid ISO date, local time and IANA timezone (e.g. Asia/Kolkata).") from exc
     naive = datetime.combine(parsed_day, parsed_time)
