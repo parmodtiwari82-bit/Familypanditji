@@ -62,6 +62,12 @@ def validate_runtime_config(environment: str, allowed_origins: list[str],
         raise ValueError("ASK_RATE_LIMIT_MAX must be between 1 and 10000.")
     if not 1 <= ASK_RATE_LIMIT_WINDOW_SECONDS <= 3600:
         raise ValueError("ASK_RATE_LIMIT_WINDOW_SECONDS must be between 1 and 3600.")
+    if not 1 <= COMPUTE_RATE_LIMIT_MAX <= 10000:
+        raise ValueError("COMPUTE_RATE_LIMIT_MAX must be between 1 and 10000.")
+    if not 1 <= SEARCH_RATE_LIMIT_MAX <= 10000:
+        raise ValueError("SEARCH_RATE_LIMIT_MAX must be between 1 and 10000.")
+    if not 1 <= API_RATE_LIMIT_WINDOW_SECONDS <= 3600:
+        raise ValueError("API_RATE_LIMIT_WINDOW_SECONDS must be between 1 and 3600.")
     if environment == "production":
         if not allowed_origins or "*" in allowed_origins:
             raise ValueError("Production requires explicit ALLOWED_ORIGINS; wildcard is not allowed.")
