@@ -1830,8 +1830,44 @@ def unified_search(q: str = Query(min_length=1, max_length=500), language: str =
         snippet = note or "प्रारंभिक सामग्री सूची; अपनी परंपरा के अनुसार जाँचें।"
         add_result("puja-samagri", str(checklist.get("id", "")), title, fields, snippet)
 
-    # Prefer exact titles, then title fragments, keyword hits and body matches.
-    results.sort(key=lambda item: item["_rank"])
+    # Add edition-resolved scripture passages to the same first-party search.
+    # The resolver excludes passages without verified rights/provenance metadata.
+    for passage in load_and_resolve(q, PROJECT_ROOT, min(limit, 20)):
+        results.append({
+            "type": "scripture",
+            "id": passage["passage_id"],
+            "title": passage["work_title"],
+            "snippet": passage["text_original"][:280],
+            "_rank": 1 + {"citation_resolved": 0}.get(passage.get("citation_status"), 4),
+            "source_provenance_status": "citation_resolved",
+            "source_provenance": {
+                "provenance_status": "traceable",
+                "source_ids": [passage["source_id"]],
+                "edition_ids": [passage["edition_id"]],
+                "citation_locations": [passage["location"]],
+                "rights_status": passage["rights_status"],
+                "rights_url": passage.get("rights_url"),
+                "source_access_url": passage.get("source_access_url"),
+                "textual_verification_status": passage.get("textual_verification_status"),
+            },
+            "status": "citation_resolved",
+            "citation": {
+                "work_title": passage["work_title"],
+                "edition_id": passage["edition_id"],
+                "edition_label": passage.get("edition_label"),
+                "location": passage["location"],
+                "textual_verification_status": passage.get("textual_verification_status"),
+            },
+        })
+
+    # Prefer exact titles, then verified scripture hits, then title fragments,
+    # keyword hits and body matches. Stable tie-breakers make results reproducible.
+    results.sort(key=lambda item: (
+        item["_rank"],
+        normalize_search_text(item.get("title", "")),
+        str(item.get("id", "")),
+        str(item.get("type", "")),
+    ))
     for item in results:
         item.pop("_rank", None)
     return {
