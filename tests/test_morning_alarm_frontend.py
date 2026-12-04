@@ -70,3 +70,16 @@ def test_customer_can_save_load_and_delete_multiple_named_playlist_templates():
     assert "template.item_ids.filter" in app
     assert "delete library[name]" in app
     assert "अब इसे किसी भी दिन खोलकर उस दिन के लिए सेव कर सकते हैं" in app
+
+
+def test_customer_can_export_and_import_validated_morning_alarm_backup():
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    app = (ROOT / "app.js").read_text(encoding="utf-8")
+    for element_id in ("alarmExportBackup", "alarmImportBackup", "alarmBackupFile"):
+        assert f'id="{element_id}"' in html
+    assert "familypanditji-morning-alarm-backup" in app
+    assert "URL.createObjectURL(blob)" in app
+    assert "file.size>1024*1024" in app
+    assert "validIds.has(id)" in app
+    assert "localStorage.setItem(storageKey,JSON.stringify(nextCustom))" in app
+    assert "मौजूदा अलग सूचियाँ सुरक्षित रखी गई हैं" in app
