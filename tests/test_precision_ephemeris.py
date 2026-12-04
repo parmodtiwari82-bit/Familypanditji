@@ -465,3 +465,68 @@ def test_jpl_ascendant_uses_utc_instant_greenwich_sidereal_time_and_longitude(tm
     assert observed["utc"] == local_moment.astimezone(timezone.utc)
     assert actual == pytest.approx(expected, abs=1e-10)
     assert observed["closed"] is True
+
+
+
+@pytest.mark.parametrize(
+    ("moment", "latitude", "longitude", "gast_hours"),
+    [
+        (datetime(1982, 1, 1, 0, 30, tzinfo=ZoneInfo("Asia/Kolkata")), 26.45, 80.33, 6.25),
+        (datetime(2026, 12, 4, 18, 0, tzinfo=ZoneInfo("Asia/Kolkata")), 26.45, 80.33, 5.0),
+        (datetime(2050, 6, 15, 23, 59, tzinfo=ZoneInfo("America/New_York")), 40.71, -74.01, 11.75),
+        (datetime(2040, 3, 20, 9, 15, tzinfo=ZoneInfo("Australia/Sydney")), -33.87, 151.21, 22.5),
+    ],
+)
+def test_jpl_ascendant_regression_across_dates_and_locations(
+    tmp_path, monkeypatch, moment, latitude, longitude, gast_hours
+):
+    """Exercise UTC conversion, longitude and latitude at varied dates/locations.
+
+    Fake Skyfield time values isolate the coordinate/time plumbing; this is not
+    an independent astronomical golden-value test.
+    """
+    import sys
+    import types
+    from math import atan2, cos, degrees, radians, sin, tan
+    from precision_ephemeris import calculate_tropical_ascendant
+    from vedic_calc import jd
+
+    observed = {}
+
+    class FakeInstant:
+        gast = gast_hours
+
+    class FakeTimescale:
+        def from_datetime(self, value):
+            observed["utc"] = value
+            return FakeInstant()
+
+    class FakeKernel:
+        def close(self):
+            observed["closed"] = True
+
+    fake_api = types.ModuleType("skyfield.api")
+    fake_api.load = types.SimpleNamespace(timescale=lambda builtin=True: FakeTimescale())
+    fake_api.load_file = lambda _path: FakeKernel()
+    fake_package = types.ModuleType("skyfield")
+    fake_package.api = fake_api
+    monkeypatch.setitem(sys.modules, "skyfield", fake_package)
+    monkeypatch.setitem(sys.modules, "skyfield.api", fake_api)
+
+    ephemeris = tmp_path / "de440s.bsp"
+    ephemeris.touch()
+    actual = calculate_tropical_ascendant(moment, latitude, longitude, ephemeris)
+
+    centuries = (jd(moment) - 2451545.0) / 36525.0
+    obliquity = radians(23.439291 - 0.0130042 * centuries)
+    local_sidereal = radians((gast_hours * 15.0 + longitude) % 360.0)
+    expected = degrees(atan2(
+        -cos(local_sidereal),
+        sin(local_sidereal) * cos(obliquity)
+        + tan(radians(latitude)) * sin(obliquity),
+    )) % 360.0
+
+    assert observed["utc"] == moment.astimezone(timezone.utc)
+    assert actual == pytest.approx(expected, abs=1e-10)
+    assert 0.0 <= actual < 360.0
+    assert observed["closed"] is True
