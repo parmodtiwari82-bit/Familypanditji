@@ -564,7 +564,7 @@ document.getElementById('vastuGenerate').addEventListener('click',()=>{
     if(importedLibrary!==undefined){
      if(!importedLibrary||typeof importedLibrary!=='object'||Array.isArray(importedLibrary)||Object.keys(importedLibrary).length>100)throw new Error('निजी सूचियों का प्रारूप गलत है।');
      for(const [name,entry] of Object.entries(importedLibrary)){
-      if(!name.trim()||name.length>60||!entry||typeof entry!=='object'||!Array.isArray(entry.item_ids)||entry.item_ids.length>100)throw new Error('निजी सूची में गलत डेटा है।');
+      if(!name.trim()||name.length>60||['__proto__','prototype','constructor'].includes(name)||!entry||typeof entry!=='object'||Array.isArray(entry)||!Array.isArray(entry.item_ids)||entry.item_ids.length>100)throw new Error('निजी सूची में गलत डेटा है या नाम सुरक्षित नहीं है।');
       if(entry.item_ids.some(id=>typeof id!=='string'||!validIds.has(id)))throw new Error('बैकअप में ऐसी सामग्री है जो इस कैटलॉग में उपलब्ध नहीं है।');
       nextLibrary[name]={item_ids:[...entry.item_ids],updated_at:typeof entry.updated_at==='string'?entry.updated_at:new Date().toISOString()};
      }
