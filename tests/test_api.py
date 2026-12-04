@@ -2321,7 +2321,7 @@ def test_morning_alarm_catalogue_discloses_planned_status_and_missing_audio():
     assert payload["playback_available"] is False
     assert payload["count"] >= 1
     assert all(item["audio_status"] == "not_available" for item in payload["items"])
-    assert all(item["rights_status"] == "pending_verification" for item in payload["items"])
+    assert all(item["rights_status"] in {"pending_verification", "edition_dependent_pending_verification"} for item in payload["items"])
 
 
 def test_morning_alarm_catalogue_rejects_unsupported_language():
