@@ -88,8 +88,6 @@ def tropical_longitudes(dt: datetime) -> dict[str, float]:
 
 def mean_node_longitudes(dt: datetime) -> tuple[float, float]:
     """Return mean tropical Rahu/Ketu longitudes for a timezone-aware instant."""
-    if dt.tzinfo is None or dt.utcoffset() is None:
-        raise ValueError("moment must be timezone-aware")
     days_since_j2000 = jd(dt) - 2451545.0
     rahu = norm(125.04452 - 0.0529538083 * days_since_j2000)
     return rahu, norm(rahu + 180.0)
