@@ -9,7 +9,7 @@ A subscriber can schedule a daily or selected-day alarm that starts a calm, devo
 ## User experience
 
 1. User chooses alarm time, repeat days, timezone, volume behavior, and optional gentle fade-in.
-2. User chooses a playlist mode: daily rotation, a selected mantra, or a curated morning sequence.
+2. User chooses a playlist mode: aarti only, chapter only, aarti plus chapter, daily rotation, a selected mantra, or a curated morning sequence.
 3. User can preview each audio item and its text/source before saving.
 4. At the scheduled time, show a prominent alarm notification/screen with Stop and Snooze controls.
 5. Playback continues only while the user has granted the required OS permissions; explain device-specific restrictions and provide a clear fallback.
@@ -21,9 +21,11 @@ A subscriber can schedule a daily or selected-day alarm that starts a calm, devo
 - Mahamrityunjaya Mantra
 - Selected Bhagavad Gita shloka with a concise meaning
 - Morning stotra/prarthana
+- Aarti library: Ganesha, Shiva, Hanuman, Durga and Krishna (selectable; text/audio must be rights-cleared)
+- Scripture chapter reading: selectable Bhagavad Gita chapters, with chapter-by-chapter daily rotation
 - Short positive sankalp
 
-Every item must carry language, source/edition, text, audio provenance, rights status, duration, and review status. Do not ship copyrighted recordings or translations without permission. Prefer original recordings or properly licensed/public-domain material. Sanskrit pronunciation and meaning require review; do not imply acharya approval before it exists.
+Every item (including each aarti and chapter) must carry language, source/edition, text, audio provenance, rights status, duration, and review status. Users may choose aarti-only, chapter-only, both together, or daily rotation. Do not ship copyrighted recordings or translations without permission. Prefer original recordings or properly licensed/public-domain material. Sanskrit pronunciation and meaning require review; do not imply acharya approval before it exists.
 
 ## Free vs Premium entitlement proposal
 
