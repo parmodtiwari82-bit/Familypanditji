@@ -3438,3 +3438,29 @@ def test_kundli_endpoint_rejects_invalid_birth_date_and_coordinates():
         "engine": "approximate",
     })
     assert invalid_coordinates.status_code == 422
+
+
+def test_panditji_core_user_journey_connects_katha_puja_guide_and_question_answer():
+    katha = client.get("/api/puja-katha/satyanarayan")
+    assert katha.status_code == 200
+    katha_payload = katha.json()
+    assert [chapter["id"] for chapter in katha_payload["chapters"]] == [
+        "chapter-1", "chapter-2", "chapter-3", "chapter-4", "chapter-5"
+    ]
+    assert katha_payload["audio_mode"] == "browser_speech_synthesis"
+    assert katha_payload["source_status"] == "not_primary_source_verified"
+
+    guides = client.get("/api/puja-guides", params={"q": "आरती"})
+    assert guides.status_code == 200
+    assert guides.json()["count"] >= 1
+    assert guides.json()["status"] == "catalogue_unverified_source_provenance"
+
+    answer = client.post("/api/ask", json={
+        "question": "गायत्री मंत्र बताइए",
+        "language": "hi",
+    })
+    assert answer.status_code == 200
+    answer_payload = answer.json()
+    assert answer_payload["mode"] in {"curated-beta", "ai-provider"}
+    assert answer_payload["matched_topic"]
+    assert answer_payload["answer"]
