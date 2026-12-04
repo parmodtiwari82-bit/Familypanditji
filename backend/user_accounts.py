@@ -31,6 +31,12 @@ class AccountCredentials(BaseModel):
     password: str = Field(min_length=12, max_length=128)
 
 
+class AlarmDataPayload(BaseModel):
+    weekday_playlists: dict[str, dict] = Field(default_factory=dict)
+    personal_playlists: dict[str, dict] = Field(default_factory=dict)
+    alarm_settings: dict = Field(default_factory=dict)
+
+
 def _connect():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(DB_PATH, timeout=10)
@@ -47,6 +53,11 @@ def _init_db():
             password_salt BLOB NOT NULL,
             password_hash BLOB NOT NULL,
             created_at TEXT NOT NULL
+        )""")
+        db.execute("""CREATE TABLE IF NOT EXISTS customer_alarm_data (
+            account_id TEXT PRIMARY KEY REFERENCES customer_accounts(account_id) ON DELETE CASCADE,
+            payload_json TEXT NOT NULL,
+            updated_at TEXT NOT NULL
         )""")
         db.execute("""CREATE TABLE IF NOT EXISTS customer_sessions (
             token_hash TEXT PRIMARY KEY,
@@ -172,3 +183,71 @@ def _rate_limit(key: str, limit: int):
         raise HTTPException(status_code=429, detail="बहुत अधिक प्रयास हुए। कुछ मिनट बाद पुनः प्रयास करें।")
     recent.append(now)
     _rate_windows[key] = recent
+
+
+
+def _validate_alarm_data(payload: AlarmDataPayload) -> dict:
+    import json
+    valid_day_keys = {str(i) for i in range(7)}
+    if set(payload.weekday_playlists) - valid_day_keys:
+        raise HTTPException(status_code=422, detail="दिनवार सूची में गलत दिन है।")
+    if len(payload.personal_playlists) > 100:
+        raise HTTPException(status_code=422, detail="अधिकतम 100 निजी सूचियाँ सेव की जा सकती हैं।")
+    clean_days = {}
+    for day, entry in payload.weekday_playlists.items():
+        if not isinstance(entry, dict) or not isinstance(entry.get("item_ids"), list) or len(entry["item_ids"]) > 100:
+            raise HTTPException(status_code=422, detail="दिनवार प्लेलिस्ट का प्रारूप गलत है।")
+        if any(not isinstance(item, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", item) for item in entry["item_ids"]):
+            raise HTTPException(status_code=422, detail="प्लेलिस्ट में अमान्य सामग्री ID है।")
+        name = entry.get("name", "मेरी सुबह की साधना")
+        if not isinstance(name, str) or len(name) > 60:
+            raise HTTPException(status_code=422, detail="प्लेलिस्ट का नाम अधिकतम 60 अक्षर का हो सकता है।")
+        clean_days[day] = {"name": name, "item_ids": entry["item_ids"]}
+    clean_library = {}
+    for name, entry in payload.personal_playlists.items():
+        if not isinstance(name, str) or not name.strip() or len(name) > 60 or name in {"__proto__", "prototype", "constructor"}:
+            raise HTTPException(status_code=422, detail="निजी सूची का नाम अमान्य है।")
+        if not isinstance(entry, dict) or not isinstance(entry.get("item_ids"), list) or len(entry["item_ids"]) > 100:
+            raise HTTPException(status_code=422, detail="निजी सूची का प्रारूप गलत है।")
+        if any(not isinstance(item, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", item) for item in entry["item_ids"]):
+            raise HTTPException(status_code=422, detail="निजी सूची में अमान्य सामग्री ID है।")
+        clean_library[name] = {"item_ids": entry["item_ids"]}
+    settings = payload.alarm_settings
+    if settings and (set(settings) - {"enabled", "time"} or not isinstance(settings.get("enabled"), bool)
+                     or not isinstance(settings.get("time"), str)
+                     or not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", settings["time"])):
+        raise HTTPException(status_code=422, detail="अलार्म सेटिंग का प्रारूप गलत है।")
+    if len(json.dumps({"weekday_playlists": clean_days, "personal_playlists": clean_library,
+                       "alarm_settings": settings}, ensure_ascii=False)) > 100_000:
+        raise HTTPException(status_code=413, detail="बैकअप डेटा 100 KB से बड़ा है।")
+    return {"weekday_playlists": clean_days, "personal_playlists": clean_library,
+            "alarm_settings": settings}
+
+
+@router.get("/morning-alarm")
+def get_customer_alarm_data(authorization: str | None = Header(default=None)):
+    import json
+    account = _authenticated_session(authorization)
+    with _connect() as db:
+        row = db.execute("SELECT payload_json,updated_at FROM customer_alarm_data WHERE account_id=?",
+                         (account["account_id"],)).fetchone()
+    if row is None:
+        return {"weekday_playlists": {}, "personal_playlists": {}, "alarm_settings": {},
+                "updated_at": None, "has_saved_data": False}
+    return {**json.loads(row["payload_json"]), "updated_at": row["updated_at"], "has_saved_data": True}
+
+
+@router.put("/morning-alarm")
+def save_customer_alarm_data(payload: AlarmDataPayload,
+                             authorization: str | None = Header(default=None)):
+    import json
+    account = _authenticated_session(authorization)
+    clean = _validate_alarm_data(payload)
+    encoded = json.dumps(clean, ensure_ascii=False, separators=(",", ":"))
+    updated = datetime.now(timezone.utc).isoformat()
+    with _connect() as db:
+        db.execute("""INSERT INTO customer_alarm_data(account_id,payload_json,updated_at)
+                      VALUES(?,?,?) ON CONFLICT(account_id) DO UPDATE SET
+                      payload_json=excluded.payload_json,updated_at=excluded.updated_at""",
+                   (account["account_id"], encoded, updated))
+    return {"saved": True, "updated_at": updated}
