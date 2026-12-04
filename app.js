@@ -551,8 +551,8 @@ document.getElementById('vastuGenerate').addEventListener('click',()=>{
  function makeQueue(items){
   const result=[];
   items.forEach(item=>{
-   const text=item.text_sa||item.text_hi||item.text_en;
-   if(text)result.push({text,lang:item.text_sa?'sa-IN':'hi-IN'});
+   const text=item.title_hi||item.title_en||item.id;
+   if(text)result.push({text,lang:'hi-IN'});
   });
   return result;
  }
@@ -561,7 +561,7 @@ document.getElementById('vastuGenerate').addEventListener('click',()=>{
   queue=makeQueue(items);
   if(!queue.length){status.textContent='चुनी हुई सूची में अभी सत्यापित मंत्र-पाठ उपलब्ध नहीं है। रिकॉर्डेड ऑडियो भी अभी उपलब्ध नहीं है।';return;}
   speaking=true;sayNext();
-  status.textContent='ब्राउज़र की उपलब्ध आवाज़ से मंत्र-पाठ सुनाया जा रहा है; यह रिकॉर्डेड पारंपरिक ऑडियो नहीं है।';
+  status.textContent='ब्राउज़र की आवाज़ से केवल सूची के मंत्रों के नाम सुनाए जा रहे हैं; यह मंत्र-पाठ या रिकॉर्डेड ऑडियो नहीं है।';
  }
  function checkAlarm(){
   if(!settings.enabled||document.visibilityState!=='visible')return;
