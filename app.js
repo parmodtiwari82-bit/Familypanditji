@@ -537,12 +537,14 @@ document.getElementById('vastuGenerate').addEventListener('click',()=>{
  function stopAudio(){if('speechSynthesis' in window)window.speechSynthesis.cancel();queue=[];speaking=false;}
  function getTodaysItems(){
   const day=new Date().getDay();
-  let ids=[];
+  let ids=[],hasCustomList=false;
   try{
    const saved=JSON.parse(localStorage.getItem(playlistsKey)||'{}');
-   if(saved[String(day)]&&Array.isArray(saved[String(day)].item_ids))ids=saved[String(day)].item_ids;
+   if(saved&&Object.prototype.hasOwnProperty.call(saved,String(day))&&Array.isArray(saved[String(day)].item_ids)){
+    ids=saved[String(day)].item_ids;hasCustomList=true;
+   }
   }catch(_){}
-  if(!ids.length){
+  if(!hasCustomList){
    const plan=rotation.find(x=>Number(x.weekday)===day);
    ids=plan&&Array.isArray(plan.item_ids)?plan.item_ids:[];
   }
