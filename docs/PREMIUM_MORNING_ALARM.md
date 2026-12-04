@@ -15,6 +15,42 @@ A subscriber can schedule a daily or selected-day alarm that starts a calm, devo
 5. Playback continues only while the user has granted the required OS permissions; explain device-specific restrictions and provide a clear fallback.
 6. User can disable, edit, skip a day, or delete an alarm at any time.
 
+## Default and customer-created playlists
+
+The first-run experience must include a ready-to-use **Family Pandit Ji Morning Sadhana** playlist. Customers should not need to build a playlist before setting their first alarm. The default playlist is a curated sequence and can be previewed, selected, and used immediately.
+
+Proposed default sequence (each item can be skipped or reordered by the customer):
+1. Gentle Omkar / ॐकार नाद (short, calm opening)
+2. Morning prayer and Gayatri Mantra
+3. Navagraha shanti selections (clearly labelled as devotional prayers, not guaranteed remedies)
+4. Positive sankalp / gratitude reflection
+5. Optional 2–5 minute silent meditation bell
+
+Provide additional curated starter playlists, for example:
+- Positive Energy & Inner Strength
+- Navagraha Shanti
+- Shiva Dhyan & Mahamrityunjaya
+- Hanuman Bhakti & Courage
+- Peaceful Night / Sleep Preparation
+
+**Customer playlist builder (all users):**
+- Create multiple personal playlists with a customer-chosen title and optional description.
+- Add items from the approved catalogue; remove items; reorder by drag/drop or accessible move-up/down controls.
+- Choose language, audio voice/recording, meaning on/off, item duration where supported, and repeat behavior.
+- Preview text, pronunciation/audio, source, meaning, duration, and rights/review status before adding an item.
+- Duplicate a curated playlist as a starting point; edit the copy without changing the shared default.
+- Save, rename, duplicate, archive, and delete personal playlists; choose one as the default for a specific alarm.
+- Build separate schedules for different days/times and select a different personal playlist per schedule.
+- Keep personal playlists private to their owner by default. Sharing/community playlists are out of scope until moderation, rights, and consent controls exist.
+
+**Ownership and data rules:**
+- A customer can edit their own playlists only; server-side authorization must reject cross-account reads/writes.
+- Curated Family Pandit Ji playlists are read-only templates. Customer edits create a personal copy.
+- Store playlist items as stable catalogue item IDs plus explicit order; do not copy unreviewed text/audio into user-created content.
+- Deleting a personal playlist must not delete shared catalogue items or other customers' playlists.
+- Export/delete account flows must include personal playlists and alarm schedules.
+- If an item is withdrawn for rights or safety review, prevent new scheduling and show a clear replacement notice; do not silently substitute a different mantra.
+
 ## Initial content pack
 
 - Gayatri Mantra
