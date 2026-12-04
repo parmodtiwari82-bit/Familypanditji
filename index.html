@@ -99,7 +99,13 @@
  <div class="section-title">इस दिन की सूची</div>
  <ol id="alarmPlaylistItems"></ol>
  <p id="alarmPlaylistStatus" class="hint" aria-live="polite">मंत्र सूची लोड हो रही है…</p>
- <p class="hint">सूची में ऊपर/नीचे करके क्रम बदलें और हटाएँ बटन से सामग्री निकालें। वास्तविक Android अलार्म, समय-सारणी और ऑडियो प्लेबैक अभी उपलब्ध नहीं हैं।</p>
+ <div class="section-title">सुबह का अलार्म समय</div>
+ <div class="calc-grid">
+  <label>अलार्म का समय<input id="alarmTime" type="time" value="06:00"></label>
+  <label class="row"><input id="alarmEnabled" type="checkbox"> इस ब्राउज़र में अलार्म चालू करें</label>
+ </div>
+ <div class="row fpj-inline-4"><button id="alarmSaveSettings" type="button">अलार्म सेटिंग सेव करें</button><button id="alarmPreview" class="secondary" type="button">मंत्र सुनकर जाँचें</button><button id="alarmStopAudio" class="secondary" type="button">आवाज़ रोकें</button></div>
+ <p class="hint">अभी यह वेब-ऐप का foreground reminder/वॉइस preview है: ऐप खुला और सक्रिय रहने पर ही समय जाँचा जाएगा। ब्राउज़र बंद, फोन लॉक या ऐप background में होने पर अलार्म की गारंटी नहीं है। यह native Android alarm या रिकॉर्डेड मंत्र ऑडियो नहीं है।</p>
 </section>
 <section class="panel"><div class="section-title">मंत्र पुस्तकालय</div><p class="hint">हिंदी, संस्कृत या English शब्द से मंत्र खोजें।</p><div class="row fpj-inline-4"><input class="fpj-inline-2" id="mantraSearch" type="search" placeholder="गायत्री, Gayatri…" aria-label="मंत्र खोजें"><button id="mantraSearchButton" class="secondary" type="button">खोजें</button></div><p id="mantraStatus" class="hint">मंत्र-संग्रह लोड हो रहा है…</p><div id="mantraList" class="grid"></div><p class="hint">मंत्र-पाठ और उच्चारण अपनी परंपरा के योग्य आचार्य से सत्यापित करें।</p></section>
 
