@@ -431,3 +431,79 @@ document.getElementById('vastuGenerate').addEventListener('click',()=>{
  });
  window.addEventListener('pagehide',()=>{stopCamera();if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}});
 })(); 
+
+
+// Morning Mantra Alarm playlist editor. Personal lists stay on this device only.
+(function initMorningAlarmPlaylists(){
+ const daySelect=document.getElementById('alarmWeekday');
+ const nameInput=document.getElementById('alarmPlaylistName');
+ const itemSelect=document.getElementById('alarmCatalogueItem');
+ const list=document.getElementById('alarmPlaylistItems');
+ const status=document.getElementById('alarmPlaylistStatus');
+ const addButton=document.getElementById('alarmAddItem');
+ const saveButton=document.getElementById('alarmSavePlaylist');
+ const resetButton=document.getElementById('alarmResetDefault');
+ if(!daySelect||!nameInput||!itemSelect||!list||!status||!addButton||!saveButton||!resetButton)return;
+ const storageKey='familypanditji.morningAlarm.playlists.v1';
+ let catalogue=[],rotation=[],custom={},currentIds=[];
+ let currentDay=Number(daySelect.value);
+ const labels={hi:'title_hi',en:'title_en',sa:'title_sa'};
+ function titleFor(item){return item?.title_hi||item?.title_en||item?.id||'अज्ञात सामग्री';}
+ function defaultFor(day){return rotation.find(x=>Number(x.weekday)===Number(day))||{playlist_title_hi:'सुबह की साधना',item_ids:[]};}
+ function saveLocal(){try{localStorage.setItem(storageKey,JSON.stringify(custom));return true;}catch(_){status.textContent='इस ब्राउज़र में स्थानीय सेव उपलब्ध नहीं; सूची सेव नहीं हुई।';return false;}}
+ function render(){
+  list.replaceChildren();
+  currentIds.forEach((id,index)=>{
+   const item=catalogue.find(x=>x.id===id);if(!item)return;
+   const li=document.createElement('li');
+   const label=document.createElement('span');label.textContent=titleFor(item)+' ';
+   li.append(label);
+   const up=document.createElement('button');up.type='button';up.className='secondary';up.textContent='↑';up.setAttribute('aria-label',titleFor(item)+' ऊपर करें');up.disabled=index===0;
+   up.addEventListener('click',()=>{[currentIds[index-1],currentIds[index]]=[currentIds[index],currentIds[index-1]];render();});
+   const down=document.createElement('button');down.type='button';down.className='secondary';down.textContent='↓';down.setAttribute('aria-label',titleFor(item)+' नीचे करें');down.disabled=index===currentIds.length-1;
+   down.addEventListener('click',()=>{[currentIds[index+1],currentIds[index]]=[currentIds[index],currentIds[index+1]];render();});
+   const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='हटाएँ';remove.addEventListener('click',()=>{currentIds.splice(index,1);render();});
+   li.append(up,down,remove);list.append(li);
+  });
+  if(!currentIds.length){const li=document.createElement('li');li.textContent='इस दिन की सूची खाली है। ऊपर से मंत्र/आरती जोड़ें।';list.append(li);}
+ }
+ function loadDay(day){
+  currentDay=Number(day);
+  const saved=custom[String(currentDay)];
+  const fallback=defaultFor(currentDay);
+  currentIds=(saved?Array.isArray(saved.item_ids)?saved.item_ids:[]:fallback.item_ids).filter(id=>catalogue.some(x=>x.id===id));
+  nameInput.value=saved?.name||fallback.playlist_title_hi||'सुबह की साधना';
+  render();
+  status.textContent=saved?'आपकी इस डिवाइस पर सेव की गई कस्टम सूची खुली है।':'Family Pandit Ji की डिफ़ॉल्ट दैनिक सूची खुली है। बदलाव सेव करने पर आपकी कस्टम सूची बनेगी।';
+ }
+ daySelect.addEventListener('change',()=>loadDay(daySelect.value));
+ addButton.addEventListener('click',()=>{
+  const id=itemSelect.value;
+  if(!id)return;
+  if(currentIds.includes(id)){status.textContent='यह सामग्री सूची में पहले से है।';return;}
+  currentIds.push(id);render();status.textContent='सामग्री जोड़ दी गई। बदलाव सुरक्षित करने के लिए सूची सेव करें।';
+ });
+ saveButton.addEventListener('click',()=>{
+  const name=nameInput.value.trim()||defaultFor(currentDay).playlist_title_hi||'मेरी सुबह की साधना';
+  custom[String(currentDay)]={name,item_ids:[...currentIds],updated_at:new Date().toISOString()};
+  if(saveLocal())status.textContent='इस डिवाइस पर '+daySelect.options[daySelect.selectedIndex].text+' की कस्टम सूची सेव हो गई।';
+ });
+ resetButton.addEventListener('click',()=>{
+  delete custom[String(currentDay)];
+  if(saveLocal())loadDay(currentDay);
+ });
+ fetch('/api/morning-alarm/catalogue?language=hi').then(response=>{
+  if(!response.ok)throw new Error('मंत्र कैटलॉग उपलब्ध नहीं है');
+  return response.json();
+ }).then(data=>{
+  catalogue=Array.isArray(data.items)?data.items:[];
+  rotation=Array.isArray(data.default_weekly_rotation)?data.default_weekly_rotation:[];
+  itemSelect.replaceChildren();
+  catalogue.forEach(item=>{
+   const option=document.createElement('option');option.value=item.id;option.textContent=titleFor(item)+' • '+(item.content_type||'सामग्री')+' • ऑडियो '+(item.audio_status==='available'?'उपलब्ध':'अभी उपलब्ध नहीं');
+   itemSelect.append(option);
+  });
+  try{const stored=localStorage.getItem(storageKey);if(stored){const parsed=JSON.parse(stored);if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))custom=parsed;}}catch(_){status.textContent='पुरानी स्थानीय सूची पढ़ी नहीं जा सकी; डिफ़ॉल्ट सूची दिखाई जाएगी।';}
+  loadDay(currentDay);
+ }).catch(error=>{status.textContent='मंत्र सूची लोड नहीं हुई: '+error.message;});
+})();
