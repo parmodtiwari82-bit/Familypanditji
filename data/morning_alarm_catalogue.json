@@ -1,19 +1,23 @@
 {
   "feature_id": "pandit-ji-morning-alarm",
   "title": "Pandit Ji Morning Alarm",
-  "feature_status": "planned_not_implemented",
+  "feature_status": "planned_content_catalogue_expanded_native_playback_not_implemented",
   "playback_available": false,
   "schedule_api_available": false,
   "native_alarm_required": true,
-  "note_hi": "यह अभी नियोजित सुविधा है। वास्तविक अलार्म और ऑडियो प्लेबैक उपलब्ध नहीं हैं। Android native implementation, अनुमति और डिवाइस परीक्षण आवश्यक हैं।",
-  "note_en": "This feature is planned only. Alarm scheduling and audio playback are not available yet; native Android implementation, permissions and device testing are required.",
+  "note_hi": "आरती और ग्रंथ-अध्याय के चयन विकल्प कैटलॉग में जोड़े गए हैं। यह अभी सामग्री/प्लेबैक की उपलब्धता नहीं दर्शाता; वास्तविक अलार्म और ऑडियो प्लेबैक के लिए Android native implementation, अनुमतियाँ, अधिकार-जाँच और डिवाइस परीक्षण आवश्यक हैं।",
+  "note_en": "Aarti and scripture-chapter choices are now listed in the catalogue. This does not mean content or playback is available; native Android implementation, permissions, rights checks and device testing are still required.",
   "items": [
     {
       "id": "gayatri-mantra",
       "title_hi": "गायत्री मंत्र",
       "title_en": "Gayatri Mantra",
       "title_sa": "गायत्री मन्त्र",
-      "available_languages": ["hi", "sa", "en"],
+      "available_languages": [
+        "hi",
+        "sa",
+        "en"
+      ],
       "content_status": "source_review_required",
       "rights_status": "pending_verification",
       "audio_status": "not_available",
@@ -24,7 +28,11 @@
       "title_hi": "महामृत्युंजय मंत्र",
       "title_en": "Mahamrityunjaya Mantra",
       "title_sa": "महामृत्युञ्जय मन्त्र",
-      "available_languages": ["hi", "sa", "en"],
+      "available_languages": [
+        "hi",
+        "sa",
+        "en"
+      ],
       "content_status": "source_review_required",
       "rights_status": "pending_verification",
       "audio_status": "not_available",
@@ -35,7 +43,11 @@
       "title_hi": "श्रीमद्भगवद्गीता का प्रातः श्लोक",
       "title_en": "Bhagavad Gita morning shloka",
       "title_sa": "श्रीमद्भगवद्गीतायाः प्रातःश्लोकः",
-      "available_languages": ["hi", "sa", "en"],
+      "available_languages": [
+        "hi",
+        "sa",
+        "en"
+      ],
       "content_status": "verse_selection_required",
       "rights_status": "pending_verification",
       "audio_status": "not_available",
@@ -46,11 +58,146 @@
       "title_hi": "प्रातः प्रार्थना",
       "title_en": "Morning prayer",
       "title_sa": "प्रातः प्रार्थना",
-      "available_languages": ["hi", "sa", "en"],
+      "available_languages": [
+        "hi",
+        "sa",
+        "en"
+      ],
       "content_status": "draft_required",
       "rights_status": "pending_verification",
       "audio_status": "not_available",
       "review_status": "not_reviewed"
+    },
+    {
+      "id": "ganesh-aarti",
+      "content_type": "aarti",
+      "deity": "Ganesha",
+      "title_hi": "श्री गणेश जी की आरती",
+      "title_en": "Ganesha Aarti",
+      "title_sa": "श्रीगणेशस्य आरती",
+      "available_languages": [
+        "hi",
+        "sa"
+      ],
+      "content_status": "lyrics_source_review_required",
+      "rights_status": "pending_verification",
+      "audio_status": "not_available",
+      "review_status": "not_reviewed"
+    },
+    {
+      "id": "shiv-aarti",
+      "content_type": "aarti",
+      "deity": "Shiva",
+      "title_hi": "भगवान शिव की आरती",
+      "title_en": "Shiva Aarti",
+      "title_sa": "शिवस्य आरती",
+      "available_languages": [
+        "hi",
+        "sa"
+      ],
+      "content_status": "lyrics_source_review_required",
+      "rights_status": "pending_verification",
+      "audio_status": "not_available",
+      "review_status": "not_reviewed"
+    },
+    {
+      "id": "hanuman-aarti",
+      "content_type": "aarti",
+      "deity": "Hanuman",
+      "title_hi": "श्री हनुमान जी की आरती",
+      "title_en": "Hanuman Aarti",
+      "title_sa": "हनुमतः आरती",
+      "available_languages": [
+        "hi",
+        "sa"
+      ],
+      "content_status": "lyrics_source_review_required",
+      "rights_status": "pending_verification",
+      "audio_status": "not_available",
+      "review_status": "not_reviewed"
+    },
+    {
+      "id": "durga-aarti",
+      "content_type": "aarti",
+      "deity": "Durga",
+      "title_hi": "माँ दुर्गा की आरती",
+      "title_en": "Durga Aarti",
+      "title_sa": "दुर्गायाः आरती",
+      "available_languages": [
+        "hi",
+        "sa"
+      ],
+      "content_status": "lyrics_source_review_required",
+      "rights_status": "pending_verification",
+      "audio_status": "not_available",
+      "review_status": "not_reviewed"
+    },
+    {
+      "id": "krishna-aarti",
+      "content_type": "aarti",
+      "deity": "Krishna",
+      "title_hi": "श्री कृष्ण जी की आरती",
+      "title_en": "Krishna Aarti",
+      "title_sa": "श्रीकृष्णस्य आरती",
+      "available_languages": [
+        "hi",
+        "sa"
+      ],
+      "content_status": "lyrics_source_review_required",
+      "rights_status": "pending_verification",
+      "audio_status": "not_available",
+      "review_status": "not_reviewed"
+    },
+    {
+      "id": "gita-chapter-12",
+      "content_type": "scripture_chapter",
+      "work": "Bhagavad Gita",
+      "chapter": 12,
+      "title_hi": "श्रीमद्भगवद्गीता — अध्याय 12 (भक्ति योग)",
+      "title_en": "Bhagavad Gita — Chapter 12 (Bhakti Yoga)",
+      "title_sa": "श्रीमद्भगवद्गीता — द्वादशोऽध्यायः",
+      "available_languages": [
+        "hi",
+        "sa",
+        "en"
+      ],
+      "content_status": "edition_and_translation_selection_required",
+      "rights_status": "edition_dependent_pending_verification",
+      "audio_status": "not_available",
+      "review_status": "not_reviewed"
+    },
+    {
+      "id": "gita-chapter-15",
+      "content_type": "scripture_chapter",
+      "work": "Bhagavad Gita",
+      "chapter": 15,
+      "title_hi": "श्रीमद्भगवद्गीता — अध्याय 15 (पुरुषोत्तम योग)",
+      "title_en": "Bhagavad Gita — Chapter 15 (Purushottama Yoga)",
+      "title_sa": "श्रीमद्भगवद्गीता — पञ्चदशोऽध्यायः",
+      "available_languages": [
+        "hi",
+        "sa",
+        "en"
+      ],
+      "content_status": "edition_and_translation_selection_required",
+      "rights_status": "edition_dependent_pending_verification",
+      "audio_status": "not_available",
+      "review_status": "not_reviewed"
     }
+  ],
+  "playlist_modes": [
+    "aarti_only",
+    "chapter_only",
+    "aarti_and_chapter",
+    "daily_rotation",
+    "custom_sequence"
+  ],
+  "sequence_options": [
+    "greeting",
+    "scripture_chapter",
+    "aarti",
+    "mantra",
+    "meaning",
+    "sankalpa"
   ]
 }
