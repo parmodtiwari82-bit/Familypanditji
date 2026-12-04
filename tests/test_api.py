@@ -3377,3 +3377,63 @@ def test_jpl_panchang_endpoint_fails_closed_when_transition_engine_unavailable(m
 
     assert response.status_code == 503
     assert "JPL Panchang transition calculation unavailable" in response.json()["detail"]
+
+
+
+def test_kundli_and_panchang_http_endpoints_work_together_without_storing_birth_data():
+    birth = {
+        "birth_date": "1990-12-10",
+        "birth_time": "00:40",
+        "latitude": 26.4499,
+        "longitude": 80.3319,
+        "timezone": "Asia/Kolkata",
+        "engine": "approximate",
+    }
+    kundli = client.post("/api/kundli/calculate", json=birth)
+    assert kundli.status_code == 200
+    chart = kundli.json()
+    assert chart["data_retention"] == "not_stored_by_this_endpoint"
+    assert chart["timezone"] == "Asia/Kolkata"
+    assert len(chart["houses"]) == 12
+    assert {"Sun", "Moon", "Rahu", "Ketu"} <= set(chart["planets"])
+    assert chart["engine"]["mode"] == "approximate"
+
+    panchang = client.get("/api/panchang/calculate", params={
+        "date": "2026-12-04",
+        "time": "08:00",
+        "latitude": 26.4499,
+        "longitude": 80.3319,
+        "timezone_name": "Asia/Kolkata",
+        "engine": "approximate",
+    })
+    assert panchang.status_code == 200
+    daily = panchang.json()
+    assert daily["date"] == "2026-12-04"
+    assert daily["timezone"] == "Asia/Kolkata"
+    assert daily["engine"]["mode"] == "approximate"
+    assert daily["tithi_number"] in range(1, 31)
+    assert daily["nakshatra"] and daily["yoga"] and daily["karana"]
+    assert daily["sunrise_sunset_status"] == "noaa_simplified_approximation"
+    assert daily["transition_times_status"] != "jpl_de440s_with_approximate_lahiri_conventions"
+
+
+def test_kundli_endpoint_rejects_invalid_birth_date_and_coordinates():
+    invalid_date = client.post("/api/kundli/calculate", json={
+        "birth_date": "1990-02-30",
+        "birth_time": "00:40",
+        "latitude": 26.4499,
+        "longitude": 80.3319,
+        "timezone": "Asia/Kolkata",
+        "engine": "approximate",
+    })
+    assert invalid_date.status_code == 422
+
+    invalid_coordinates = client.post("/api/kundli/calculate", json={
+        "birth_date": "1990-12-10",
+        "birth_time": "00:40",
+        "latitude": 126.0,
+        "longitude": 80.3319,
+        "timezone": "Asia/Kolkata",
+        "engine": "approximate",
+    })
+    assert invalid_coordinates.status_code == 422
