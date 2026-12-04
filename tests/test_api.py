@@ -33,6 +33,14 @@ def test_satyanarayan_katha_demo_has_five_chapters_and_discloses_narration_statu
     assert all(chapter["text_hi"] for chapter in payload["chapters"])
 
 
+def test_local_ollama_provider_can_be_configured_without_api_key():
+    assert main.ai_provider_is_configured("", "qwen2.5-coder:7b", "http://localhost:11434/v1")
+    assert main.ai_provider_is_configured("", "llama3.2", "http://127.0.0.1:11434/v1")
+    assert not main.ai_provider_is_configured("", "", "http://localhost:11434/v1")
+    assert not main.ai_provider_is_configured("", "remote-model", "https://api.example.com/v1")
+    assert main.ai_provider_is_configured("secret", "remote-model", "https://api.example.com/v1")
+
+
 def test_health_reports_service_and_ai_configuration():
     response = client.get("/health")
     assert response.status_code == 200
