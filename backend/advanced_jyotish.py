@@ -210,12 +210,17 @@ def calculate_advanced_jyotish(local_birth: datetime, latitude: float, longitude
         }
         for name, value in sidereal.items()
     }
+    vimshottari = calculate_vimshottari(local_birth, sidereal["Moon"])
+    if uses_supplied_ephemeris:
+        vimshottari["calculation"] = (
+            "approximate_dates_from_supplied_ephemeris_moon_longitude_with_approximate_lahiri"
+        )
     return {
         "birth_datetime_local": local_birth.isoformat(),
         "lagna_sidereal_longitude_degrees": round(sidereal["Lagna"], 4) if "Lagna" in sidereal else None,
         "navamsa_d9": navamsa,
         "divisional_charts": calculate_divisional_charts(sidereal),
-        "vimshottari": calculate_vimshottari(local_birth, sidereal["Moon"]),
+        "vimshottari": vimshottari,
         "calculation": (
             "advanced_derivations_from_supplied_ephemeris_with_approximate_lahiri"
             if uses_supplied_ephemeris
