@@ -549,7 +549,8 @@ document.getElementById('vastuGenerate').addEventListener('click',()=>{
     const data=JSON.parse(await file.text());
     if(!data||data.format!=='familypanditji-morning-alarm-backup'||data.version!==1)throw new Error('यह Family Pandit Ji का मान्य बैकअप नहीं है।');
     const validIds=new Set(catalogue.map(item=>item.id));
-    const nextCustom={...custom},nextLibrary={...library};\n    let nextAlarmSettings=null;\n    if(data.alarm_settings!==undefined){const candidate=data.alarm_settings;if(!candidate||typeof candidate!=='object'||Array.isArray(candidate)||typeof candidate.enabled!=='boolean'||typeof candidate.time!=='string'||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(candidate.time))throw new Error('अलार्म सेटिंग का प्रारूप गलत है।');nextAlarmSettings={enabled:candidate.enabled,time:candidate.time};}
+    const nextCustom={...custom},nextLibrary={...library};
+    let nextAlarmSettings=null;\n    if(data.alarm_settings!==undefined){const candidate=data.alarm_settings;if(!candidate||typeof candidate!=='object'||Array.isArray(candidate)||typeof candidate.enabled!=='boolean'||typeof candidate.time!=='string'||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(candidate.time))throw new Error('अलार्म सेटिंग का प्रारूप गलत है।');nextAlarmSettings={enabled:candidate.enabled,time:candidate.time};}
     const importedDays=data.weekday_playlists;
     if(importedDays!==undefined){
      if(!importedDays||typeof importedDays!=='object'||Array.isArray(importedDays))throw new Error('दिनवार सूची का प्रारूप गलत है।');
