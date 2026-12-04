@@ -52,3 +52,38 @@ def test_morning_alarm_catalogue_fails_closed_when_catalogue_is_missing(tmp_path
 
     assert response.status_code == 503
     assert response.json()["detail"] == "Morning alarm catalogue is unavailable."
+
+
+
+def test_lakshmi_mantras_aarti_and_friday_rotation_are_in_catalogue():
+    response = client.get("/api/morning-alarm/catalogue", params={"language": "hi"})
+
+    assert response.status_code == 200
+    payload = response.json()
+    items = {item["id"]: item for item in payload["items"]}
+
+    for item_id in ("lakshmi-beej-mantra", "mahalakshmi-mantra", "lakshmi-gayatri-mantra"):
+        assert items[item_id]["content_type"] == "mantra"
+        assert items[item_id]["deity"] == "Lakshmi"
+        assert items[item_id]["audio_status"] == "not_available"
+        assert items[item_id]["rights_status"] == "pending_verification"
+
+    assert items["lakshmi-aarti"]["content_type"] == "aarti"
+    assert items["lakshmi-aarti"]["deity"] == "Lakshmi"
+
+    friday = next(day for day in payload["default_weekly_rotation"] if day["weekday"] == 5)
+    assert friday["day_hi"] == "शुक्रवार"
+    assert {"lakshmi-beej-mantra", "mahalakshmi-mantra", "lakshmi-aarti"} <= set(friday["item_ids"])
+
+
+def test_default_weekly_rotation_and_customer_playlist_customization_are_declared():
+    response = client.get("/api/morning-alarm/catalogue", params={"language": "hi"})
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert [day["weekday"] for day in payload["default_weekly_rotation"]] == list(range(7))
+    customization = payload["customer_playlist_customization"]
+    assert customization["allow_create_multiple"] is True
+    assert customization["allow_add_remove_reorder_items"] is True
+    assert customization["allow_assign_playlist_by_weekday"] is True
+    assert customization["backend_api_implemented"] is False
