@@ -81,5 +81,6 @@ def test_customer_can_export_and_import_validated_morning_alarm_backup():
     assert "URL.createObjectURL(blob)" in app
     assert "file.size>1024*1024" in app
     assert "validIds.has(id)" in app
+    assert "['__proto__','prototype','constructor'].includes(name)" in app
     assert "localStorage.setItem(storageKey,JSON.stringify(nextCustom))" in app
     assert "मौजूदा अलग सूचियाँ सुरक्षित रखी गई हैं" in app
