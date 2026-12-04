@@ -35,3 +35,14 @@ def test_customer_account_deletion_requires_password_and_explicit_confirmation()
     assert "window.confirm(" in app
     assert "request('/me','DELETE',{password:pass})" in app
     assert "आपका खाता और उससे जुड़ा क्लाउड डेटा स्थायी रूप से हटा दिया गया है।" in app
+
+
+
+def test_privacy_notice_matches_customer_account_and_local_data_behavior():
+    privacy = (ROOT / "privacy.html").read_text(encoding="utf-8")
+    app = (ROOT / "app.js").read_text(encoding="utf-8")
+    assert "ईमेल सत्यापन, password reset/recovery और MFA अभी उपलब्ध नहीं हैं" in privacy
+    assert "क्लाउड प्लेलिस्ट" in privacy
+    assert "मेरा खाता स्थायी रूप से हटाएँ" in privacy
+    assert "local playlists" in privacy
+    assert "token=null;password.value='';setSignedIn(null);" in app
