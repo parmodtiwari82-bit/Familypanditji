@@ -139,3 +139,26 @@ def test_ai_answer_without_retrieved_passages_is_explicitly_unverified(monkeypat
     # The route passes only retrieved catalogue/scripture evidence; the AI adapter
     # adds its own explicit no-match placeholder when this context is empty.
     assert captured["context"] == ""
+
+def test_unresolved_scripture_warning_is_explicit_in_all_supported_languages(monkeypatch):
+    async def fabricated_citation(question, language, context):
+        return "Unsupported claim [Bhagavad Gita, Fake Edition, Chapter 99, Verse 99]."
+
+    monkeypatch.setattr(backend_main, "ask_ai", fabricated_citation)
+    expected_warnings = {
+        "hi": "शास्त्र से प्रमाणित न मानें",
+        "sa": "शास्त्रेण प्रमाणितः इति न मन्यताम्",
+        "en": "Do not treat the answer claim as scripturally proven",
+    }
+
+    for language, expected_warning in expected_warnings.items():
+        response = client.post(
+            "/api/ask",
+            json={"question": "धर्मक्षेत्रे कुरुक्षेत्रे", "language": language},
+        )
+
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["source_status"] == "ai_answer_with_unresolved_scripture_citation_removed"
+        assert "Fake Edition" not in payload["answer"]
+        assert expected_warning in payload["answer"]
