@@ -70,7 +70,7 @@ Set these environment variables on the server (do not put secrets in Git):
 - `AI_TIMEOUT_SECONDS`: request timeout (default 25)
 - `ALLOWED_ORIGINS`: comma-separated production frontend origins; use `*` only for local development
 
-The backend calls `/chat/completions`. If the key/model is missing or the provider errors, it falls back to the local knowledge library. The API health endpoint reveals only whether credentials are configured, never the key.
+The backend calls `/chat/completions`. For a free local provider, install Ollama on the same computer as the backend, download a suitable instruction-following model, then set `AI_BASE_URL=http://127.0.0.1:11434/v1`, `AI_MODEL` to the exact installed model tag, and leave `AI_API_KEY` empty. Ollama exposes an OpenAI-compatible endpoint and does not require a key for local use. Keep the backend and Ollama on the same machine: `localhost` on a hosted server refers to that server, not your phone or laptop. For remote providers, set the provider key in the server's secret manager. If the key/model is missing or the provider errors, the backend falls back to the local knowledge library. Health and trust status report provider readiness without exposing credentials.
 
 ## Tests
 
