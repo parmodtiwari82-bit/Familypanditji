@@ -406,10 +406,14 @@ def test_mean_nodes_match_between_low_precision_and_jpl_paths(moment):
     assert mean_node_longitudes(moment) == low_precision_mean_node_longitudes(moment)
 
 
-def test_mean_node_calculations_reject_naive_datetimes():
+def test_jpl_mean_node_calculation_rejects_naive_datetime():
+    with pytest.raises(ValueError, match="timezone-aware"):
+        mean_node_longitudes(datetime(2026, 12, 4, 12, 0))
+
+
+def test_low_precision_mean_node_keeps_legacy_naive_local_time_compatibility():
     from vedic_calc import mean_node_longitudes as low_precision_mean_node_longitudes
 
-    naive = datetime(2026, 12, 4, 12, 0)
-    for node_function in (mean_node_longitudes, low_precision_mean_node_longitudes):
-        with pytest.raises(ValueError, match="timezone-aware"):
-            node_function(naive)
+    rahu, ketu = low_precision_mean_node_longitudes(datetime(2026, 12, 4, 12, 0))
+    assert 0 <= rahu < 360
+    assert abs(((ketu - rahu) % 360) - 180) < 1e-9
