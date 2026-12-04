@@ -20,7 +20,7 @@ from fastapi import APIRouter, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
 router = APIRouter(prefix="/api/account", tags=["customer accounts"])
-DB_PATH = Path(os.getenv("USER_ACCOUNTS_DB", str(Path(__file__).resolve().parent / "data" / "user_accounts.sqlite3"))).expanduser()
+DB_PATH = Path(os.getenv("USER_ACCOUNTS_DB", "/tmp/familypanditji/user_accounts.sqlite3")).expanduser()
 SESSION_DAYS = 30
 PBKDF2_ITERATIONS = 310_000
 _EMAIL = re.compile(r"^[^\s@]{1,64}@[^\s@.]+(?:\.[^\s@.]+)+$")
