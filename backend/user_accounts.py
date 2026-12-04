@@ -90,6 +90,8 @@ def _password_hash(password: str, salt: bytes) -> bytes:
 def _new_session(db: sqlite3.Connection, account_id: str) -> str:
     token = secrets.token_urlsafe(32)
     now = datetime.now(timezone.utc)
+    # Opportunistically remove expired bearer sessions whenever a new login is created.
+    db.execute("DELETE FROM customer_sessions WHERE expires_at<=?", (now.isoformat(),))
     db.execute(
         "INSERT INTO customer_sessions(token_hash,account_id,expires_at,created_at) VALUES(?,?,?,?)",
         (hashlib.sha256(token.encode()).hexdigest(), account_id,
