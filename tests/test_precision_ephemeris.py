@@ -424,6 +424,7 @@ def test_jpl_ascendant_uses_utc_instant_greenwich_sidereal_time_and_longitude(tm
     import types
     from math import atan2, cos, degrees, radians, sin, tan
     from precision_ephemeris import calculate_tropical_ascendant
+    from vedic_calc import jd
 
     observed = {}
     class FakeInstant:
