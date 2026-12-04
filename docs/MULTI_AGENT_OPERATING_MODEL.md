@@ -28,11 +28,16 @@ Role instructions live in `.github/agents/*.agent.md`. These are reusable agent 
 - Approximate astrology calculations must be labelled approximate until validated against trusted reference cases.
 - Device-specific alarm/background audio behavior requires real Android device testing; CI/API tests are not proof of native playback.
 
-## Activation requirements
-To run these roles as autonomous coding workers, the repository owner must have an eligible coding-agent product enabled (for example, GitHub Copilot coding agent where available) and grant only the minimum repository permissions. If an external model runner is chosen instead, it requires a model credential stored as a repository/environment secret and may incur API charges. Do not add a credential or enable billing automatically.
+## Zero-cost activation path
+See [FREE_MULTI_AGENT_SETUP.md](FREE_MULTI_AGENT_SETUP.md) for the step-by-step route.
+
+- Preferred: run GitHub Copilot CLI on the user's own laptop/desktop and select a locally hosted Ollama model. This avoids paid model API inference; the user's hardware and electricity are still required.
+- Alternative: Copilot Free CLI has limited AI usage and a documented fleet concurrency limit of 2. Stop when the free allowance is exhausted; never enable usage-based billing.
+- GitHub Copilot Cloud Agent is not part of the Free plan. Do not enable it or any paid plan for this project.
+- GitHub Actions are used for deterministic CI only. They cannot create code autonomously without a model runtime.
 
 ## Current status
 - Specialist role files and operating rules: defined in this repository.
-- Autonomous parallel workers: **not activated/verified**.
+- Free execution instructions: documented in `docs/FREE_MULTI_AGENT_SETUP.md`.
+- Autonomous parallel workers: **not yet started or verified**; local setup must be completed on the user's computer.
 - Existing GitHub Actions: validation/CI only; they do not independently author code.
-- Required next verification: check whether Copilot coding agent/custom agent profiles are available for this repository and confirm the owner's preferred no-cost execution path.
