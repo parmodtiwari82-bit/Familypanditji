@@ -747,7 +747,7 @@ document.getElementById('vastuGenerate').addEventListener('click',()=>{
  login.addEventListener('click',()=>authenticate('login'));
  logout.addEventListener('click',async()=>{
   try{await request('/logout','POST');}catch(_){}
-  token=null;setSignedIn(null);
+  token=null;password.value='';setSignedIn(null);
  });
  removeAccount.addEventListener('click',async()=>{
   if(!token)return;
