@@ -33,7 +33,9 @@ def test_visual_pandit_camera_stops_tracks_and_does_not_upload_photos():
     assert "stream.getTracks().forEach(track=>track.stop())" in app
     assert "window.addEventListener('pagehide'" in app
     assert "URL.revokeObjectURL" in app
-    assert "fetch(" not in app[app.index("initVisualPanditGuide"):]
+    visual_start = app.index("// Visual Pandit Guide")
+    visual_end = app.index("// Morning Mantra Alarm", visual_start)
+    assert "fetch(" not in app[visual_start:visual_end]
 
     # The current feature is deliberately a local preview, not an AI vision claim.
     html = (ROOT / "index.html").read_text(encoding="utf-8")
