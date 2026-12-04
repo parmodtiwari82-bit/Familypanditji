@@ -23,7 +23,7 @@ Default database path: `/tmp/familypanditji/user_accounts.sqlite3`. This is ephe
 
 - Email ownership verification and password reset/recovery are not implemented.
 - Account deletion is available in the customer UI: the customer must re-enter the current password and confirm a permanent deletion prompt. The API deletes the account and cascades its sessions and cloud alarm data.
-- The in-process IP throttle is only a development guard. Production must enforce shared registration/login rate limits at a trusted gateway.
+- The in-process IP throttle uses a 5-minute window and caps its in-memory IP-key table at 1,024 entries, pruning expired keys at capacity. It is still only a development guard: entries are process-local and may be evicted under pressure. Production must enforce shared registration/login rate limits at a trusted gateway.
 - Production deployment must use HTTPS, persistent encrypted storage/backups, secret management, monitoring, and operational recovery procedures.
 - No social login, MFA, family profiles, or admin account console.
 - Browser sessions are bearer-token based, not HttpOnly-cookie based; do not store tokens in localStorage.
