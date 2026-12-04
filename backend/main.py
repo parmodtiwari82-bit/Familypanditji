@@ -1008,7 +1008,7 @@ def health():
         "status": "ok",
         "service": "ai-family-pandit-ji",
         "version": APP_VERSION,
-        "ai_configured": bool(AI_API_KEY and AI_MODEL),
+        "ai_configured": ai_provider_is_configured(AI_API_KEY, AI_MODEL, AI_BASE_URL),
     }
 
 @app.get("/api/trust/status")
@@ -1037,7 +1037,7 @@ def trust_status():
     return {
         "service": "ai-family-pandit-ji",
         "environment": APP_ENV,
-        "ai_provider_configured": bool(AI_API_KEY and AI_MODEL),
+        "ai_provider_configured": ai_provider_is_configured(AI_API_KEY, AI_MODEL, AI_BASE_URL),
         "content_review": {
             "status": "source_provenance_required",
             "knowledge_entries": len(entries),
