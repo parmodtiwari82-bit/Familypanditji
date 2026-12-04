@@ -33,6 +33,20 @@ JPL_EPHEMERIS_PATH = Path(os.getenv("JPL_EPHEMERIS_PATH", str(PROJECT_ROOT / "ba
 AI_API_KEY = os.getenv("AI_API_KEY", "").strip()
 AI_BASE_URL = os.getenv("AI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
 AI_MODEL = os.getenv("AI_MODEL", "").strip()
+
+
+def ai_provider_is_configured(api_key: str, model: str, base_url: str) -> bool:
+    """Allow keyless local Ollama; require credentials for non-local providers."""
+    if not model.strip():
+        return False
+    try:
+        host = (urlsplit(base_url).hostname or "").lower()
+    except ValueError:
+        return False
+    local_hosts = {"localhost", "127.0.0.1", "::1"}
+    return bool(api_key.strip()) or host in local_hosts
+
+
 ADMIN_API_TOKEN = os.getenv("ADMIN_API_TOKEN", "").strip()
 NADI_SCAN_UPLOAD_ENABLED = os.getenv("NADI_SCAN_UPLOAD_ENABLED", "false").strip().lower() == "true"
 NADI_SCAN_STORAGE_DIR = Path(os.getenv("NADI_SCAN_STORAGE_DIR", str(PROJECT_ROOT / "private_uploads" / "nadi_scans"))).expanduser()
@@ -493,7 +507,7 @@ def filter_unresolved_scripture_citations(answer: str, passages: list[dict[str, 
 
 
 async def ask_ai(question: str, language: str, context: str) -> str | None:
-    if not AI_API_KEY or not AI_MODEL:
+    if not ai_provider_is_configured(AI_API_KEY, AI_MODEL, AI_BASE_URL):
         return None
     system_prompt = (
         "You are AI Family Pandit Ji, a thoughtful multilingual life-guidance assistant rooted in Sanatan values. "
@@ -547,7 +561,9 @@ async def ask_ai(question: str, language: str, context: str) -> str | None:
         "temperature": 0.3,
         "max_tokens": 700,
     }
-    headers = {"Authorization": f"Bearer {AI_API_KEY}", "Content-Type": "application/json"}
+    headers = {"Content-Type": "application/json"}
+    if AI_API_KEY:
+        headers["Authorization"] = f"Bearer {AI_API_KEY}"
     try:
         async with httpx.AsyncClient(timeout=AI_TIMEOUT_SECONDS) as client:
             response = await client.post(f"{AI_BASE_URL}/chat/completions", json=payload, headers=headers)
@@ -906,7 +922,7 @@ def release_readiness():
     """Return an honest production checklist; beta code must not self-certify as launched."""
     checks = {
         "production_environment": APP_ENV == "production",
-        "ai_provider_configured": bool(AI_API_KEY and AI_MODEL),
+        "ai_provider_configured": ai_provider_is_configured(AI_API_KEY, AI_MODEL, AI_BASE_URL),
         "explicit_cors_origins": bool(ALLOWED_ORIGINS) and "*" not in ALLOWED_ORIGINS,
         "live_panchang_engine": False,
         "validated_jyotish_engine": False,
