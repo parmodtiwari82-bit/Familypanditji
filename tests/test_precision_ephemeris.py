@@ -355,3 +355,41 @@ def test_transition_search_rejects_invalid_interval():
     start = datetime(2026, 11, 21, tzinfo=timezone.utc)
     with pytest.raises(ValueError, match="transition search interval must be positive"):
         _find_first_index_transition(start, start, 0, lambda _probe: 0)
+
+
+def test_de440s_positions_match_independent_daily_ephemeris_reference():
+    """Compare JPL DE440s output with published Swiss Ephemeris daily positions.
+
+    Reference: https://astralatlas.org/graphic-ephemeris
+    Geocentric apparent tropical longitudes, 2026-12-04 00:00 UTC,
+    rounded to 0.01 degree. This is a cross-ephemeris regression check,
+    not a certification of every date or the Vedic conventions layered on top.
+    """
+    from pathlib import Path
+    from precision_ephemeris import calculate_tropical_longitudes
+
+    kernel = Path(__file__).resolve().parents[1] / "backend" / "data" / "ephemeris" / "de440s.bsp"
+    if not kernel.is_file():
+        pytest.skip("CI/local DE440s kernel is not installed")
+
+    moment = datetime(2026, 12, 4, 0, 0, tzinfo=timezone.utc)
+    expected = {
+        "Sun": 251.83,
+        "Moon": 194.98,
+        "Mercury": 236.46,
+        "Venus": 209.78,
+        "Mars": 153.02,
+        "Jupiter": 146.89,
+        "Saturn": 7.98,
+    }
+    actual = calculate_tropical_longitudes(moment, kernel)
+
+    assert set(actual) == set(expected)
+    for body, reference_degrees in expected.items():
+        # Allow for reference rounding and small implementation/frame differences.
+        difference = abs((actual[body] - reference_degrees + 180.0) % 360.0 - 180.0)
+        assert difference < 0.15, (
+            f"{body} longitude differs from independent reference: "
+            f"actual={actual[body]:.5f}, reference={reference_degrees:.2f}, "
+            f"difference={difference:.5f} degrees"
+        )
