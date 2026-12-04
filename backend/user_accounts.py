@@ -1,0 +1,174 @@
+"""Minimal first-party customer accounts: PBKDF2 passwords and opaque revocable sessions.
+
+Email ownership is NOT verified by this module. Production rollout also needs HTTPS,
+shared persistent storage, email verification/recovery and shared rate limiting.
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import os
+import re
+import secrets
+import sqlite3
+import time
+import uuid
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from fastapi import APIRouter, Header, HTTPException, Request
+from pydantic import BaseModel, Field
+
+router = APIRouter(prefix="/api/account", tags=["customer accounts"])
+DB_PATH = Path(os.getenv("USER_ACCOUNTS_DB", str(Path(__file__).resolve().parent / "data" / "user_accounts.sqlite3"))).expanduser()
+SESSION_DAYS = 30
+PBKDF2_ITERATIONS = 310_000
+_EMAIL = re.compile(r"^[^\s@]{1,64}@[^\s@.]+(?:\.[^\s@.]+)+$")
+
+
+class AccountCredentials(BaseModel):
+    email: str = Field(min_length=5, max_length=254)
+    password: str = Field(min_length=12, max_length=128)
+
+
+def _connect():
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    connection = sqlite3.connect(DB_PATH, timeout=10)
+    connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys=ON")
+    return connection
+
+
+def _init_db():
+    with _connect() as db:
+        db.execute("""CREATE TABLE IF NOT EXISTS customer_accounts (
+            account_id TEXT PRIMARY KEY,
+            email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            password_salt BLOB NOT NULL,
+            password_hash BLOB NOT NULL,
+            created_at TEXT NOT NULL
+        )""")
+        db.execute("""CREATE TABLE IF NOT EXISTS customer_sessions (
+            token_hash TEXT PRIMARY KEY,
+            account_id TEXT NOT NULL REFERENCES customer_accounts(account_id) ON DELETE CASCADE,
+            expires_at TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        )""")
+        db.execute("CREATE INDEX IF NOT EXISTS idx_customer_sessions_account ON customer_sessions(account_id)")
+        db.execute("CREATE INDEX IF NOT EXISTS idx_customer_sessions_expiry ON customer_sessions(expires_at)")
+
+
+_init_db()
+
+
+def _normal_email(value: str) -> str:
+    email = value.strip().lower()
+    if not _EMAIL.fullmatch(email):
+        raise HTTPException(status_code=422, detail="मान्य ईमेल पता दर्ज करें।")
+    return email
+
+
+def _password_hash(password: str, salt: bytes) -> bytes:
+    return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, PBKDF2_ITERATIONS)
+
+
+def _new_session(db: sqlite3.Connection, account_id: str) -> str:
+    token = secrets.token_urlsafe(32)
+    now = datetime.now(timezone.utc)
+    db.execute(
+        "INSERT INTO customer_sessions(token_hash,account_id,expires_at,created_at) VALUES(?,?,?,?)",
+        (hashlib.sha256(token.encode()).hexdigest(), account_id,
+         (now + timedelta(days=SESSION_DAYS)).isoformat(), now.isoformat()),
+    )
+    return token
+
+
+def _public_account(row: sqlite3.Row) -> dict:
+    return {"id": row["account_id"], "email": row["email"], "email_verified": False,
+            "created_at": row["created_at"]}
+
+
+def _authenticated_session(authorization: str | None):
+    scheme, _, token = (authorization or "").partition(" ")
+    if scheme.lower() != "bearer" or not token or len(token) > 256:
+        raise HTTPException(status_code=401, detail="लॉगिन आवश्यक है।")
+    token_hash = hashlib.sha256(token.encode()).hexdigest()
+    now = datetime.now(timezone.utc).isoformat()
+    with _connect() as db:
+        row = db.execute(
+            """SELECT a.account_id,a.email,a.created_at,s.token_hash
+               FROM customer_sessions s JOIN customer_accounts a ON a.account_id=s.account_id
+               WHERE s.token_hash=? AND s.expires_at>?""", (token_hash, now)
+        ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=401, detail="लॉगिन सत्र अमान्य या समाप्त है।")
+    return row
+
+
+@router.post("/register", status_code=201)
+def register_account(payload: AccountCredentials, request: Request):
+    email = _normal_email(payload.email)
+    # Basic per-IP throttle; production must also enforce a shared gateway limit.
+    client_ip = request.client.host if request.client else "unknown"
+    _rate_limit("register:" + client_ip, limit=5)
+    salt = secrets.token_bytes(16)
+    digest = _password_hash(payload.password, salt)
+    account_id = str(uuid.uuid4())
+    now = datetime.now(timezone.utc).isoformat()
+    try:
+        with _connect() as db:
+            db.execute(
+                "INSERT INTO customer_accounts(account_id,email,password_salt,password_hash,created_at) VALUES(?,?,?,?,?)",
+                (account_id, email, salt, digest, now),
+            )
+            token = _new_session(db, account_id)
+            row = db.execute("SELECT account_id,email,created_at FROM customer_accounts WHERE account_id=?", (account_id,)).fetchone()
+    except sqlite3.IntegrityError:
+        raise HTTPException(status_code=409, detail="इस ईमेल से खाता पहले से मौजूद है।") from None
+    return {"access_token": token, "token_type": "bearer", "expires_in": SESSION_DAYS * 86400,
+            "account": _public_account(row), "notice": "ईमेल सत्यापन अभी उपलब्ध नहीं है।"}
+
+
+@router.post("/login")
+def login_account(payload: AccountCredentials, request: Request):
+    email = _normal_email(payload.email)
+    client_ip = request.client.host if request.client else "unknown"
+    _rate_limit("login:" + client_ip, limit=10)
+    with _connect() as db:
+        row = db.execute("SELECT * FROM customer_accounts WHERE email=?", (email,)).fetchone()
+        # Perform a dummy PBKDF2 for unknown accounts to reduce account-enumeration timing differences.
+        salt = row["password_salt"] if row else bytes(16)
+        expected = row["password_hash"] if row else bytes(32)
+        valid = hmac.compare_digest(_password_hash(payload.password, salt), expected)
+        if not row or not valid:
+            raise HTTPException(status_code=401, detail="ईमेल या पासवर्ड सही नहीं है।")
+        token = _new_session(db, row["account_id"])
+        account = _public_account(row)
+    return {"access_token": token, "token_type": "bearer", "expires_in": SESSION_DAYS * 86400, "account": account}
+
+
+@router.get("/me")
+def current_account(authorization: str | None = Header(default=None)):
+    row = _authenticated_session(authorization)
+    return {"account": {"id": row["account_id"], "email": row["email"],
+                        "email_verified": False, "created_at": row["created_at"]}}
+
+
+@router.post("/logout", status_code=204)
+def logout_account(authorization: str | None = Header(default=None)):
+    row = _authenticated_session(authorization)
+    with _connect() as db:
+        db.execute("DELETE FROM customer_sessions WHERE token_hash=?", (row["token_hash"],))
+    return None
+
+
+_rate_windows: dict[str, list[float]] = {}
+
+
+def _rate_limit(key: str, limit: int):
+    now = time.monotonic()
+    recent = [stamp for stamp in _rate_windows.get(key, []) if now - stamp < 300]
+    if len(recent) >= limit:
+        raise HTTPException(status_code=429, detail="बहुत अधिक प्रयास हुए। कुछ मिनट बाद पुनः प्रयास करें।")
+    recent.append(now)
+    _rate_windows[key] = recent
