@@ -6,6 +6,7 @@ import user_accounts
 
 def test_customer_register_login_me_and_logout_are_scoped_to_opaque_sessions(tmp_path, monkeypatch):
     monkeypatch.setattr(user_accounts, "DB_PATH", tmp_path / "accounts.sqlite3")
+    user_accounts._rate_windows.clear()
     user_accounts._init_db()
     client = TestClient(main.app)
 
