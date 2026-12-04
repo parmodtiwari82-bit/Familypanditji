@@ -97,7 +97,7 @@ class OllamaLocalCheckTests(unittest.TestCase):
         mocked_urlopen.return_value = Response()
         ok, message = check_ollama("http://127.0.0.1:11434/v1", "qwen2.5:7b")
         self.assertFalse(ok)
-        self.assertIn("AttributeError", message)
+        self.assertIn("invalid model catalogue", message)
         self.assertEqual(mocked_urlopen.call_count, 1)
 
 
