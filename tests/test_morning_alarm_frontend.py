@@ -31,7 +31,8 @@ def test_morning_alarm_playlist_editor_is_present_and_device_local():
 
 def test_morning_alarm_ui_does_not_claim_native_alarm_or_audio_ready():
     html = (ROOT / "index.html").read_text(encoding="utf-8")
-    assert "वास्तविक Android अलार्म, समय-सारणी और ऑडियो प्लेबैक अभी उपलब्ध नहीं हैं" in html
+    assert "फोन लॉक या ऐप background में होने पर अलार्म की गारंटी नहीं है" in html
+    assert "native Android alarm या रिकॉर्डेड मंत्र ऑडियो नहीं है" in html
 
 
 
