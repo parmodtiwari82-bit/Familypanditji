@@ -41,11 +41,28 @@ def test_local_ollama_provider_can_be_configured_without_api_key():
     assert main.ai_provider_is_configured("secret", "remote-model", "https://api.example.com/v1")
 
 
-def test_health_reports_service_and_ai_configuration():
-    response = client.get("/health")
-    assert response.status_code == 200
-    assert response.json()["service"] == "ai-family-pandit-ji"
-    assert "ai_configured" in response.json()
+def test_health_and_trust_status_recognize_local_ollama_without_api_key(monkeypatch):
+    monkeypatch.setattr(main, "AI_API_KEY", "")
+    monkeypatch.setattr(main, "AI_MODEL", "llama3.2")
+    monkeypatch.setattr(main, "AI_BASE_URL", "http://127.0.0.1:11434/v1")
+
+    health = client.get("/health")
+    assert health.status_code == 200
+    assert health.json()["service"] == "ai-family-pandit-ji"
+    assert health.json()["ai_configured"] is True
+
+    trust = client.get("/api/trust/status")
+    assert trust.status_code == 200
+    assert trust.json()["ai_provider_configured"] is True
+
+
+def test_health_reports_unconfigured_remote_provider_without_key(monkeypatch):
+    monkeypatch.setattr(main, "AI_API_KEY", "")
+    monkeypatch.setattr(main, "AI_MODEL", "remote-model")
+    monkeypatch.setattr(main, "AI_BASE_URL", "https://ai.example.test/v1")
+
+    assert client.get("/health").json()["ai_configured"] is False
+    assert client.get("/api/trust/status").json()["ai_provider_configured"] is False
 
 
 def test_security_headers_are_present_and_api_responses_are_not_cached():
