@@ -393,3 +393,23 @@ def test_de440s_positions_match_independent_daily_ephemeris_reference():
             f"actual={actual[body]:.5f}, reference={reference_degrees:.2f}, "
             f"difference={difference:.5f} degrees"
         )
+
+
+@pytest.mark.parametrize("moment", [
+    datetime(1982, 1, 1, 0, 30, tzinfo=timezone.utc),
+    datetime(2026, 12, 4, 12, 0, tzinfo=ZoneInfo("Asia/Kolkata")),
+    datetime(2050, 6, 15, 23, 59, tzinfo=ZoneInfo("America/New_York")),
+])
+def test_mean_nodes_match_between_low_precision_and_jpl_paths(moment):
+    from vedic_calc import mean_node_longitudes as low_precision_mean_node_longitudes
+
+    assert mean_node_longitudes(moment) == low_precision_mean_node_longitudes(moment)
+
+
+def test_mean_node_calculations_reject_naive_datetimes():
+    from vedic_calc import mean_node_longitudes as low_precision_mean_node_longitudes
+
+    naive = datetime(2026, 12, 4, 12, 0)
+    for node_function in (mean_node_longitudes, low_precision_mean_node_longitudes):
+        with pytest.raises(ValueError, match="timezone-aware"):
+            node_function(naive)
