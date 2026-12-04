@@ -51,3 +51,10 @@ def test_foreground_alarm_controls_and_voice_preview_are_explicitly_limited():
     assert "ब्राउज़र बंद, फोन लॉक या ऐप background में होने पर अलार्म की गारंटी नहीं है" in html
     assert "केवल सूची के मंत्रों के नाम सुनाए जा रहे हैं" in app
     assert "यह मंत्र-पाठ या रिकॉर्डेड ऑडियो नहीं है" in app
+
+
+def test_empty_custom_playlist_is_respected_instead_of_falling_back_to_default():
+    app = (ROOT / "app.js").read_text(encoding="utf-8")
+    assert "hasCustomList=false" in app
+    assert "Object.prototype.hasOwnProperty.call(saved,String(day))" in app
+    assert "if(!hasCustomList)" in app
