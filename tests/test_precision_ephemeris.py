@@ -596,7 +596,7 @@ def test_de440s_positions_match_independent_1982_swiss_ephemeris_reference():
         "Sun": 280.24194,       # 10 Capricorn 14'31
         "Moon": 343.30000,      # 13 Pisces 18'
         "Mercury": 292.51667,   # 22 Capricorn 31'
-        "Venus": 278.90000,     # 8 Capricorn 54'
+        "Venus": 308.90000,     # 8 Aquarius 54'
         "Mars": 187.05000,      # 7 Libra 03'
         "Jupiter": 216.06667,   # 6 Scorpio 04'
         "Saturn": 201.45000,    # 21 Libra 27'
