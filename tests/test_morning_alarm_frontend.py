@@ -84,3 +84,6 @@ def test_customer_can_export_and_import_validated_morning_alarm_backup():
     assert "['__proto__','prototype','constructor'].includes(name)" in app
     assert "localStorage.setItem(storageKey,JSON.stringify(nextCustom))" in app
     assert "मौजूदा अलग सूचियाँ सुरक्षित रखी गई हैं" in app
+    assert "alarm_settings:alarmSettings" in app
+    assert "nextAlarmSettings={enabled:candidate.enabled,time:candidate.time}" in app
+    assert "familypanditji.morningAlarm.settings.v1" in app
