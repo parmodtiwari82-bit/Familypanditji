@@ -31,6 +31,10 @@ class AccountCredentials(BaseModel):
     password: str = Field(min_length=12, max_length=128)
 
 
+class AccountDeletePayload(BaseModel):
+    password: str = Field(min_length=12, max_length=128)
+
+
 class AlarmDataPayload(BaseModel):
     weekday_playlists: dict[str, dict] = Field(default_factory=dict)
     personal_playlists: dict[str, dict] = Field(default_factory=dict)
@@ -170,6 +174,24 @@ def logout_account(authorization: str | None = Header(default=None)):
     row = _authenticated_session(authorization)
     with _connect() as db:
         db.execute("DELETE FROM customer_sessions WHERE token_hash=?", (row["token_hash"],))
+    return None
+
+
+@router.delete("/me", status_code=204)
+def delete_customer_account(payload: AccountDeletePayload,
+                             authorization: str | None = Header(default=None)):
+    """Permanently delete the authenticated account and its playlists/sessions."""
+    session = _authenticated_session(authorization)
+    with _connect() as db:
+        account = db.execute(
+            "SELECT account_id,password_salt,password_hash FROM customer_accounts WHERE account_id=?",
+            (session["account_id"],),
+        ).fetchone()
+        if account is None or not hmac.compare_digest(
+            _password_hash(payload.password, account["password_salt"]), account["password_hash"]
+        ):
+            raise HTTPException(status_code=403, detail="खाता हटाने के लिए सही पासवर्ड दर्ज करें।")
+        db.execute("DELETE FROM customer_accounts WHERE account_id=?", (session["account_id"],))
     return None
 
 
