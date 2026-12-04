@@ -12,7 +12,7 @@ The first customer-account API is mounted at `/api/account`:
 - SQLite tables use foreign keys; deleting an account cascades to its sessions.
 - Passwords and session tokens are never returned by profile endpoints.
 
-Default database path: `backend/data/user_accounts.sqlite3`. Set `USER_ACCOUNTS_DB` to a persistent writable path in deployment. Back up this database securely and restrict filesystem access.
+Default database path: `/tmp/familypanditji/user_accounts.sqlite3` (ephemeral and not suitable for production persistence). Set `USER_ACCOUNTS_DB` to a persistent writable path or managed database volume in deployment. Back up this database securely and restrict filesystem access.
 
 ## Not yet production-ready
 
