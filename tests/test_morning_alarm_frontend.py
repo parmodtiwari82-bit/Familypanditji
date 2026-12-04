@@ -58,3 +58,15 @@ def test_empty_custom_playlist_is_respected_instead_of_falling_back_to_default()
     assert "hasCustomList=false" in app
     assert "Object.prototype.hasOwnProperty.call(saved,String(day))" in app
     assert "if(!hasCustomList)" in app
+
+
+def test_customer_can_save_load_and_delete_multiple_named_playlist_templates():
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    app = (ROOT / "app.js").read_text(encoding="utf-8")
+    for element_id in ("alarmSavedPlaylist", "alarmSaveTemplate", "alarmLoadTemplate", "alarmDeleteTemplate"):
+        assert f'id="{element_id}"' in html
+    assert "familypanditji.morningAlarm.library.v1" in app
+    assert "library[name]={item_ids:[...currentIds]" in app
+    assert "template.item_ids.filter" in app
+    assert "delete library[name]" in app
+    assert "अब इसे किसी भी दिन खोलकर उस दिन के लिए सेव कर सकते हैं" in app
