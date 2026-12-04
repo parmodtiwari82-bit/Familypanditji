@@ -573,3 +573,41 @@ def test_jpl_ascendant_is_invariant_to_timezone_representation_of_same_instant(
 
     assert values[0] == pytest.approx(values[1], abs=1e-10)
     assert values[0] == pytest.approx(values[2], abs=1e-10)
+
+
+
+def test_de440s_positions_match_independent_1982_swiss_ephemeris_reference():
+    """Cross-check a second epoch against Astrodienst's Swiss Ephemeris table.
+
+    Source: https://www.astro.com/swisseph/ae/1900/ae_1982.pdf
+    January 1, 1982, 00:00 UT, geocentric tropical positions. The published
+    table is based on Swiss Ephemeris/JPL DE441; this is a DE440s regression
+    comparison, not certification of all dates or Vedic conventions.
+    """
+    from pathlib import Path
+    from precision_ephemeris import calculate_tropical_longitudes
+
+    kernel = Path(__file__).resolve().parents[1] / "backend" / "data" / "ephemeris" / "de440s.bsp"
+    if not kernel.is_file():
+        pytest.skip("CI/local DE440s kernel is not installed")
+
+    moment = datetime(1982, 1, 1, 0, 0, tzinfo=timezone.utc)
+    expected = {
+        "Sun": 280.24194,       # 10 Capricorn 14'31
+        "Moon": 253.30000,      # 13 Sagittarius 18'
+        "Mercury": 292.51667,   # 22 Capricorn 31'
+        "Venus": 278.90000,     # 8 Capricorn 54'
+        "Mars": 187.05000,      # 7 Libra 03'
+        "Jupiter": 216.06667,   # 6 Scorpio 04'
+        "Saturn": 201.45000,    # 21 Libra 27'
+    }
+    actual = calculate_tropical_longitudes(moment, kernel)
+
+    assert set(actual) == set(expected)
+    for body, reference_degrees in expected.items():
+        difference = abs((actual[body] - reference_degrees + 180.0) % 360.0 - 180.0)
+        assert difference < 0.15, (
+            f"{body} longitude differs from 1982 independent reference: "
+            f"actual={actual[body]:.5f}, reference={reference_degrees:.5f}, "
+            f"difference={difference:.5f} degrees"
+        )
