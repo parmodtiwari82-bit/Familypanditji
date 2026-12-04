@@ -172,3 +172,30 @@ def test_new_login_purges_expired_sessions(tmp_path, monkeypatch):
         assert db.execute(
             "SELECT 1 FROM customer_sessions WHERE token_hash=?", (old_hash,)
         ).fetchone() is None
+
+
+def test_account_rate_limit_sweeps_expired_keys_when_capacity_is_reached(monkeypatch):
+    user_accounts._rate_windows.clear()
+    monkeypatch.setattr(user_accounts.time, "monotonic", lambda: 1000.0)
+    user_accounts._rate_windows.update({
+        f"old:{index}": [100.0] for index in range(user_accounts._MAX_RATE_LIMIT_KEYS)
+    })
+
+    user_accounts._rate_limit("new:client", limit=5)
+
+    assert "new:client" in user_accounts._rate_windows
+    assert len(user_accounts._rate_windows) == 1
+
+
+def test_account_rate_limit_caps_active_ip_keys(monkeypatch):
+    user_accounts._rate_windows.clear()
+    monkeypatch.setattr(user_accounts.time, "monotonic", lambda: 1000.0)
+    user_accounts._rate_windows.update({
+        f"active:{index}": [999.0] for index in range(user_accounts._MAX_RATE_LIMIT_KEYS)
+    })
+
+    user_accounts._rate_limit("new:client", limit=5)
+
+    assert len(user_accounts._rate_windows) == user_accounts._MAX_RATE_LIMIT_KEYS
+    assert "new:client" in user_accounts._rate_windows
+    assert "active:0" not in user_accounts._rate_windows
