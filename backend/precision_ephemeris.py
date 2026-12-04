@@ -28,6 +28,8 @@ BODY_KEYS = {
 
 def mean_node_longitudes(moment: datetime) -> tuple[float, float]:
     """Return approximate mean Rahu and opposite Ketu longitudes."""
+    if moment.tzinfo is None or moment.utcoffset() is None:
+        raise ValueError("moment must be timezone-aware")
     days_since_j2000 = jd(moment) - 2451545.0
     rahu = norm(125.04452 - 0.0529538083 * days_since_j2000)
     return rahu, norm(rahu + 180.0)
