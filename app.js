@@ -494,6 +494,16 @@ document.getElementById('vastuGenerate').addEventListener('click',()=>{
   render();
   status.textContent=saved?'आपकी इस डिवाइस पर सेव की गई कस्टम सूची खुली है।':'Family Pandit Ji की डिफ़ॉल्ट दैनिक सूची खुली है। बदलाव सेव करने पर आपकी कस्टम सूची बनेगी।';
  }
+ window.addEventListener('familypanditji:alarm-data-imported',()=>{
+  try{
+   const savedDays=JSON.parse(localStorage.getItem(storageKey)||'{}');
+   const savedLibrary=JSON.parse(localStorage.getItem(libraryKey)||'{}');
+   custom=savedDays&&typeof savedDays==='object'&&!Array.isArray(savedDays)?savedDays:{};
+   library=savedLibrary&&typeof savedLibrary==='object'&&!Array.isArray(savedLibrary)?savedLibrary:{};
+   renderLibrary();loadDay(currentDay);
+   status.textContent='क्लाउड की दिनवार और निजी सूचियाँ स्क्रीन पर अपडेट हो गई हैं।';
+  }catch(_){status.textContent='क्लाउड सूचियाँ पढ़ी नहीं जा सकीं। पेज reload करके फिर प्रयास करें।';}
+ });
  daySelect.addEventListener('change',()=>loadDay(daySelect.value));
  addButton.addEventListener('click',()=>{
   const id=itemSelect.value;
@@ -793,7 +803,9 @@ document.getElementById('vastuGenerate').addEventListener('click',()=>{
    localStorage.setItem(keys.days,JSON.stringify(data.weekday_playlists||{}));
    localStorage.setItem(keys.library,JSON.stringify(data.personal_playlists||{}));
    localStorage.setItem(keys.settings,JSON.stringify(data.alarm_settings||{}));
-   show('क्लाउड सूचियाँ इस डिवाइस पर आ गई हैं। इन्हें स्क्रीन पर दिखाने के लिए पेज reload करें।');
+   window.dispatchEvent(new Event('familypanditji:alarm-data-imported'));
+   window.dispatchEvent(new Event('familypanditji:alarm-settings-imported'));
+   show('क्लाउड की दिनवार सूची, निजी सूचियाँ और अलार्म सेटिंग इस डिवाइस पर लागू हो गई हैं।');
   }catch(error){show('क्लाउड डेटा नहीं मिला: '+error.message);}
   finally{download.disabled=false;}
  });
