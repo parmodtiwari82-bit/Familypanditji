@@ -525,9 +525,13 @@ def test_jyotish_guide_matches_available_calculation_apis_and_discloses_limits()
         "advanced_jyotish": "POST /api/jyotish/advanced",
     }
     assert {item["id"] for item in payload["required_inputs"]} == {
-        "birth_date", "birth_time", "latitude", "longitude", "timezone"
+        "birth_date", "birth_time", "latitude", "longitude"
     }
-    assert {item["id"] for item in payload["optional_inputs"]} == {"engine"}
+    optional_inputs = {item["id"]: item for item in payload["optional_inputs"]}
+    assert set(optional_inputs) == {"timezone", "engine"}
+    assert optional_inputs["timezone"]["required"] is False
+    assert optional_inputs["timezone"]["default"] == "Asia/Kolkata"
+    assert optional_inputs["engine"]["required"] is False
     assert "सहमति" in payload["privacy"]
     assert payload["data_retention"] == "not_stored_by_calculation_endpoints"
     assert any("अनुमानित" in item for item in payload["limitations"])
