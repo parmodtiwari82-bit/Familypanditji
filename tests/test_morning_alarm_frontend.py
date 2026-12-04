@@ -87,3 +87,6 @@ def test_customer_can_export_and_import_validated_morning_alarm_backup():
     assert "alarm_settings:alarmSettings" in app
     assert "nextAlarmSettings={enabled:candidate.enabled,time:candidate.time}" in app
     assert "familypanditji.morningAlarm.settings.v1" in app
+    assert "localStorage.setItem('familypanditji.morningAlarm.settings.v1',JSON.stringify(nextAlarmSettings))" in app
+    assert "familypanditji:alarm-settings-imported" in app
+    assert "loadSavedSettings();checkAlarm();" in app
