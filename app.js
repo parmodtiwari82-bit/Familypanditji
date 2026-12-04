@@ -529,6 +529,54 @@ document.getElementById('vastuGenerate').addEventListener('click',()=>{
   delete library[name];
   if(saveLibrary())status.textContent='“'+name+'” आपकी निजी सूची से हटा दी गई। पहले से दिन पर लगी सूची अलग बनी रहेगी।';
  });
+ const exportButton=document.getElementById('alarmExportBackup');
+ const importButton=document.getElementById('alarmImportBackup');
+ const backupFile=document.getElementById('alarmBackupFile');
+ if(exportButton&&importButton&&backupFile){
+  exportButton.addEventListener('click',()=>{
+   const payload={format:'familypanditji-morning-alarm-backup',version:1,exported_at:new Date().toISOString(),weekday_playlists:custom,personal_playlists:library};
+   const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+   const url=URL.createObjectURL(blob),link=document.createElement('a');
+   link.href=url;link.download='familypanditji-morning-alarm-backup.json';
+   document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+   status.textContent='आपकी कस्टम दिनवार और निजी सूचियों का बैकअप डाउनलोड किया गया।';
+  });
+  importButton.addEventListener('click',()=>backupFile.click());
+  backupFile.addEventListener('change',async()=>{
+   const file=backupFile.files&&backupFile.files[0];if(!file)return;
+   try{
+    if(file.size>1024*1024)throw new Error('बैकअप फ़ाइल 1 MB से बड़ी है।');
+    const data=JSON.parse(await file.text());
+    if(!data||data.format!=='familypanditji-morning-alarm-backup'||data.version!==1)throw new Error('यह Family Pandit Ji का मान्य बैकअप नहीं है।');
+    const validIds=new Set(catalogue.map(item=>item.id));
+    const nextCustom={...custom},nextLibrary={...library};
+    const importedDays=data.weekday_playlists;
+    if(importedDays!==undefined){
+     if(!importedDays||typeof importedDays!=='object'||Array.isArray(importedDays))throw new Error('दिनवार सूची का प्रारूप गलत है।');
+     for(const [day,entry] of Object.entries(importedDays)){
+      if(!/^[0-6]$/.test(day)||!entry||typeof entry!=='object'||!Array.isArray(entry.item_ids)||entry.item_ids.length>100)throw new Error('दिनवार सूची में गलत डेटा है।');
+      if(entry.item_ids.some(id=>typeof id!=='string'||!validIds.has(id)))throw new Error('बैकअप में ऐसी सामग्री है जो इस कैटलॉग में उपलब्ध नहीं है।');
+      const name=typeof entry.name==='string'?entry.name.slice(0,60):'मेरी सुबह की साधना';
+      nextCustom[day]={name,item_ids:[...entry.item_ids],updated_at:typeof entry.updated_at==='string'?entry.updated_at:new Date().toISOString()};
+     }
+    }
+    const importedLibrary=data.personal_playlists;
+    if(importedLibrary!==undefined){
+     if(!importedLibrary||typeof importedLibrary!=='object'||Array.isArray(importedLibrary)||Object.keys(importedLibrary).length>100)throw new Error('निजी सूचियों का प्रारूप गलत है।');
+     for(const [name,entry] of Object.entries(importedLibrary)){
+      if(!name.trim()||name.length>60||!entry||typeof entry!=='object'||!Array.isArray(entry.item_ids)||entry.item_ids.length>100)throw new Error('निजी सूची में गलत डेटा है।');
+      if(entry.item_ids.some(id=>typeof id!=='string'||!validIds.has(id)))throw new Error('बैकअप में ऐसी सामग्री है जो इस कैटलॉग में उपलब्ध नहीं है।');
+      nextLibrary[name]={item_ids:[...entry.item_ids],updated_at:typeof entry.updated_at==='string'?entry.updated_at:new Date().toISOString()};
+     }
+    }
+    localStorage.setItem(storageKey,JSON.stringify(nextCustom));
+    localStorage.setItem(libraryKey,JSON.stringify(nextLibrary));
+    custom=nextCustom;library=nextLibrary;renderLibrary();loadDay(currentDay);
+    status.textContent='बैकअप सफलतापूर्वक आयात हुआ। मौजूदा अलग सूचियाँ सुरक्षित रखी गई हैं।';
+   }catch(error){status.textContent='बैकअप आयात नहीं हुआ: '+error.message;}
+   finally{backupFile.value='';}
+  });
+ }
  fetch('/api/morning-alarm/catalogue?language=hi').then(response=>{
   if(!response.ok)throw new Error('मंत्र कैटलॉग उपलब्ध नहीं है');
   return response.json();
