@@ -90,3 +90,14 @@ def test_customer_can_export_and_import_validated_morning_alarm_backup():
     assert "localStorage.setItem('familypanditji.morningAlarm.settings.v1',JSON.stringify(nextAlarmSettings))" in app
     assert "familypanditji:alarm-settings-imported" in app
     assert "loadSavedSettings();checkAlarm();" in app
+
+def test_cloud_restore_refreshes_playlist_and_alarm_controls_without_page_reload():
+    app = (ROOT / "app.js").read_text(encoding="utf-8")
+
+    assert "window.dispatchEvent(new Event('familypanditji:alarm-data-imported'))" in app
+    assert "window.dispatchEvent(new Event('familypanditji:alarm-settings-imported'))" in app
+    assert "window.addEventListener('familypanditji:alarm-data-imported'" in app
+    assert "window.addEventListener('familypanditji:alarm-settings-imported'" in app
+    assert "renderLibrary();loadDay(currentDay);" in app
+    assert "क्लाउड की दिनवार सूची, निजी सूचियाँ और अलार्म सेटिंग इस डिवाइस पर लागू हो गई हैं।" in app
+
