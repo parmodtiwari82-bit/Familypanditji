@@ -60,3 +60,48 @@ def test_customer_account_rejects_weak_password_and_invalid_email():
         "email": "not-an-email", "password": "a-strong-password-123"
     })
     assert invalid_email.status_code == 422
+
+
+def test_morning_alarm_data_is_private_to_authenticated_customer(tmp_path, monkeypatch):
+    monkeypatch.setattr(user_accounts, "DB_PATH", tmp_path / "accounts.sqlite3")
+    user_accounts._init_db()
+    client = TestClient(main.app)
+
+    def register(email):
+        response = client.post("/api/account/register", json={
+            "email": email, "password": "a-strong-password-123"
+        })
+        assert response.status_code == 201
+        return response.json()["access_token"]
+
+    first = register("first@example.com")
+    second = register("second@example.com")
+    first_data = {
+        "weekday_playlists": {"5": {"name": "शुक्रवार लक्ष्मी", "item_ids": ["lakshmi-beej", "lakshmi-aarti"]}},
+        "personal_playlists": {"मेरी पूजा": {"item_ids": ["gayatri-mantra"]}},
+        "alarm_settings": {"enabled": True, "time": "06:15"},
+    }
+    saved = client.put("/api/account/morning-alarm", json=first_data,
+                       headers={"Authorization": f"Bearer {first}"})
+    assert saved.status_code == 200
+    assert saved.json()["saved"] is True
+
+    own = client.get("/api/account/morning-alarm", headers={"Authorization": f"Bearer {first}"})
+    other = client.get("/api/account/morning-alarm", headers={"Authorization": f"Bearer {second}"})
+    assert own.status_code == 200
+    assert own.json()["weekday_playlists"] == first_data["weekday_playlists"]
+    assert own.json()["alarm_settings"] == first_data["alarm_settings"]
+    assert other.status_code == 200
+    assert other.json()["has_saved_data"] is False
+    assert other.json()["weekday_playlists"] == {}
+
+    invalid = {**first_data, "weekday_playlists": {"7": {"name": "गलत", "item_ids": []}}}
+    rejected = client.put("/api/account/morning-alarm", json=invalid,
+                          headers={"Authorization": f"Bearer {first}"})
+    assert rejected.status_code == 422
+
+
+def test_morning_alarm_cloud_data_requires_login():
+    client = TestClient(main.app)
+    assert client.get("/api/account/morning-alarm").status_code == 401
+    assert client.put("/api/account/morning-alarm", json={}).status_code == 401
