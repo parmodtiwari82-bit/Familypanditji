@@ -49,4 +49,5 @@ def test_foreground_alarm_controls_and_voice_preview_are_explicitly_limited():
     assert "document.visibilityState!=='visible'" in app
     assert "Notification.requestPermission()" in app
     assert "ब्राउज़र बंद, फोन लॉक या ऐप background में होने पर अलार्म की गारंटी नहीं है" in html
-    assert "यह रिकॉर्डेड पारंपरिक ऑडियो नहीं है" in app
+    assert "केवल सूची के मंत्रों के नाम सुनाए जा रहे हैं" in app
+    assert "यह मंत्र-पाठ या रिकॉर्डेड ऑडियो नहीं है" in app
