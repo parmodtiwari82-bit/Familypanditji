@@ -10,7 +10,7 @@ The first-party customer-account API is mounted at `/api/account`:
 - `POST /logout`: revokes only the current session.
 - `DELETE /me`: permanently deletes the authenticated account after password confirmation. Foreign-key cascades remove that account's sessions and cloud morning-alarm data.
 - `GET /morning-alarm` and `PUT /morning-alarm`: read and save account-private weekday playlists, named playlists and alarm settings.
-- Session tokens are random, returned once, stored only as SHA-256 hashes, and expire after 30 days.
+- Session tokens are random, returned once, stored only as SHA-256 hashes, and expire after 30 days. Expired sessions are opportunistically purged when a new session is created.
 - Passwords and session tokens are never returned by profile endpoints.
 
 The browser UI supports registration/login/logout and manual upload/download of morning-alarm playlists. The bearer token is held in page memory only; refreshing the page requires signing in again. Playlist sync is manual and does not sync audio.
