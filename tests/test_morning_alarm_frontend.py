@@ -32,3 +32,20 @@ def test_morning_alarm_playlist_editor_is_present_and_device_local():
 def test_morning_alarm_ui_does_not_claim_native_alarm_or_audio_ready():
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     assert "वास्तविक Android अलार्म, समय-सारणी और ऑडियो प्लेबैक अभी उपलब्ध नहीं हैं" in html
+
+
+
+def test_foreground_alarm_controls_and_voice_preview_are_explicitly_limited():
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    app = (ROOT / "app.js").read_text(encoding="utf-8")
+
+    for element_id in ("alarmTime", "alarmEnabled", "alarmSaveSettings", "alarmPreview", "alarmStopAudio"):
+        assert f'id="{element_id}"' in html
+
+    assert "initForegroundMantraAlarm" in app
+    assert "window.setInterval(checkAlarm,10000)" in app
+    assert "speechSynthesis" in app
+    assert "document.visibilityState!=='visible'" in app
+    assert "Notification.requestPermission()" in app
+    assert "ब्राउज़र बंद, फोन लॉक या ऐप background में होने पर अलार्म की गारंटी नहीं है" in html
+    assert "यह रिकॉर्डेड पारंपरिक ऑडियो नहीं है" in app
