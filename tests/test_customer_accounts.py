@@ -106,3 +106,34 @@ def test_morning_alarm_cloud_data_requires_login():
     client = TestClient(main.app)
     assert client.get("/api/account/morning-alarm").status_code == 401
     assert client.put("/api/account/morning-alarm", json={}).status_code == 401
+
+
+
+def test_customer_can_delete_account_only_after_password_confirmation(tmp_path, monkeypatch):
+    monkeypatch.setattr(user_accounts, "DB_PATH", tmp_path / "accounts.sqlite3")
+    user_accounts._init_db()
+    client = TestClient(main.app)
+    registered = client.post("/api/account/register", json={
+        "email": "delete-me@example.com", "password": "a-strong-password-123"
+    })
+    token = registered.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    client.put("/api/account/morning-alarm", headers=headers, json={
+        "weekday_playlists": {"5": {"name": "शुक्रवार", "item_ids": ["lakshmi-aarti"]}}
+    })
+
+    denied = client.request("DELETE", "/api/account/me", headers=headers,
+                            json={"password": "wrong-password-123"})
+    assert denied.status_code == 403
+    assert client.get("/api/account/me", headers=headers).status_code == 200
+    assert client.get("/api/account/morning-alarm", headers=headers).json()["has_saved_data"] is True
+
+    deleted = client.request("DELETE", "/api/account/me", headers=headers,
+                             json={"password": "a-strong-password-123"})
+    assert deleted.status_code == 204
+    assert client.get("/api/account/me", headers=headers).status_code == 401
+    assert client.get("/api/account/morning-alarm", headers=headers).status_code == 401
+    with user_accounts._connect() as db:
+        assert db.execute("SELECT COUNT(*) FROM customer_accounts").fetchone()[0] == 0
+        assert db.execute("SELECT COUNT(*) FROM customer_alarm_data").fetchone()[0] == 0
+        assert db.execute("SELECT COUNT(*) FROM customer_sessions").fetchone()[0] == 0
