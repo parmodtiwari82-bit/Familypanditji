@@ -87,9 +87,21 @@
  <p id="kathaProgress" class="hint" aria-live="polite">पाँचों अध्याय तैयार किए जा रहे हैं…</p><div id="kathaChapters"></div>
  <p class="hint">आवाज़ आपके मोबाइल/ब्राउज़र की उपलब्ध हिंदी टेक्स्ट-टू-स्पीच आवाज़ से बनेगी। डिवाइस, ब्राउज़र या स्क्रीन लॉक के अनुसार बैकग्राउंड प्लेबैक अलग हो सकता है।</p>
 </section>
+<section class="panel" id="customerAccountPanel">
+ <div class="section-title">ग्राहक खाता — लॉगिन और सुरक्षित प्लेलिस्ट सिंक</div>
+ <p class="hint">खाता बनाकर अपनी मंत्र-सूचियाँ सर्वर पर सुरक्षित कर सकते हैं। ईमेल सत्यापन और पासवर्ड रिकवरी अभी उपलब्ध नहीं हैं। सुरक्षा के लिए लॉगिन सत्र केवल इस खुले पेज की मेमोरी में रहेगा; पेज refresh होने पर दोबारा लॉगिन करना होगा।</p>
+ <div class="calc-grid">
+  <label>ईमेल<input id="accountEmail" type="email" maxlength="254" autocomplete="email" placeholder="आपका ईमेल"></label>
+  <label>पासवर्ड (कम-से-कम 12 अक्षर)<input id="accountPassword" type="password" minlength="12" maxlength="128" autocomplete="current-password" placeholder="मजबूत पासवर्ड"></label>
+ </div>
+ <div class="row"><button id="accountRegister" type="button">नया खाता बनाएँ</button><button id="accountLogin" class="secondary" type="button">लॉगिन करें</button><button id="accountLogout" class="secondary" type="button" disabled>लॉगआउट</button></div>
+ <p id="accountStatus" class="hint" aria-live="polite">अभी लॉगिन नहीं है।</p>
+ <div class="row"><button id="accountSyncUpload" type="button" disabled>इस डिवाइस की सूचियाँ क्लाउड में सेव करें</button><button id="accountSyncDownload" class="secondary" type="button" disabled>मेरी क्लाउड सूचियाँ इस डिवाइस पर लाएँ</button></div>
+ <p class="hint">क्लाउड सिंक केवल लॉगिन किए खाते की दिनवार प्लेलिस्ट, निजी प्लेलिस्ट और अलार्म समय सेव करता है। यह मंत्र ऑडियो या रिकॉर्डिंग सेव नहीं करता।</p>
+</section>
 <section class="panel" id="morningAlarmPanel">
  <div class="section-title">सातों दिनों का मंत्र-अलार्म और अपनी प्लेलिस्ट</div>
- <p class="hint">हर दिन के लिए Family Pandit Ji की डिफ़ॉल्ट मंत्र-सूची चुनें या अपनी सूची बनाएँ। आपकी कस्टम सूची फिलहाल इसी डिवाइस के ब्राउज़र में सेव होगी; किसी खाते/सर्वर पर अपलोड नहीं होगी।</p>
+ <p class="hint">हर दिन के लिए Family Pandit Ji की डिफ़ॉल्ट मंत्र-सूची चुनें या अपनी सूची बनाएँ। बिना लॉगिन कस्टम सूची इसी डिवाइस पर सेव होगी। लॉगिन के बाद नीचे दिए बटन से खाते में सुरक्षित सिंक कर सकते हैं।</p>
  <div class="calc-grid">
   <label>दिन चुनें<select id="alarmWeekday"><option value="0">रविवार</option><option value="1">सोमवार</option><option value="2">मंगलवार</option><option value="3">बुधवार</option><option value="4">गुरुवार</option><option value="5">शुक्रवार</option><option value="6">शनिवार</option></select></label>
   <label>अपनी प्लेलिस्ट का नाम<input id="alarmPlaylistName" type="text" maxlength="60" placeholder="जैसे मेरी सुबह की साधना"></label>
