@@ -514,16 +514,24 @@ def test_production_requires_strong_admin_api_token():
     validate_admin_config("staging", "")
 
 
-def test_jyotish_guide_is_transparent_and_does_not_claim_calculations():
+def test_jyotish_guide_matches_available_calculation_apis_and_discloses_limits():
     response = client.get("/api/jyotish/guide")
     assert response.status_code == 200
     payload = response.json()
-    assert payload["status"] == "integration_blueprint_only"
-    assert payload["calculation_available"] is False
-    assert {item["id"] for item in payload["required_inputs"]} == {
-        "birth_date", "birth_time", "birth_place", "timezone"
+    assert payload["status"] == "calculation_api_available_with_limits"
+    assert payload["calculation_available"] is True
+    assert payload["endpoints"] == {
+        "birth_chart": "POST /api/kundli/calculate",
+        "advanced_jyotish": "POST /api/jyotish/advanced",
     }
+    assert {item["id"] for item in payload["required_inputs"]} == {
+        "birth_date", "birth_time", "latitude", "longitude", "timezone"
+    }
+    assert {item["id"] for item in payload["optional_inputs"]} == {"engine"}
     assert "सहमति" in payload["privacy"]
+    assert payload["data_retention"] == "not_stored_by_calculation_endpoints"
+    assert any("अनुमानित" in item for item in payload["limitations"])
+    assert any("स्वतंत्र golden-test" in item for item in payload["limitations"])
 
 
 def test_public_pandit_application_stays_private_until_admin_review(monkeypatch, tmp_path):
