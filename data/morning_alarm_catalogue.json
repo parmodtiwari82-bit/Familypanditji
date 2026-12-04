@@ -304,6 +304,39 @@
       "rights_status": "edition_dependent_pending_verification",
       "audio_status": "not_available",
       "review_status": "not_reviewed"
+    },
+    {
+      "id": "omkar-naad",
+      "content_type": "mantra",
+      "title_hi": "ॐकार नाद",
+      "title_en": "Omkar Chant",
+      "title_sa": "ॐकारनादः",
+      "available_languages": [
+        "hi",
+        "sa",
+        "en"
+      ],
+      "content_status": "original_recording_or_text_review_required",
+      "rights_status": "pending_verification",
+      "audio_status": "not_available",
+      "review_status": "not_reviewed"
+    },
+    {
+      "id": "surya-prarthana",
+      "content_type": "mantra",
+      "deity": "Surya",
+      "title_hi": "सूर्य प्रार्थना",
+      "title_en": "Surya Prayer",
+      "title_sa": "सूर्यप्रार्थना",
+      "available_languages": [
+        "hi",
+        "sa",
+        "en"
+      ],
+      "content_status": "source_review_required",
+      "rights_status": "pending_verification",
+      "audio_status": "not_available",
+      "review_status": "not_reviewed"
     }
   ],
   "playlist_modes": [
