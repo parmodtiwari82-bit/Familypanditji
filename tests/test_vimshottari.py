@@ -141,3 +141,24 @@ def test_vimshottari_mahadasha_periods_are_contiguous_and_birth_balance_is_separ
         assert datetime.fromisoformat(antardashas[-1]["end"]) == datetime.fromisoformat(period["full_end"])
         for current, following in zip(antardashas, antardashas[1:]):
             assert datetime.fromisoformat(current["end"]) == datetime.fromisoformat(following["start"])
+
+
+def test_vimshottari_provenance_distinguishes_supplied_ephemeris_from_fallback():
+    from advanced_jyotish import calculate_advanced_jyotish
+
+    birth = datetime(1990, 12, 10, 0, 40)
+    supplied = {
+        "Sun": 250.0, "Moon": 42.5, "Mars": 120.0, "Mercury": 260.0,
+        "Jupiter": 80.0, "Venus": 280.0, "Saturn": 290.0,
+    }
+    precise_input = calculate_advanced_jyotish(
+        birth, 26.45, 80.33, tropical_override=supplied
+    )
+    fallback = calculate_advanced_jyotish(birth, 26.45, 80.33)
+
+    assert precise_input["vimshottari"]["calculation"] == (
+        "approximate_dates_from_supplied_ephemeris_moon_longitude_with_approximate_lahiri"
+    )
+    assert fallback["vimshottari"]["calculation"] == (
+        "approximate_dates_from_low_precision_moon_longitude"
+    )
