@@ -32,9 +32,14 @@ def check_ollama(base_url: str, model: str, timeout: float = 8.0) -> tuple[bool,
         origin = _local_origin(base_url)
         with urlopen(origin + "/api/tags", timeout=timeout) as response:
             catalogue = json.load(response)
-        installed = {item.get("name") for item in catalogue.get("models", [])}
+        if not isinstance(catalogue, dict) or not isinstance(catalogue.get("models"), list):
+            return False, "Ollama returned an invalid model catalogue; expected a models list."
+        installed = {
+            item["name"] for item in catalogue["models"]
+            if isinstance(item, dict) and isinstance(item.get("name"), str)
+        }
         if model not in installed:
-            choices = ", ".join(sorted(name for name in installed if name)) or "(none found)"
+            choices = ", ".join(sorted(installed)) or "(none found)"
             return False, f"Model '{model}' is not installed. Available models: {choices}"
         payload = json.dumps({
             "model": model,
@@ -50,8 +55,15 @@ def check_ollama(base_url: str, model: str, timeout: float = 8.0) -> tuple[bool,
         )
         with urlopen(request, timeout=timeout) as response:
             result = json.load(response)
-        choices = result.get("choices") or []
-        if not choices or not choices[0].get("message", {}).get("content"):
+        if not isinstance(result, dict):
+            return False, "Ollama returned an invalid chat-completion response."
+        choices = result.get("choices")
+        if not isinstance(choices, list) or not choices:
+            return False, "Ollama responded, but no chat completion was returned."
+        first = choices[0]
+        message = first.get("message") if isinstance(first, dict) else None
+        answer = message.get("content") if isinstance(message, dict) else None
+        if not isinstance(answer, str) or not answer.strip():
             return False, "Ollama responded, but no chat completion was returned."
         return True, f"Local Ollama is ready; model '{model}' answered successfully."
     except (ValueError, URLError, TimeoutError, OSError, json.JSONDecodeError) as error:
