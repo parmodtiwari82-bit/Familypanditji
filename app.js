@@ -574,8 +574,12 @@ document.getElementById('vastuGenerate').addEventListener('click',()=>{
     }
     localStorage.setItem(storageKey,JSON.stringify(nextCustom));
     localStorage.setItem(libraryKey,JSON.stringify(nextLibrary));
+    if(nextAlarmSettings!==null){
+     localStorage.setItem('familypanditji.morningAlarm.settings.v1',JSON.stringify(nextAlarmSettings));
+     window.dispatchEvent(new Event('familypanditji:alarm-settings-imported'));
+    }
     custom=nextCustom;library=nextLibrary;renderLibrary();loadDay(currentDay);
-    status.textContent='बैकअप सफलतापूर्वक आयात हुआ। मौजूदा अलग सूचियाँ सुरक्षित रखी गई हैं।';
+    status.textContent='बैकअप सफलतापूर्वक आयात हुआ। दिनवार सूची, निजी सूची और उपलब्ध अलार्म सेटिंग सुरक्षित रूप से लागू हुई।';
    }catch(error){status.textContent='बैकअप आयात नहीं हुआ: '+error.message;}
    finally{backupFile.value='';}
   });
@@ -666,11 +670,15 @@ document.getElementById('vastuGenerate').addEventListener('click',()=>{
   }
   play(items);
  }
- try{
-  const stored=JSON.parse(localStorage.getItem(settingsKey)||'null');
-  if(stored&&typeof stored==='object'){settings={enabled:stored.enabled===true,time:/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(stored.time)?stored.time:'06:00'};}
- }catch(_){}
- timeInput.value=settings.time;enabledInput.checked=settings.enabled;
+ function loadSavedSettings(){
+  try{
+   const stored=JSON.parse(localStorage.getItem(settingsKey)||'null');
+   if(stored&&typeof stored==='object'){settings={enabled:stored.enabled===true,time:/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(stored.time)?stored.time:'06:00'};}
+  }catch(_){}
+  timeInput.value=settings.time;enabledInput.checked=settings.enabled;
+ }
+ loadSavedSettings();
+ window.addEventListener('familypanditji:alarm-settings-imported',()=>{loadSavedSettings();checkAlarm();});
  saveButton.addEventListener('click',async()=>{
   settings={enabled:enabledInput.checked,time:timeInput.value||'06:00'};
   try{localStorage.setItem(settingsKey,JSON.stringify(settings));}
