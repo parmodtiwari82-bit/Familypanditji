@@ -1953,7 +1953,7 @@ async def ask(payload: AskRequest):
             validation_note = {
                 "hi": "नोट: उपलब्ध संस्करण और श्लोक-स्थान से मेल न खाने वाला एक शास्त्रीय संदर्भ हटा दिया गया है।",
                 "sa": "सूचना: उपलब्धेन संस्करणेन श्लोकस्थानेन च असङ्गतः शास्त्रीयः सन्दर्भः निष्कासितः।",
-                "en": "Note: a scripture citation that did not match the retrieved edition and passage location was removed.",
+                "en": "Note: a scripture citation that did not match the retrieved edition and passage location was removed. Do not treat the answer claim as scripturally proven; semantic support has not been verified.",
             }[payload.language]
             safe_answer = f"{safe_answer}\\n\\n{validation_note}".strip()
         # Exact citation metadata matching is not semantic verification: the
