@@ -1337,7 +1337,7 @@ def jyotish_guide():
             {"id": "birth_time", "label_hi": "जन्म समय", "required": True, "format": "HH:MM", "note": "समय की सटीकता बताना आवश्यक है।"},
             {"id": "latitude", "label_hi": "जन्म स्थान का अक्षांश", "required": True, "range": [-90, 90]},
             {"id": "longitude", "label_hi": "जन्म स्थान का देशांतर", "required": True, "range": [-180, 180]},
-            {"id": "timezone", "label_hi": "समय क्षेत्र", "required": True, "default": "Asia/Kolkata"},
+            {"id": "timezone", "label_hi": "समय क्षेत्र", "required": False, "default": "Asia/Kolkata"},
         ],
         "optional_inputs": [
             {"id": "engine", "label_hi": "गणना इंजन", "required": False, "allowed": ["auto", "approximate", "jpl"], "default": "auto"},
