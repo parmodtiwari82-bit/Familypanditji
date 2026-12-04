@@ -577,7 +577,7 @@ document.getElementById('vastuGenerate').addEventListener('click',()=>{
  }
  try{
   const stored=JSON.parse(localStorage.getItem(settingsKey)||'null');
-  if(stored&&typeof stored==='object'){settings={enabled:stored.enabled===true,time:/^([01]\\d|2[0-3]):[0-5]\\d$/.test(stored.time)?stored.time:'06:00'};}
+  if(stored&&typeof stored==='object'){settings={enabled:stored.enabled===true,time:/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(stored.time)?stored.time:'06:00'};}
  }catch(_){}
  timeInput.value=settings.time;enabledInput.checked=settings.enabled;
  saveButton.addEventListener('click',async()=>{
