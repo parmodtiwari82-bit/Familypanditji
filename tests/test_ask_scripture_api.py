@@ -76,6 +76,7 @@ def test_ai_answer_filters_scripture_citation_not_found_in_retrieved_editions(mo
     assert "Fake Edition" not in payload["answer"]
     assert "अध्याय 99" not in payload["answer"]
     assert "शास्त्रीय संदर्भ हटा दिया गया है" in payload["answer"]
+    assert "शास्त्र से प्रमाणित न मानें" in payload["answer"]
 
 
 def test_scripture_citation_filter_keeps_exact_retrieved_reference():
