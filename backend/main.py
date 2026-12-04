@@ -1324,24 +1324,34 @@ def panchang_overview():
 
 @app.get("/api/jyotish/guide")
 def jyotish_guide():
-    """Describe the consent-based birth details needed for a future verified chart service."""
+    """Describe the currently available chart APIs, required inputs and calculation limits."""
     return {
-        "status": "integration_blueprint_only",
-        "calculation_available": False,
+        "status": "calculation_api_available_with_limits",
+        "calculation_available": True,
+        "endpoints": {
+            "birth_chart": "POST /api/kundli/calculate",
+            "advanced_jyotish": "POST /api/jyotish/advanced",
+        },
         "required_inputs": [
-            {"id": "birth_date", "label_hi": "जन्म तिथि", "required": True},
-            {"id": "birth_time", "label_hi": "जन्म समय", "required": True, "note": "समय की सटीकता बताना आवश्यक है।"},
-            {"id": "birth_place", "label_hi": "जन्म स्थान", "required": True},
-            {"id": "timezone", "label_hi": "समय क्षेत्र", "required": True},
+            {"id": "birth_date", "label_hi": "जन्म तिथि", "required": True, "format": "YYYY-MM-DD"},
+            {"id": "birth_time", "label_hi": "जन्म समय", "required": True, "format": "HH:MM", "note": "समय की सटीकता बताना आवश्यक है।"},
+            {"id": "latitude", "label_hi": "जन्म स्थान का अक्षांश", "required": True, "range": [-90, 90]},
+            {"id": "longitude", "label_hi": "जन्म स्थान का देशांतर", "required": True, "range": [-180, 180]},
+            {"id": "timezone", "label_hi": "समय क्षेत्र", "required": True, "default": "Asia/Kolkata"},
         ],
-        "privacy": "जन्म विवरण संवेदनशील व्यक्तिगत जानकारी है; स्पष्ट सहमति और सुरक्षित भंडारण के बिना इसे जमा न करें।",
+        "optional_inputs": [
+            {"id": "engine", "label_hi": "गणना इंजन", "required": False, "allowed": ["auto", "approximate", "jpl"], "default": "auto"},
+        ],
+        "privacy": "जन्म विवरण संवेदनशील व्यक्तिगत जानकारी है। ये calculation endpoints अनुरोध के लिए विवरण लेते हैं और इस endpoint द्वारा उन्हें संग्रहित नहीं किया जाता। इन्हें केवल स्पष्ट सहमति से भेजें।",
         "limitations": [
-            "कोई ग्रह-स्थिति, लग्न, दशा, गुण-मिलान या भविष्यवाणी गणना नहीं की जाती।",
-            "गणना इंजन, पंचांग/अयनांश पद्धति और विशेषज्ञ सत्यापन अभी एकीकृत नहीं हैं।",
+            "JPL DE440s उपलब्ध होने पर ग्रहों की उष्णकटिबंधीय स्थितियाँ अधिक सटीक खगोलीय गणना से मिलती हैं; स्थानीय फाइल/निर्भरता न होने पर auto mode approximate engine पर लौट सकता है।",
+            "लाहिड़ी अयनांश, राहु-केतु mean nodes, लग्न/भाव और कुछ वैदिक परंपरा-आधारित नियम अभी अनुमानित हैं।",
+            "D-वर्ग और विम्शोत्तरी दशा परिणामों को स्वतंत्र golden-test तुलना और ज्योतिषीय पद्धति सत्यापन की आवश्यकता है।",
+            "यह गणना प्रमाणित मुहूर्त, क्षेत्रीय पंचांग या निर्णायक जीवन-परामर्श का विकल्प नहीं है।",
         ],
-        "source_provenance_status": "missing",
+        "source_provenance_status": "astronomy_engine_provenance_available_traditional_convention_review_pending",
+        "data_retention": "not_stored_by_calculation_endpoints",
     }
-
 
 @app.get("/api/pandits")
 def pandit_directory(status: str = Query(default="verified", pattern="^(verified|pending|all)$")):
