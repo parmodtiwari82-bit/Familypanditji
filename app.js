@@ -702,3 +702,79 @@ document.getElementById('vastuGenerate').addEventListener('click',()=>{
  window.setInterval(checkAlarm,10000);
  window.addEventListener('pagehide',stopAudio);
 })();
+
+
+// Customer account UI. Bearer token is intentionally kept in memory, not browser storage.
+(function initCustomerAccount(){
+ const email=document.getElementById('accountEmail'),password=document.getElementById('accountPassword');
+ const register=document.getElementById('accountRegister'),login=document.getElementById('accountLogin');
+ const logout=document.getElementById('accountLogout'),upload=document.getElementById('accountSyncUpload');
+ const download=document.getElementById('accountSyncDownload'),status=document.getElementById('accountStatus');
+ if(!email||!password||!register||!login||!logout||!upload||!download||!status)return;
+ let token=null;
+ const keys={
+  days:'familypanditji.morningAlarm.playlists.v1',
+  library:'familypanditji.morningAlarm.library.v1',
+  settings:'familypanditji.morningAlarm.settings.v1'
+ };
+ function show(message){status.textContent=message;}
+ function setSignedIn(account){
+  logout.disabled=!account;upload.disabled=!account;download.disabled=!account;
+  register.disabled=!!account;login.disabled=!!account;
+  show(account?'लॉगिन है: '+account.email+' • ईमेल अभी सत्यापित नहीं है।':'अभी लॉगिन नहीं है।');
+ }
+ async function request(path,method='GET',body){
+  const headers={'Content-Type':'application/json'};
+  if(token)headers.Authorization='Bearer '+token;
+  const response=await fetch('/api/account'+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});
+  let data={};try{data=await response.json();}catch(_){}
+  if(!response.ok)throw new Error(data.detail||'अनुरोध पूरा नहीं हुआ।');
+  return data;
+ }
+ async function authenticate(mode){
+  const mail=email.value.trim(),pass=password.value;
+  if(!mail||!pass){show('ईमेल और पासवर्ड भरें।');return;}
+  register.disabled=true;login.disabled=true;
+  try{
+   const data=await request(mode==='register'?'/register':'/login','POST',{email:mail,password:pass});
+   token=data.access_token;password.value='';
+   setSignedIn(data.account);
+   if(mode==='register')show('खाता बन गया। '+data.notice+' अब क्लाउड सिंक कर सकते हैं।');
+  }catch(error){token=null;setSignedIn(null);show(error.message);}
+  finally{register.disabled=false;login.disabled=false;}
+ }
+ register.addEventListener('click',()=>authenticate('register'));
+ login.addEventListener('click',()=>authenticate('login'));
+ logout.addEventListener('click',async()=>{
+  try{await request('/logout','POST');}catch(_){}
+  token=null;setSignedIn(null);
+ });
+ upload.addEventListener('click',async()=>{
+  if(!token)return;
+  upload.disabled=true;
+  try{
+   const data={
+    weekday_playlists:JSON.parse(localStorage.getItem(keys.days)||'{}'),
+    personal_playlists:JSON.parse(localStorage.getItem(keys.library)||'{}'),
+    alarm_settings:JSON.parse(localStorage.getItem(keys.settings)||'{}')
+   };
+   const result=await request('/morning-alarm','PUT',data);
+   show('आपकी दिनवार और निजी मंत्र-सूचियाँ खाते में सुरक्षित सेव हो गईं। '+result.updated_at);
+  }catch(error){show('क्लाउड सेव नहीं हुआ: '+error.message);}
+  finally{upload.disabled=false;}
+ });
+ download.addEventListener('click',async()=>{
+  if(!token)return;
+  download.disabled=true;
+  try{
+   const data=await request('/morning-alarm');
+   if(!data.has_saved_data){show('इस खाते में अभी कोई क्लाउड प्लेलिस्ट सेव नहीं है।');return;}
+   localStorage.setItem(keys.days,JSON.stringify(data.weekday_playlists||{}));
+   localStorage.setItem(keys.library,JSON.stringify(data.personal_playlists||{}));
+   localStorage.setItem(keys.settings,JSON.stringify(data.alarm_settings||{}));
+   show('क्लाउड सूचियाँ इस डिवाइस पर आ गई हैं। इन्हें स्क्रीन पर दिखाने के लिए पेज reload करें।');
+  }catch(error){show('क्लाउड डेटा नहीं मिला: '+error.message);}
+  finally{download.disabled=false;}
+ });
+ setSignedIn(null);
+})();
