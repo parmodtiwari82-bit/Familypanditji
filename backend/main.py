@@ -24,6 +24,7 @@ from precision_ephemeris import calculate_tropical_longitudes, calculate_tropica
 from pandit_directory import create_pending_profile, erase_unverified_application, get_profile_status, list_pending_profiles, list_verified_profiles, reject_pending_profile, suspend_profile, verify_profile
 from scripture_citations import load_and_resolve
 from scripture_corpus_validation import validate_scripture_corpus
+from user_accounts import router as customer_account_router
 
 APP_VERSION = "0.3.0"
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -147,6 +148,7 @@ app = FastAPI(
     redoc_url="/redoc" if APP_ENV != "production" else None,
     openapi_url="/openapi.json" if APP_ENV != "production" else None,
 )
+app.include_router(customer_account_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS or ["*"],
