@@ -1123,6 +1123,20 @@ def test_advanced_jyotish_returns_d9_and_birth_anchored_vimshottari_without_stor
     assert "निम्न-सटीकता" in payload["accuracy_note_hi"]
 
 
+def test_advanced_jyotish_defaults_timezone_when_omitted():
+    response = client.post("/api/jyotish/advanced", json={
+        "birth_date": "1990-12-10",
+        "birth_time": "00:40",
+        "latitude": 26.4499,
+        "longitude": 80.3319,
+        "engine": "approximate",
+    })
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["timezone"] == "Asia/Kolkata"
+    assert payload["data_retention"] == "not_stored_by_this_endpoint"
+
+
 def test_advanced_jyotish_rejects_invalid_timezone_and_coordinates():
     bad_timezone = client.post("/api/jyotish/advanced", json={
         "birth_date": "1990-12-10", "birth_time": "00:40",
