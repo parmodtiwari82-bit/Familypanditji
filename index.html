@@ -87,6 +87,20 @@
  <p id="kathaProgress" class="hint" aria-live="polite">पाँचों अध्याय तैयार किए जा रहे हैं…</p><div id="kathaChapters"></div>
  <p class="hint">आवाज़ आपके मोबाइल/ब्राउज़र की उपलब्ध हिंदी टेक्स्ट-टू-स्पीच आवाज़ से बनेगी। डिवाइस, ब्राउज़र या स्क्रीन लॉक के अनुसार बैकग्राउंड प्लेबैक अलग हो सकता है।</p>
 </section>
+<section class="panel" id="morningAlarmPanel">
+ <div class="section-title">सातों दिनों का मंत्र-अलार्म और अपनी प्लेलिस्ट</div>
+ <p class="hint">हर दिन के लिए Family Pandit Ji की डिफ़ॉल्ट मंत्र-सूची चुनें या अपनी सूची बनाएँ। आपकी कस्टम सूची फिलहाल इसी डिवाइस के ब्राउज़र में सेव होगी; किसी खाते/सर्वर पर अपलोड नहीं होगी।</p>
+ <div class="calc-grid">
+  <label>दिन चुनें<select id="alarmWeekday"><option value="0">रविवार</option><option value="1">सोमवार</option><option value="2">मंगलवार</option><option value="3">बुधवार</option><option value="4">गुरुवार</option><option value="5">शुक्रवार</option><option value="6">शनिवार</option></select></label>
+  <label>अपनी प्लेलिस्ट का नाम<input id="alarmPlaylistName" type="text" maxlength="60" placeholder="जैसे मेरी सुबह की साधना"></label>
+  <label>मंत्र/आरती जोड़ें<select id="alarmCatalogueItem"></select></label>
+ </div>
+ <div class="row fpj-inline-4"><button id="alarmAddItem" type="button">सूची में जोड़ें</button><button id="alarmSavePlaylist" type="button">इस दिन की सूची सेव करें</button><button id="alarmResetDefault" class="secondary" type="button">डिफ़ॉल्ट सूची वापस लाएँ</button></div>
+ <div class="section-title">इस दिन की सूची</div>
+ <ol id="alarmPlaylistItems"></ol>
+ <p id="alarmPlaylistStatus" class="hint" aria-live="polite">मंत्र सूची लोड हो रही है…</p>
+ <p class="hint">सूची में ऊपर/नीचे करके क्रम बदलें और हटाएँ बटन से सामग्री निकालें। वास्तविक Android अलार्म, समय-सारणी और ऑडियो प्लेबैक अभी उपलब्ध नहीं हैं।</p>
+</section>
 <section class="panel"><div class="section-title">मंत्र पुस्तकालय</div><p class="hint">हिंदी, संस्कृत या English शब्द से मंत्र खोजें।</p><div class="row fpj-inline-4"><input class="fpj-inline-2" id="mantraSearch" type="search" placeholder="गायत्री, Gayatri…" aria-label="मंत्र खोजें"><button id="mantraSearchButton" class="secondary" type="button">खोजें</button></div><p id="mantraStatus" class="hint">मंत्र-संग्रह लोड हो रहा है…</p><div id="mantraList" class="grid"></div><p class="hint">मंत्र-पाठ और उच्चारण अपनी परंपरा के योग्य आचार्य से सत्यापित करें।</p></section>
 
 <section class="panel" id="panchangCalculator">
