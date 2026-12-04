@@ -94,8 +94,9 @@
   <label>दिन चुनें<select id="alarmWeekday"><option value="0">रविवार</option><option value="1">सोमवार</option><option value="2">मंगलवार</option><option value="3">बुधवार</option><option value="4">गुरुवार</option><option value="5">शुक्रवार</option><option value="6">शनिवार</option></select></label>
   <label>अपनी प्लेलिस्ट का नाम<input id="alarmPlaylistName" type="text" maxlength="60" placeholder="जैसे मेरी सुबह की साधना"></label>
   <label>मंत्र/आरती जोड़ें<select id="alarmCatalogueItem"></select></label>
+  <label>मेरी सेव की गई सूचियाँ<select id="alarmSavedPlaylist"><option value="">सूची चुनें</option></select></label>
  </div>
- <div class="row fpj-inline-4"><button id="alarmAddItem" type="button">सूची में जोड़ें</button><button id="alarmSavePlaylist" type="button">इस दिन की सूची सेव करें</button><button id="alarmResetDefault" class="secondary" type="button">डिफ़ॉल्ट सूची वापस लाएँ</button></div>
+ <div class="row fpj-inline-4"><button id="alarmAddItem" type="button">सूची में जोड़ें</button><button id="alarmSavePlaylist" type="button">इस दिन की सूची सेव करें</button><button id="alarmSaveTemplate" class="secondary" type="button">मेरी सूची के रूप में सेव करें</button><button id="alarmLoadTemplate" class="secondary" type="button">चुनी सूची खोलें</button><button id="alarmDeleteTemplate" class="secondary" type="button">मेरी सूची हटाएँ</button><button id="alarmResetDefault" class="secondary" type="button">डिफ़ॉल्ट सूची वापस लाएँ</button></div>
  <div class="section-title">इस दिन की सूची</div>
  <ol id="alarmPlaylistItems"></ol>
  <p id="alarmPlaylistStatus" class="hint" aria-live="polite">मंत्र सूची लोड हो रही है…</p>
