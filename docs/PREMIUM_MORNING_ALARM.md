@@ -137,3 +137,12 @@ The server validates ownership, schedule bounds, repeat days, playlist rights/re
 6. Run physical-device QA and release-gate checks.
 
 **Current repository status:** this is a product/engineering specification only. No API, native alarm service, subscription billing, audio pack, or production alarm playback is claimed as implemented.
+
+
+## Seven-day default rotation and Lakshmi content
+
+The catalogue now declares a weekday-based starter rotation (weekday numbering: Sunday=0 through Saturday=6). Friday's default devotional set is dedicated to Mahalakshmi and includes the Lakshmi Beej Mantra, Mahalakshmi Mantra, and Lakshmi Aarti. The catalogue also lists the Mahalakshmi Gayatri Mantra, Sri Sukta, Kanakadhara Stotram, and Mahalakshmi Ashtakam as selectable content.
+
+Other days have starter themes for Omkar/Sun prayer, Shiva, Hanuman, Ganesha, Gayatri/Gita, and Shani peace prayer. The customer may replace any day's playlist with a personal playlist, reorder or remove items, or copy a curated playlist before editing it.
+
+These are catalogue and product requirements only. Mantra wording, pronunciation, source/recension, translations, audio provenance, and rights remain subject to verification; audio is not yet available. The weekly rotation does not mean an Android alarm or customer playlist backend has shipped.
