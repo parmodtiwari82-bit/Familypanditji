@@ -1021,6 +1021,26 @@ def test_astronomy_explicit_jpl_mode_returns_clear_unavailable_response(monkeypa
     assert "JPL engine unavailable" in kundli.json()["detail"]
 
 
+def test_panchang_defaults_timezone_and_rejects_unknown_iana_zone():
+    defaulted = client.get("/api/panchang/calculate", params={
+        "date": "2026-11-21",
+        "latitude": 26.4499,
+        "longitude": 80.3319,
+        "engine": "approximate",
+    })
+    assert defaulted.status_code == 200
+    assert defaulted.json()["timezone"] == "Asia/Kolkata"
+
+    invalid_zone = client.get("/api/panchang/calculate", params={
+        "date": "2026-11-21",
+        "latitude": 26.4499,
+        "longitude": 80.3319,
+        "timezone_name": "Mars/Olympus",
+        "engine": "approximate",
+    })
+    assert invalid_zone.status_code == 422
+
+
 def test_free_panchang_rejects_invalid_date_and_coordinates():
     bad_date = client.get("/api/panchang/calculate", params={
         "date": "not-a-date", "latitude": 26.4, "longitude": 80.3,
