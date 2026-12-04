@@ -507,3 +507,107 @@ document.getElementById('vastuGenerate').addEventListener('click',()=>{
   loadDay(currentDay);
  }).catch(error=>{status.textContent='मंत्र सूची लोड नहीं हुई: '+error.message;});
 })();
+
+
+// Foreground-only daily reminder and browser speech preview (not a native alarm).
+(function initForegroundMantraAlarm(){
+ const timeInput=document.getElementById('alarmTime');
+ const enabledInput=document.getElementById('alarmEnabled');
+ const saveButton=document.getElementById('alarmSaveSettings');
+ const previewButton=document.getElementById('alarmPreview');
+ const stopButton=document.getElementById('alarmStopAudio');
+ const daySelect=document.getElementById('alarmWeekday');
+ const status=document.getElementById('alarmPlaylistStatus');
+ if(!timeInput||!enabledInput||!saveButton||!previewButton||!stopButton||!daySelect||!status)return;
+ const settingsKey='familypanditji.morningAlarm.settings.v1';
+ const playlistsKey='familypanditji.morningAlarm.playlists.v1';
+ let catalogue=[],rotation=[],settings={enabled:false,time:'06:00'},lastTriggered='';
+ let queue=[],speaking=false;
+ function sayNext(){
+  if(!queue.length){speaking=false;return;}
+  if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined'){
+   speaking=false;status.textContent='इस ब्राउज़र में वॉइस सुविधा उपलब्ध नहीं।';return;
+  }
+  const entry=queue.shift();
+  const utterance=new SpeechSynthesisUtterance(entry.text);
+  utterance.lang=entry.lang||'hi-IN';utterance.rate=0.82;utterance.pitch=0.9;
+  utterance.onend=sayNext;utterance.onerror=()=>{speaking=false;status.textContent='वॉइस प्लेबैक रुक गया।';};
+  window.speechSynthesis.speak(utterance);
+ }
+ function stopAudio(){if('speechSynthesis' in window)window.speechSynthesis.cancel();queue=[];speaking=false;}
+ function getTodaysItems(){
+  const day=new Date().getDay();
+  let ids=[];
+  try{
+   const saved=JSON.parse(localStorage.getItem(playlistsKey)||'{}');
+   if(saved[String(day)]&&Array.isArray(saved[String(day)].item_ids))ids=saved[String(day)].item_ids;
+  }catch(_){}
+  if(!ids.length){
+   const plan=rotation.find(x=>Number(x.weekday)===day);
+   ids=plan&&Array.isArray(plan.item_ids)?plan.item_ids:[];
+  }
+  return ids.map(id=>catalogue.find(item=>item.id===id)).filter(Boolean);
+ }
+ function makeQueue(items){
+  const result=[];
+  items.forEach(item=>{
+   const text=item.text_sa||item.text_hi||item.text_en;
+   if(text)result.push({text,lang:item.text_sa?'sa-IN':'hi-IN'});
+  });
+  return result;
+ }
+ function play(items){
+  stopAudio();
+  queue=makeQueue(items);
+  if(!queue.length){status.textContent='चुनी हुई सूची में अभी सत्यापित मंत्र-पाठ उपलब्ध नहीं है। रिकॉर्डेड ऑडियो भी अभी उपलब्ध नहीं है।';return;}
+  speaking=true;sayNext();
+  status.textContent='ब्राउज़र की उपलब्ध आवाज़ से मंत्र-पाठ सुनाया जा रहा है; यह रिकॉर्डेड पारंपरिक ऑडियो नहीं है।';
+ }
+ function checkAlarm(){
+  if(!settings.enabled||document.visibilityState!=='visible')return;
+  const now=new Date(),hh=String(now.getHours()).padStart(2,'0'),mm=String(now.getMinutes()).padStart(2,'0');
+  const key=now.getFullYear()+'-'+(now.getMonth()+1)+'-'+now.getDate()+' '+hh+':'+mm;
+  if(hh+':'+mm!==settings.time||lastTriggered===key)return;
+  lastTriggered=key;
+  const items=getTodaysItems();
+  if('Notification' in window&&Notification.permission==='granted'){
+   try{new Notification('Family Pandit Ji — सुबह की साधना',{body:'आज की दैनिक मंत्र-सूची शुरू हो रही है।'});}catch(_){}
+  }
+  play(items);
+ }
+ try{
+  const stored=JSON.parse(localStorage.getItem(settingsKey)||'null');
+  if(stored&&typeof stored==='object'){settings={enabled:stored.enabled===true,time:/^([01]\\d|2[0-3]):[0-5]\\d$/.test(stored.time)?stored.time:'06:00'};}
+ }catch(_){}
+ timeInput.value=settings.time;enabledInput.checked=settings.enabled;
+ saveButton.addEventListener('click',async()=>{
+  settings={enabled:enabledInput.checked,time:timeInput.value||'06:00'};
+  try{localStorage.setItem(settingsKey,JSON.stringify(settings));}
+  catch(_){status.textContent='अलार्म सेटिंग इस डिवाइस पर सेव नहीं हो सकी।';return;}
+  if(settings.enabled&&'Notification' in window&&Notification.permission==='default'){
+   try{await Notification.requestPermission();}catch(_){}
+  }
+  status.textContent=settings.enabled
+   ?'अलार्म सेटिंग इस डिवाइस पर सेव है। यह केवल खुले/सक्रिय वेब ऐप में समय जाँचेगा।'
+   :'वेब अलार्म बंद है।';
+ });
+ previewButton.addEventListener('click',()=>{
+  const day=Number(daySelect.value);
+  let ids=[];
+  try{const saved=JSON.parse(localStorage.getItem(playlistsKey)||'{}');if(saved[String(day)]&&Array.isArray(saved[String(day)].item_ids))ids=saved[String(day)].item_ids;}catch(_){}
+  if(!ids.length){const plan=rotation.find(x=>Number(x.weekday)===day);ids=plan&&Array.isArray(plan.item_ids)?plan.item_ids:[];}
+  play(ids.map(id=>catalogue.find(item=>item.id===id)).filter(Boolean));
+ });
+ stopButton.addEventListener('click',()=>{stopAudio();status.textContent='वॉइस प्लेबैक रोक दिया गया।';});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkAlarm();});
+ fetch('/api/morning-alarm/catalogue?language=hi').then(response=>{
+  if(!response.ok)throw new Error('मंत्र कैटलॉग लोड नहीं हुआ');
+  return response.json();
+ }).then(data=>{
+  catalogue=Array.isArray(data.items)?data.items:[];
+  rotation=Array.isArray(data.default_weekly_rotation)?data.default_weekly_rotation:[];
+  checkAlarm();
+ }).catch(()=>{status.textContent='अलार्म के लिए मंत्र कैटलॉग लोड नहीं हो पाया।';});
+ window.setInterval(checkAlarm,10000);
+ window.addEventListener('pagehide',stopAudio);
+})();
