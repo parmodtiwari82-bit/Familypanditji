@@ -708,9 +708,9 @@ document.getElementById('vastuGenerate').addEventListener('click',()=>{
 (function initCustomerAccount(){
  const email=document.getElementById('accountEmail'),password=document.getElementById('accountPassword');
  const register=document.getElementById('accountRegister'),login=document.getElementById('accountLogin');
- const logout=document.getElementById('accountLogout'),upload=document.getElementById('accountSyncUpload');
+ const logout=document.getElementById('accountLogout'),removeAccount=document.getElementById('accountDelete'),upload=document.getElementById('accountSyncUpload');
  const download=document.getElementById('accountSyncDownload'),status=document.getElementById('accountStatus');
- if(!email||!password||!register||!login||!logout||!upload||!download||!status)return;
+ if(!email||!password||!register||!login||!logout||!removeAccount||!upload||!download||!status)return;
  let token=null;
  const keys={
   days:'familypanditji.morningAlarm.playlists.v1',
@@ -719,7 +719,7 @@ document.getElementById('vastuGenerate').addEventListener('click',()=>{
  };
  function show(message){status.textContent=message;}
  function setSignedIn(account){
-  logout.disabled=!account;upload.disabled=!account;download.disabled=!account;
+  logout.disabled=!account;removeAccount.disabled=!account;upload.disabled=!account;download.disabled=!account;
   register.disabled=!!account;login.disabled=!!account;
   show(account?'लॉगिन है: '+account.email+' • ईमेल अभी सत्यापित नहीं है।':'अभी लॉगिन नहीं है।');
  }
@@ -748,6 +748,19 @@ document.getElementById('vastuGenerate').addEventListener('click',()=>{
  logout.addEventListener('click',async()=>{
   try{await request('/logout','POST');}catch(_){}
   token=null;setSignedIn(null);
+ });
+ removeAccount.addEventListener('click',async()=>{
+  if(!token)return;
+  const pass=password.value;
+  if(!pass){show('खाता हटाने से पहले पासवर्ड बॉक्स में अपना वर्तमान पासवर्ड दोबारा भरें।');password.focus();return;}
+  if(!window.confirm('क्या आप वाकई अपना Family Pandit Ji खाता स्थायी रूप से हटाना चाहते हैं? आपकी क्लाउड प्लेलिस्ट और सभी लॉगिन सत्र भी हट जाएँगे। यह कार्रवाई वापस नहीं होगी।'))return;
+  removeAccount.disabled=true;
+  try{
+   await request('/me','DELETE',{password:pass});
+   token=null;password.value='';setSignedIn(null);
+   show('आपका खाता और उससे जुड़ा क्लाउड डेटा स्थायी रूप से हटा दिया गया है।');
+  }catch(error){show('खाता नहीं हटाया गया: '+error.message);}
+  finally{removeAccount.disabled=!token;}
  });
  upload.addEventListener('click',async()=>{
   if(!token)return;
