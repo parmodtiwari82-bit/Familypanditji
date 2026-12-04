@@ -1,7 +1,7 @@
 {
   "feature_id": "pandit-ji-morning-alarm",
   "title": "Pandit Ji Morning Alarm",
-  "feature_status": "planned_content_catalogue_expanded_native_playback_not_implemented",
+  "feature_status": "planned_not_implemented",
   "playback_available": false,
   "schedule_api_available": false,
   "native_alarm_required": true,
@@ -199,5 +199,6 @@
     "mantra",
     "meaning",
     "sankalpa"
-  ]
+  ],
+  "content_catalogue_status": "expanded_aarti_and_scripture_chapter_choices"
 }
