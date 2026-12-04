@@ -218,3 +218,22 @@ def test_account_rate_limit_rejects_excess_attempts_then_allows_after_window(mon
     clock["now"] += user_accounts._RATE_WINDOW_SECONDS + 1
     user_accounts._rate_limit("login:test-client", limit=5)
     assert user_accounts._rate_windows["login:test-client"] == [clock["now"]]
+
+
+def test_customer_account_cross_origin_preflight_allows_playlist_sync_and_deletion():
+    client = TestClient(main.app)
+    origin = "https://family-pandit.example"
+
+    for path, method in (
+        ("/api/account/morning-alarm", "PUT"),
+        ("/api/account/me", "DELETE"),
+    ):
+        response = client.options(path, headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": method,
+            "Access-Control-Request-Headers": "authorization,content-type",
+        })
+        assert response.status_code == 200
+        assert response.headers["access-control-allow-origin"] in {"*", origin}
+        allowed_methods = response.headers["access-control-allow-methods"]
+        assert method in allowed_methods
