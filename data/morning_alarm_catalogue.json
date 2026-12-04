@@ -183,6 +183,127 @@
       "rights_status": "edition_dependent_pending_verification",
       "audio_status": "not_available",
       "review_status": "not_reviewed"
+    },
+    {
+      "id": "lakshmi-beej-mantra",
+      "content_type": "mantra",
+      "deity": "Lakshmi",
+      "title_hi": "माँ लक्ष्मी बीज मंत्र",
+      "title_en": "Lakshmi Beej Mantra",
+      "title_sa": "महालक्ष्मी बीजमन्त्रः",
+      "text_sa": "ॐ श्रीं नमः॥",
+      "available_languages": [
+        "hi",
+        "sa",
+        "en"
+      ],
+      "content_status": "source_review_required",
+      "rights_status": "pending_verification",
+      "audio_status": "not_available",
+      "review_status": "not_reviewed"
+    },
+    {
+      "id": "mahalakshmi-mantra",
+      "content_type": "mantra",
+      "deity": "Lakshmi",
+      "title_hi": "महालक्ष्मी मंत्र",
+      "title_en": "Mahalakshmi Mantra",
+      "title_sa": "महालक्ष्मी मन्त्रः",
+      "text_sa": "ॐ श्रीं महालक्ष्म्यै नमः॥",
+      "available_languages": [
+        "hi",
+        "sa",
+        "en"
+      ],
+      "content_status": "source_review_required",
+      "rights_status": "pending_verification",
+      "audio_status": "not_available",
+      "review_status": "not_reviewed"
+    },
+    {
+      "id": "lakshmi-gayatri-mantra",
+      "content_type": "mantra",
+      "deity": "Lakshmi",
+      "title_hi": "महालक्ष्मी गायत्री मंत्र",
+      "title_en": "Mahalakshmi Gayatri Mantra",
+      "title_sa": "महालक्ष्मी गायत्री मन्त्रः",
+      "text_sa": "ॐ महालक्ष्म्यै च विद्महे विष्णुपत्न्यै च धीमहि। तन्नो लक्ष्मीः प्रचोदयात्॥",
+      "available_languages": [
+        "hi",
+        "sa",
+        "en"
+      ],
+      "content_status": "source_review_required",
+      "rights_status": "pending_verification",
+      "audio_status": "not_available",
+      "review_status": "not_reviewed"
+    },
+    {
+      "id": "lakshmi-aarti",
+      "content_type": "aarti",
+      "deity": "Lakshmi",
+      "title_hi": "श्री लक्ष्मी जी की आरती",
+      "title_en": "Goddess Lakshmi Aarti",
+      "title_sa": "श्रीलक्ष्म्याः आरती",
+      "available_languages": [
+        "hi",
+        "sa"
+      ],
+      "content_status": "lyrics_source_review_required",
+      "rights_status": "pending_verification",
+      "audio_status": "not_available",
+      "review_status": "not_reviewed"
+    },
+    {
+      "id": "sri-sukta",
+      "content_type": "stotra",
+      "deity": "Lakshmi",
+      "title_hi": "श्रीसूक्त",
+      "title_en": "Sri Sukta",
+      "title_sa": "श्रीसूक्तम्",
+      "available_languages": [
+        "hi",
+        "sa",
+        "en"
+      ],
+      "content_status": "source_and_recension_review_required",
+      "rights_status": "edition_dependent_pending_verification",
+      "audio_status": "not_available",
+      "review_status": "not_reviewed"
+    },
+    {
+      "id": "kanakadhara-stotram",
+      "content_type": "stotra",
+      "deity": "Lakshmi",
+      "title_hi": "कनकधारा स्तोत्र",
+      "title_en": "Kanakadhara Stotram",
+      "title_sa": "कनकधारास्तोत्रम्",
+      "available_languages": [
+        "hi",
+        "sa",
+        "en"
+      ],
+      "content_status": "source_review_required",
+      "rights_status": "edition_dependent_pending_verification",
+      "audio_status": "not_available",
+      "review_status": "not_reviewed"
+    },
+    {
+      "id": "lakshmi-ashtakam",
+      "content_type": "stotra",
+      "deity": "Lakshmi",
+      "title_hi": "महालक्ष्मी अष्टकम्",
+      "title_en": "Mahalakshmi Ashtakam",
+      "title_sa": "महालक्ष्मी अष्टकम्",
+      "available_languages": [
+        "hi",
+        "sa",
+        "en"
+      ],
+      "content_status": "source_review_required",
+      "rights_status": "edition_dependent_pending_verification",
+      "audio_status": "not_available",
+      "review_status": "not_reviewed"
     }
   ],
   "playlist_modes": [
@@ -200,5 +321,81 @@
     "meaning",
     "sankalpa"
   ],
-  "content_catalogue_status": "expanded_aarti_and_scripture_chapter_choices"
+  "content_catalogue_status": "expanded_weekly_rotation_and_lakshmi_content_choices",
+  "default_weekly_rotation": [
+    {
+      "weekday": 0,
+      "day_hi": "रविवार",
+      "playlist_title_hi": "ॐकार नाद और सूर्य प्रार्थना",
+      "item_ids": [
+        "omkar-naad",
+        "morning-prarthana"
+      ]
+    },
+    {
+      "weekday": 1,
+      "day_hi": "सोमवार",
+      "playlist_title_hi": "शिव ध्यान",
+      "item_ids": [
+        "mahamrityunjaya-mantra",
+        "morning-prarthana"
+      ]
+    },
+    {
+      "weekday": 2,
+      "day_hi": "मंगलवार",
+      "playlist_title_hi": "हनुमान भक्ति",
+      "item_ids": [
+        "hanuman-aarti",
+        "morning-prarthana"
+      ]
+    },
+    {
+      "weekday": 3,
+      "day_hi": "बुधवार",
+      "playlist_title_hi": "गणेश वंदना",
+      "item_ids": [
+        "ganesh-aarti",
+        "morning-prarthana"
+      ]
+    },
+    {
+      "weekday": 4,
+      "day_hi": "गुरुवार",
+      "playlist_title_hi": "गायत्री और गुरु प्रार्थना",
+      "item_ids": [
+        "gayatri-mantra",
+        "gita-morning-shloka"
+      ]
+    },
+    {
+      "weekday": 5,
+      "day_hi": "शुक्रवार",
+      "playlist_title_hi": "महालक्ष्मी आराधना",
+      "item_ids": [
+        "lakshmi-beej-mantra",
+        "mahalakshmi-mantra",
+        "lakshmi-aarti"
+      ]
+    },
+    {
+      "weekday": 6,
+      "day_hi": "शनिवार",
+      "playlist_title_hi": "शनि शांति और हनुमान स्मरण",
+      "item_ids": [
+        "hanuman-aarti",
+        "morning-prarthana"
+      ]
+    }
+  ],
+  "customer_playlist_customization": {
+    "enabled_as_product_requirement": true,
+    "allow_create_multiple": true,
+    "allow_add_remove_reorder_items": true,
+    "allow_choose_language": true,
+    "allow_copy_default_playlist": true,
+    "allow_assign_playlist_by_weekday": true,
+    "private_to_owner_by_default": true,
+    "backend_api_implemented": false
+  }
 }
