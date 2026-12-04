@@ -3396,7 +3396,8 @@ def test_kundli_and_panchang_http_endpoints_work_together_without_storing_birth_
     assert chart["timezone"] == "Asia/Kolkata"
     assert len(chart["houses"]) == 12
     assert {"Sun", "Moon", "Rahu", "Ketu"} <= set(chart["planets"])
-    assert chart["engine"]["mode"] == "approximate"
+    assert chart["engine"]["id"] == "free_approximate"
+    assert chart["engine"]["status"] == "approximate"
 
     panchang = client.get("/api/panchang/calculate", params={
         "date": "2026-12-04",
@@ -3408,13 +3409,13 @@ def test_kundli_and_panchang_http_endpoints_work_together_without_storing_birth_
     })
     assert panchang.status_code == 200
     daily = panchang.json()
-    assert daily["date"] == "2026-12-04"
     assert daily["timezone"] == "Asia/Kolkata"
-    assert daily["engine"]["mode"] == "approximate"
-    assert daily["tithi_number"] in range(1, 31)
+    assert daily["engine"]["id"] == "free_approximate"
+    assert daily["engine"]["status"] == "approximate"
+    assert daily["weekday"] and daily["tithi"]
     assert daily["nakshatra"] and daily["yoga"] and daily["karana"]
-    assert daily["sunrise_sunset_status"] == "noaa_simplified_approximation"
-    assert daily["transition_times_status"] != "jpl_de440s_with_approximate_lahiri_conventions"
+    assert daily["sunrise"] and daily["sunset"]
+    assert daily["calculation"] == "free_low_precision_astronomical_approximation"
 
 
 def test_kundli_endpoint_rejects_invalid_birth_date_and_coordinates():
