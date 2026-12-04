@@ -417,3 +417,50 @@ def test_low_precision_mean_node_keeps_legacy_naive_local_time_compatibility():
     rahu, ketu = low_precision_mean_node_longitudes(datetime(2026, 12, 4, 12, 0))
     assert 0 <= rahu < 360
     assert abs(((ketu - rahu) % 360) - 180) < 1e-9
+
+
+def test_jpl_ascendant_uses_utc_instant_greenwich_sidereal_time_and_longitude(tmp_path, monkeypatch):
+    import sys
+    import types
+    from math import atan2, cos, degrees, radians, sin, tan
+    from precision_ephemeris import calculate_tropical_ascendant
+
+    observed = {}
+    class FakeInstant:
+        gast = 5.0
+
+    class FakeTimescale:
+        def from_datetime(self, value):
+            observed["utc"] = value
+            return FakeInstant()
+
+    class FakeKernel:
+        def close(self):
+            observed["closed"] = True
+
+    fake_api = types.ModuleType("skyfield.api")
+    fake_api.load = types.SimpleNamespace(timescale=lambda builtin=True: FakeTimescale())
+    fake_api.load_file = lambda path: FakeKernel()
+    fake_package = types.ModuleType("skyfield")
+    fake_package.api = fake_api
+    monkeypatch.setitem(sys.modules, "skyfield", fake_package)
+    monkeypatch.setitem(sys.modules, "skyfield.api", fake_api)
+
+    ephemeris = tmp_path / "de440s.bsp"
+    ephemeris.touch()
+    local_moment = datetime(2026, 12, 4, 18, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
+    latitude, longitude = 26.45, 80.33
+    actual = calculate_tropical_ascendant(local_moment, latitude, longitude, ephemeris)
+
+    centuries = (jd(local_moment) - 2451545.0) / 36525.0
+    obliquity = radians(23.439291 - 0.0130042 * centuries)
+    local_sidereal = radians((5.0 * 15.0 + longitude) % 360.0)
+    expected = degrees(atan2(
+        -cos(local_sidereal),
+        sin(local_sidereal) * cos(obliquity)
+        + tan(radians(latitude)) * sin(obliquity),
+    )) % 360.0
+
+    assert observed["utc"] == local_moment.astimezone(timezone.utc)
+    assert actual == pytest.approx(expected, abs=1e-10)
+    assert observed["closed"] is True
