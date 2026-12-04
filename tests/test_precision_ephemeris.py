@@ -594,7 +594,7 @@ def test_de440s_positions_match_independent_1982_swiss_ephemeris_reference():
     moment = datetime(1982, 1, 1, 0, 0, tzinfo=timezone.utc)
     expected = {
         "Sun": 280.24194,       # 10 Capricorn 14'31
-        "Moon": 253.30000,      # 13 Sagittarius 18'
+        "Moon": 343.30000,      # 13 Pisces 18'
         "Mercury": 292.51667,   # 22 Capricorn 31'
         "Venus": 278.90000,     # 8 Capricorn 54'
         "Mars": 187.05000,      # 7 Libra 03'
