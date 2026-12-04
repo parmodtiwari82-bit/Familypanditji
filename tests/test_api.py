@@ -2042,6 +2042,46 @@ def test_ai_provider_keeps_prompt_injection_inside_untrusted_user_message(monkey
     assert captured["timeout"] == backend_main.AI_TIMEOUT_SECONDS
 
 
+def test_local_ollama_request_uses_openai_compatible_endpoint_without_auth(monkeypatch):
+    import asyncio
+    import main as backend_main
+
+    captured = {}
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"choices": [{"message": {"content": "नमस्कार"}}]}
+
+    class FakeAsyncClient:
+        def __init__(self, timeout):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, traceback):
+            return False
+
+        async def post(self, url, json, headers):
+            captured.update({"url": url, "headers": headers, "model": json["model"]})
+            return FakeResponse()
+
+    monkeypatch.setattr(backend_main, "AI_API_KEY", "")
+    monkeypatch.setattr(backend_main, "AI_MODEL", "llama3.2")
+    monkeypatch.setattr(backend_main, "AI_BASE_URL", "http://127.0.0.1:11434/v1")
+    monkeypatch.setattr(backend_main.httpx, "AsyncClient", FakeAsyncClient)
+
+    answer = asyncio.run(backend_main.ask_ai("नमस्कार", "hi", ""))
+
+    assert answer == "नमस्कार"
+    assert captured["url"] == "http://127.0.0.1:11434/v1/chat/completions"
+    assert captured["model"] == "llama3.2"
+    assert "Authorization" not in captured["headers"]
+
+
 def test_ai_provider_rejects_malformed_or_non_text_response(monkeypatch):
     """Malformed provider payloads must fall back instead of leaking an exception."""
     import asyncio
