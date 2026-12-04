@@ -741,7 +741,7 @@ document.getElementById('vastuGenerate').addEventListener('click',()=>{
    setSignedIn(data.account);
    if(mode==='register')show('खाता बन गया। '+data.notice+' अब क्लाउड सिंक कर सकते हैं।');
   }catch(error){token=null;setSignedIn(null);show(error.message);}
-  finally{register.disabled=false;login.disabled=false;}
+  finally{register.disabled=!!token;login.disabled=!!token;}
  }
  register.addEventListener('click',()=>authenticate('register'));
  login.addEventListener('click',()=>authenticate('login'));
