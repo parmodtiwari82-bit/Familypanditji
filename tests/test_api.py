@@ -658,6 +658,21 @@ def test_kundli_api_reports_approximate_engine_and_does_not_store_birth_data():
     assert payload["planets"]
 
 
+def test_kundli_api_defaults_timezone_when_omitted():
+    response = client.post("/api/kundli/calculate", json={
+        "birth_date": "1990-12-10",
+        "birth_time": "00:40",
+        "latitude": 26.4499,
+        "longitude": 80.3319,
+        "engine": "approximate",
+    })
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["timezone"] == "Asia/Kolkata"
+    assert payload["birth_datetime_local"].startswith("1990-12-10T00:40")
+    assert payload["data_retention"] == "not_stored_by_this_endpoint"
+
+
 def test_release_readiness_never_claims_beta_is_production_ready():
     response = client.get("/api/release/readiness")
     assert response.status_code == 200
