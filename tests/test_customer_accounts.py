@@ -137,3 +137,38 @@ def test_customer_can_delete_account_only_after_password_confirmation(tmp_path, 
         assert db.execute("SELECT COUNT(*) FROM customer_accounts").fetchone()[0] == 0
         assert db.execute("SELECT COUNT(*) FROM customer_alarm_data").fetchone()[0] == 0
         assert db.execute("SELECT COUNT(*) FROM customer_sessions").fetchone()[0] == 0
+
+
+
+def test_new_login_purges_expired_sessions(tmp_path, monkeypatch):
+    import hashlib
+    from datetime import datetime, timedelta, timezone
+
+    monkeypatch.setattr(user_accounts, "DB_PATH", tmp_path / "accounts.sqlite3")
+    user_accounts._rate_windows.clear()
+    user_accounts._init_db()
+    client = TestClient(main.app)
+    registered = client.post("/api/account/register", json={
+        "email": "expiry@example.com", "password": "a-strong-password-123"
+    })
+    assert registered.status_code == 201
+    old_token = registered.json()["access_token"]
+    old_hash = hashlib.sha256(old_token.encode()).hexdigest()
+
+    with user_accounts._connect() as db:
+        db.execute(
+            "UPDATE customer_sessions SET expires_at=? WHERE token_hash=?",
+            ((datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat(), old_hash),
+        )
+        assert db.execute(
+            "SELECT 1 FROM customer_sessions WHERE token_hash=?", (old_hash,)
+        ).fetchone()
+
+    login = client.post("/api/account/login", json={
+        "email": "expiry@example.com", "password": "a-strong-password-123"
+    })
+    assert login.status_code == 200
+    with user_accounts._connect() as db:
+        assert db.execute(
+            "SELECT 1 FROM customer_sessions WHERE token_hash=?", (old_hash,)
+        ).fetchone() is None
