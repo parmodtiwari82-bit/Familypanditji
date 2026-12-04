@@ -12,6 +12,7 @@ import re
 import secrets
 import sqlite3
 import time
+import threading
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -198,15 +199,33 @@ def delete_customer_account(payload: AccountDeletePayload,
 
 
 _rate_windows: dict[str, list[float]] = {}
+_rate_windows_lock = threading.Lock()
+_RATE_WINDOW_SECONDS = 300
+_MAX_RATE_LIMIT_KEYS = 1024
 
 
 def _rate_limit(key: str, limit: int):
     now = time.monotonic()
-    recent = [stamp for stamp in _rate_windows.get(key, []) if now - stamp < 300]
-    if len(recent) >= limit:
-        raise HTTPException(status_code=429, detail="बहुत अधिक प्रयास हुए। कुछ मिनट बाद पुनः प्रयास करें।")
-    recent.append(now)
-    _rate_windows[key] = recent
+    with _rate_windows_lock:
+        recent = [stamp for stamp in _rate_windows.get(key, [])
+                  if now - stamp < _RATE_WINDOW_SECONDS]
+        if len(recent) >= limit:
+            _rate_windows[key] = recent
+            raise HTTPException(status_code=429, detail="बहुत अधिक प्रयास हुए। कुछ मिनट बाद पुनः प्रयास करें।")
+
+        # Bound memory when clients rotate source IPs. Expired entries are
+        # swept only at the threshold, avoiding a full dictionary scan per request.
+        if key not in _rate_windows and len(_rate_windows) >= _MAX_RATE_LIMIT_KEYS:
+            expired = [
+                old_key for old_key, stamps in _rate_windows.items()
+                if not stamps or now - max(stamps) >= _RATE_WINDOW_SECONDS
+            ]
+            for old_key in expired:
+                _rate_windows.pop(old_key, None)
+            if len(_rate_windows) >= _MAX_RATE_LIMIT_KEYS:
+                _rate_windows.pop(next(iter(_rate_windows)))
+        recent.append(now)
+        _rate_windows[key] = recent
 
 
 
