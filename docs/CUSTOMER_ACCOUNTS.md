@@ -22,7 +22,7 @@ Default database path: `/tmp/familypanditji/user_accounts.sqlite3`. This is ephe
 ## Not yet production-ready
 
 - Email ownership verification and password reset/recovery are not implemented.
-- Account deletion is available at the API level; a customer-facing delete-account control and confirmation flow are not yet connected in the browser UI.
+- Account deletion is available in the customer UI: the customer must re-enter the current password and confirm a permanent deletion prompt. The API deletes the account and cascades its sessions and cloud alarm data.
 - The in-process IP throttle is only a development guard. Production must enforce shared registration/login rate limits at a trusted gateway.
 - Production deployment must use HTTPS, persistent encrypted storage/backups, secret management, monitoring, and operational recovery procedures.
 - No social login, MFA, family profiles, or admin account console.
