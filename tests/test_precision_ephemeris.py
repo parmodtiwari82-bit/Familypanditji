@@ -530,3 +530,46 @@ def test_jpl_ascendant_regression_across_dates_and_locations(
     assert actual == pytest.approx(expected, abs=1e-10)
     assert 0.0 <= actual < 360.0
     assert observed["closed"] is True
+
+
+
+def test_jpl_ascendant_is_invariant_to_timezone_representation_of_same_instant(
+    tmp_path, monkeypatch
+):
+    """The same UTC instant must produce the same ascendant in any local zone."""
+    import sys
+    import types
+    from precision_ephemeris import calculate_tropical_ascendant
+
+    class FakeInstant:
+        gast = 13.125
+
+    class FakeTimescale:
+        def from_datetime(self, _value):
+            return FakeInstant()
+
+    class FakeKernel:
+        def close(self):
+            pass
+
+    fake_api = types.ModuleType("skyfield.api")
+    fake_api.load = types.SimpleNamespace(timescale=lambda builtin=True: FakeTimescale())
+    fake_api.load_file = lambda _path: FakeKernel()
+    fake_package = types.ModuleType("skyfield")
+    fake_package.api = fake_api
+    monkeypatch.setitem(sys.modules, "skyfield", fake_package)
+    monkeypatch.setitem(sys.modules, "skyfield.api", fake_api)
+
+    ephemeris = tmp_path / "de440s.bsp"
+    ephemeris.touch()
+    utc_moment = datetime(1982, 1, 1, 0, 30, tzinfo=timezone.utc)
+    india_moment = utc_moment.astimezone(ZoneInfo("Asia/Kolkata"))
+    new_york_moment = utc_moment.astimezone(ZoneInfo("America/New_York"))
+
+    values = [
+        calculate_tropical_ascendant(moment, 26.45, 80.33, ephemeris)
+        for moment in (utc_moment, india_moment, new_york_moment)
+    ]
+
+    assert values[0] == pytest.approx(values[1], abs=1e-10)
+    assert values[0] == pytest.approx(values[2], abs=1e-10)
