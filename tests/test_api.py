@@ -3590,3 +3590,67 @@ def test_panditji_core_user_journey_connects_katha_puja_guide_and_question_answe
     assert answer_payload["mode"] in {"curated-beta", "ai-provider"}
     assert answer_payload["matched_topic"]
     assert answer_payload["answer"]
+
+
+def test_panchang_jpl_api_returns_jpl_limb_transition_times(monkeypatch):
+    engine_info = {"id": "jpl_de440s_skyfield", "status": "astronomy_ephemeris_enabled_not_vedic_certified"}
+    monkeypatch.setattr(main, "resolve_astronomy_engine", lambda moment, requested: (
+        {"Sun": 240.0, "Moon": 120.0}, engine_info
+    ))
+    monkeypatch.setattr(main, "calculate_panchang", lambda *args, **kwargs: {
+        "date": "2026-12-04", "tithi": "शुक्ल प्रतिपदा",
+        "limb_ends_at": None, "transition_times_status": "not_calculated_for_jpl_mode",
+    })
+    monkeypatch.setattr(main, "calculate_sunrise_sunset", lambda *args: {
+        "sunrise": "2026-12-04T06:30:00+05:30",
+        "sunset": "2026-12-04T17:15:00+05:30",
+    })
+    expected = {
+        "tithi": "2026-12-04T18:00:00+05:30",
+        "nakshatra": "2026-12-04T20:00:00+05:30",
+        "yoga": None,
+        "karana": "2026-12-04T12:00:00+05:30",
+    }
+    monkeypatch.setattr(main, "calculate_panchang_limb_transitions", lambda *args: expected)
+
+    response = client.get("/api/panchang/calculate", params={
+        "date": "2026-12-04", "time": "12:00",
+        "latitude": 26.45, "longitude": 80.33,
+        "timezone_name": "Asia/Kolkata", "engine": "jpl",
+    })
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["limb_ends_at"] == expected
+    assert payload["transition_times_status"] == "jpl_de440s_with_approximate_lahiri_conventions"
+    assert payload["sunrise_sunset_status"] == "jpl_de440s_standard_horizon"
+    assert payload["engine"]["id"] == "jpl_de440s_skyfield"
+
+
+def test_panchang_approximate_api_keeps_estimated_transition_provenance(monkeypatch):
+    monkeypatch.setattr(main, "resolve_astronomy_engine", lambda moment, requested: (
+        None, {"id": "free_approximate", "status": "approximate"}
+    ))
+    monkeypatch.setattr(main, "calculate_panchang", lambda *args, **kwargs: {
+        "date": "2026-12-04", "tithi": "शुक्ल प्रतिपदा",
+        "limb_ends_at": {
+            "tithi": "2026-12-04T18:00:00+05:30",
+            "nakshatra": None, "yoga": None, "karana": None,
+        },
+        "transition_times_status": "estimated_low_precision",
+    })
+    monkeypatch.setattr(main, "calculate_panchang_limb_transitions", lambda *args: pytest.fail(
+        "JPL transition search must not run in approximate mode"
+    ))
+
+    response = client.get("/api/panchang/calculate", params={
+        "date": "2026-12-04", "time": "12:00",
+        "latitude": 26.45, "longitude": 80.33,
+        "timezone_name": "Asia/Kolkata", "engine": "approximate",
+    })
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["transition_times_status"] == "estimated_low_precision"
+    assert payload["sunrise_sunset_status"] == "noaa_simplified_approximation"
+    assert payload["engine"]["id"] == "free_approximate"
