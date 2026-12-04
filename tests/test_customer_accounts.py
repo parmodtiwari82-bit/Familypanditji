@@ -199,3 +199,22 @@ def test_account_rate_limit_caps_active_ip_keys(monkeypatch):
     assert len(user_accounts._rate_windows) == user_accounts._MAX_RATE_LIMIT_KEYS
     assert "new:client" in user_accounts._rate_windows
     assert "active:0" not in user_accounts._rate_windows
+
+
+def test_account_rate_limit_rejects_excess_attempts_then_allows_after_window(monkeypatch):
+    user_accounts._rate_windows.clear()
+    clock = {"now": 1000.0}
+    monkeypatch.setattr(user_accounts.time, "monotonic", lambda: clock["now"])
+
+    for _ in range(5):
+        user_accounts._rate_limit("login:test-client", limit=5)
+
+    from fastapi import HTTPException
+    import pytest
+    with pytest.raises(HTTPException) as blocked:
+        user_accounts._rate_limit("login:test-client", limit=5)
+    assert blocked.value.status_code == 429
+
+    clock["now"] += user_accounts._RATE_WINDOW_SECONDS + 1
+    user_accounts._rate_limit("login:test-client", limit=5)
+    assert user_accounts._rate_windows["login:test-client"] == [clock["now"]]
