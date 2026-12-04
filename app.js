@@ -443,14 +443,32 @@ document.getElementById('vastuGenerate').addEventListener('click',()=>{
  const addButton=document.getElementById('alarmAddItem');
  const saveButton=document.getElementById('alarmSavePlaylist');
  const resetButton=document.getElementById('alarmResetDefault');
- if(!daySelect||!nameInput||!itemSelect||!list||!status||!addButton||!saveButton||!resetButton)return;
+ const savedPlaylistSelect=document.getElementById('alarmSavedPlaylist');
+ const saveTemplateButton=document.getElementById('alarmSaveTemplate');
+ const loadTemplateButton=document.getElementById('alarmLoadTemplate');
+ const deleteTemplateButton=document.getElementById('alarmDeleteTemplate');
+ if(!daySelect||!nameInput||!itemSelect||!list||!status||!addButton||!saveButton||!resetButton||!savedPlaylistSelect||!saveTemplateButton||!loadTemplateButton||!deleteTemplateButton)return;
  const storageKey='familypanditji.morningAlarm.playlists.v1';
- let catalogue=[],rotation=[],custom={},currentIds=[];
+ const libraryKey='familypanditji.morningAlarm.library.v1';
+ let catalogue=[],rotation=[],custom={},library={},currentIds=[];
  let currentDay=Number(daySelect.value);
  const labels={hi:'title_hi',en:'title_en',sa:'title_sa'};
  function titleFor(item){return item?.title_hi||item?.title_en||item?.id||'अज्ञात सामग्री';}
  function defaultFor(day){return rotation.find(x=>Number(x.weekday)===Number(day))||{playlist_title_hi:'सुबह की साधना',item_ids:[]};}
  function saveLocal(){try{localStorage.setItem(storageKey,JSON.stringify(custom));return true;}catch(_){status.textContent='इस ब्राउज़र में स्थानीय सेव उपलब्ध नहीं; सूची सेव नहीं हुई।';return false;}}
+ function renderLibrary(){
+  const selected=savedPlaylistSelect.value;
+  savedPlaylistSelect.replaceChildren();
+  const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='मेरी सूची चुनें';savedPlaylistSelect.append(placeholder);
+  Object.keys(library).sort((x,y)=>x.localeCompare(y,'hi')).forEach(name=>{
+   const option=document.createElement('option');option.value=name;option.textContent=name;savedPlaylistSelect.append(option);
+  });
+  if(Object.prototype.hasOwnProperty.call(library,selected))savedPlaylistSelect.value=selected;
+ }
+ function saveLibrary(){
+  try{localStorage.setItem(libraryKey,JSON.stringify(library));renderLibrary();return true;}
+  catch(_){status.textContent='मेरी सूची इस डिवाइस पर सेव नहीं हो सकी।';return false;}
+ }
  function render(){
   list.replaceChildren();
   currentIds.forEach((id,index)=>{
@@ -492,6 +510,25 @@ document.getElementById('vastuGenerate').addEventListener('click',()=>{
   delete custom[String(currentDay)];
   if(saveLocal())loadDay(currentDay);
  });
+ saveTemplateButton.addEventListener('click',()=>{
+  const name=nameInput.value.trim();
+  if(!name){status.textContent='पहले अपनी सूची का नाम लिखें।';nameInput.focus();return;}
+  library[name]={item_ids:[...currentIds],updated_at:new Date().toISOString()};
+  if(saveLibrary())status.textContent='“'+name+'” आपकी निजी सूची के रूप में सेव हो गई। अब इसे किसी भी दिन खोलकर उस दिन के लिए सेव कर सकते हैं।';
+ });
+ loadTemplateButton.addEventListener('click',()=>{
+  const name=savedPlaylistSelect.value,template=library[name];
+  if(!template){status.textContent='अपनी सेव की गई सूची चुनें।';return;}
+  currentIds=Array.isArray(template.item_ids)?template.item_ids.filter(id=>catalogue.some(x=>x.id===id)):[];
+  nameInput.value=name;render();
+  status.textContent='“'+name+'” खुल गई है। इसे बदलकर इस दिन के लिए सेव कर सकते हैं।';
+ });
+ deleteTemplateButton.addEventListener('click',()=>{
+  const name=savedPlaylistSelect.value;
+  if(!name||!Object.prototype.hasOwnProperty.call(library,name)){status.textContent='हटाने के लिए अपनी सूची चुनें।';return;}
+  delete library[name];
+  if(saveLibrary())status.textContent='“'+name+'” आपकी निजी सूची से हटा दी गई। पहले से दिन पर लगी सूची अलग बनी रहेगी।';
+ });
  fetch('/api/morning-alarm/catalogue?language=hi').then(response=>{
   if(!response.ok)throw new Error('मंत्र कैटलॉग उपलब्ध नहीं है');
   return response.json();
@@ -504,7 +541,8 @@ document.getElementById('vastuGenerate').addEventListener('click',()=>{
    itemSelect.append(option);
   });
   try{const stored=localStorage.getItem(storageKey);if(stored){const parsed=JSON.parse(stored);if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))custom=parsed;}}catch(_){status.textContent='पुरानी स्थानीय सूची पढ़ी नहीं जा सकी; डिफ़ॉल्ट सूची दिखाई जाएगी।';}
-  loadDay(currentDay);
+  try{const storedLibrary=localStorage.getItem(libraryKey);if(storedLibrary){const parsed=JSON.parse(storedLibrary);if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))library=parsed;}}catch(_){status.textContent='मेरी पुरानी सूचियाँ पढ़ी नहीं जा सकीं।';}
+  renderLibrary();loadDay(currentDay);
  }).catch(error=>{status.textContent='मंत्र सूची लोड नहीं हुई: '+error.message;});
 })();
 
