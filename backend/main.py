@@ -871,7 +871,7 @@ def trust_status():
     return {
         "service": "ai-family-pandit-ji",
         "environment": APP_ENV,
-        "ai_provider_configured": bool(AI_API_KEY and AI_MODEL),
+        "ai_provider_configured": ai_provider_is_configured(),
         "content_review": {
             "status": "source_provenance_required",
             "knowledge_entries": len(entries),
