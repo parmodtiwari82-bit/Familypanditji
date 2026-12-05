@@ -9,7 +9,7 @@ concurrency:
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/scripture-evidence-context-provenance]
   pull_request:
     branches: [main, feat/digital-pandit-operating-model, fix/complete-production-release-gates, fix/scripture-answer-disclosure-formatting-v2]
 
