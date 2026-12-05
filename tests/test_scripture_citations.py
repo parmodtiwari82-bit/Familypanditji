@@ -169,3 +169,13 @@ def test_malformed_registry_record_identifiers_are_ignored():
     r["editions"].insert(0, {"edition_id": {"bad": "identifier"}})
     m["artifacts"].insert(0, {"artifact_id": ["bad", "identifier"]})
     assert MODULE.resolve_passages("कर्म फल", r, m, c)
+
+
+def test_resolved_passage_exposes_source_and_edition_rights_status_separately():
+    r, m, c = fixture("public_domain")
+    r["sources"][0]["rights_status"] = "open_licence"
+    found = MODULE.resolve_passages("कर्म फल", r, m, c)
+    assert len(found) == 1
+    assert found[0]["source_rights_status"] == "open_licence"
+    assert found[0]["edition_rights_status"] == "public_domain"
+    assert found[0]["rights_status"] == "public_domain"
