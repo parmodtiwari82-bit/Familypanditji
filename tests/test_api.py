@@ -1741,7 +1741,7 @@ def test_ask_retrieves_scripture_citations_for_a_natural_language_question():
     assert all(item["citation_status"] == "citation_resolved" for item in payload["scripture_citations"])
     assert all(item["passage_id"].startswith("bg-") for item in payload["scripture_citations"])
     assert payload["evidence_status"] == "scripture_citations_resolved"
-    assert payload["answer_grounding_status"] == "retrieved_scripture_context_not_claim_verified"
+    assert payload["answer_grounding_status"] == "exact_retrieved_corpus_text"
 
 
 def test_ai_answer_with_retrieved_passages_is_not_claim_verified(monkeypatch):
