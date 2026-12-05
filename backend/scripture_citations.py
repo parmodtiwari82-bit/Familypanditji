@@ -3,6 +3,7 @@
 A citation is returned only when its source, edition and acquired artifact
 all resolve and both source/edition rights permit the intended use.
 """
+import hashlib
 import json
 import re
 import unicodedata
@@ -110,6 +111,29 @@ def load_and_resolve(query: str, root: Path, limit: int = 5) -> list[dict[str, A
         catalogue = json.loads((root / "data/scripture_passages.json").read_text(encoding="utf-8"))
         if not all(isinstance(x, dict) for x in (registry, manifest, catalogue)):
             return []
-        return resolve_passages(query, registry, manifest, catalogue, limit)
+
+        # Only allow citations from artefacts whose bytes are present locally
+        # and still match the pinned manifest checksum. A syntactically valid
+        # SHA-256 alone is not proof that the stored file is intact.
+        verified_artifacts = []
+        for artifact in manifest.get("artifacts", []):
+            if not isinstance(artifact, dict):
+                continue
+            storage_ref = artifact.get("storage_ref")
+            expected_sha256 = artifact.get("sha256")
+            if not isinstance(storage_ref, str) or not isinstance(expected_sha256, str):
+                continue
+            artifact_path = (root / storage_ref).resolve()
+            try:
+                artifact_path.relative_to(root.resolve())
+                actual_sha256 = hashlib.sha256(artifact_path.read_bytes()).hexdigest()
+            except (OSError, ValueError):
+                continue
+            if actual_sha256 == expected_sha256:
+                verified_artifacts.append(artifact)
+
+        verified_manifest = dict(manifest)
+        verified_manifest["artifacts"] = verified_artifacts
+        return resolve_passages(query, registry, verified_manifest, catalogue, limit)
     except (OSError, UnicodeError, json.JSONDecodeError, TypeError, ValueError):
         return []
