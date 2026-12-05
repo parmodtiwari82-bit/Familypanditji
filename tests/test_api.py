@@ -207,12 +207,14 @@ def test_knowledge_lookup_prefers_specific_phrase_match():
     assert "गायत्री" in response.json()["matched_topic"]
 
 
-def test_panchang_overview_explains_five_limbs_without_claiming_live_calculation():
+def test_panchang_overview_explains_five_limbs_and_exposes_calculation_api():
     response = client.get("/api/panchang/overview")
     assert response.status_code == 200
     payload = response.json()
-    assert payload["status"] == "educational_reference_only"
-    assert payload["live_calculation_available"] is False
+    assert payload["status"] == "educational_reference_with_calculation_api"
+    assert payload["live_calculation_available"] is True
+    assert payload["calculation_endpoint"] == "/api/panchang/calculate"
+    assert payload["calculation_modes"] == ["auto", "approximate", "jpl"]
     assert payload["source_provenance"]["provenance_status"] == "missing"
     assert [item["id"] for item in payload["limbs"]] == [
         "tithi", "vara", "nakshatra", "yoga", "karana"
@@ -391,15 +393,18 @@ def test_production_requires_strong_admin_api_token():
     validate_admin_config("staging", "")
 
 
-def test_jyotish_guide_is_transparent_and_does_not_claim_calculations():
+def test_jyotish_guide_describes_available_calculations_and_limits():
     response = client.get("/api/jyotish/guide")
     assert response.status_code == 200
     payload = response.json()
-    assert payload["status"] == "integration_blueprint_only"
-    assert payload["calculation_available"] is False
+    assert payload["status"] == "starter_calculation_available_with_limits"
+    assert payload["calculation_available"] is True
+    assert payload["calculation_endpoints"]["birth_chart"] == "/api/kundli/calculate"
+    assert payload["calculation_endpoints"]["advanced_charts_and_vimshottari"] == "/api/jyotish/advanced"
     assert {item["id"] for item in payload["required_inputs"]} == {
-        "birth_date", "birth_time", "birth_place", "timezone"
+        "birth_date", "birth_time", "birth_place", "latitude", "longitude", "timezone"
     }
+    assert any("approximate" in item for item in payload["limitations"])
     assert "सहमति" in payload["privacy"]
 
 
