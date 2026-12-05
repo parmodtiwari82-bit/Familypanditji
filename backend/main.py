@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 import threading
 import time
 from pathlib import Path
+from urllib.parse import urlsplit
 from typing import Any
 
 import httpx
@@ -61,13 +62,19 @@ def validate_runtime_config(environment: str, allowed_origins: list[str],
             raise ValueError("Production AI_BASE_URL must use HTTPS.")
 
 
-def validate_ai_provider_config(provider: str, api_key: str, model: str, environment: str) -> None:
-    """Allow unauthenticated Ollama only as an explicitly selected non-production provider."""
+def validate_ai_provider_config(provider: str, api_key: str, model: str, environment: str, base_url: str) -> None:
+    """Allow unauthenticated Ollama only on loopback in non-production environments."""
     if provider not in {"openai", "ollama"}:
         raise ValueError("AI_PROVIDER must be openai or ollama.")
-    # Reject Ollama in production even when AI_MODEL is blank and the provider is disabled.
-    if provider == "ollama" and environment == "production":
-        raise ValueError("Local Ollama is a development/staging provider; configure a secured HTTPS provider for production.")
+    if provider == "ollama":
+        # Ollama's OpenAI-compatible endpoint is unauthenticated by default: never send
+        # requests to a remote host under the keyless Ollama configuration.
+        parsed = urlsplit(base_url)
+        if parsed.scheme != "http" or parsed.hostname not in {"localhost", "127.0.0.1", "::1"}:
+            raise ValueError("Ollama without an API key must use an HTTP loopback AI_BASE_URL.")
+        # Reject Ollama in production even when AI_MODEL is blank and the provider is disabled.
+        if environment == "production":
+            raise ValueError("Local Ollama is a development/staging provider; configure a secured HTTPS provider for production.")
     if not model:
         return  # AI remains disabled until a model is configured.
     if provider == "openai" and not api_key:
@@ -85,7 +92,7 @@ def validate_admin_config(environment: str, admin_token: str) -> None:
 
 
 validate_runtime_config(APP_ENV, ALLOWED_ORIGINS, AI_BASE_URL, AI_TIMEOUT_SECONDS)
-validate_ai_provider_config(AI_PROVIDER, AI_API_KEY, AI_MODEL, APP_ENV)
+validate_ai_provider_config(AI_PROVIDER, AI_API_KEY, AI_MODEL, APP_ENV, AI_BASE_URL)
 validate_admin_config(APP_ENV, ADMIN_API_TOKEN)
 
 app = FastAPI(
