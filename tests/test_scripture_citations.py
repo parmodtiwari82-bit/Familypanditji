@@ -141,3 +141,16 @@ def test_scripture_search_ranks_stronger_term_overlap_first():
     assert found
     assert found[0]["passage_id"] == "gita.2.47"
     assert all(item["passage_id"] != "gita.3.01" for item in found)
+
+def test_sanskrit_question_words_do_not_block_scripture_retrieval():
+    r, m, c = fixture()
+    found = MODULE.resolve_passages("कर्म कथम् अस्ति", r, m, c)
+    assert len(found) == 1
+    assert found[0]["passage_id"] == "gita.2.47"
+
+
+def test_english_question_words_do_not_block_scripture_retrieval():
+    r, m, c = fixture()
+    found = MODULE.resolve_passages("what is karma and its fruit", r, m, c)
+    assert len(found) == 1
+    assert found[0]["passage_id"] == "gita.2.47"
