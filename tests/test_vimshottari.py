@@ -241,3 +241,42 @@ def test_user_kanpur_birth_fixture_returns_complete_advanced_kundali():
     assert payload["engine"]["id"] in {"jpl_de440s_skyfield", "free_approximate"}
     assert payload["calculation"] in {"advanced_derivations_from_low_precision_starter_ephemeris", "advanced_derivations_from_supplied_ephemeris_with_approximate_lahiri"}
 
+
+def test_explicit_approximate_engine_never_calls_jpl(monkeypatch, tmp_path):
+    import main
+
+    # Even when a local kernel exists, an explicit approximate request must
+    # stay on the dependency-free path and disclose the selected engine.
+    kernel = tmp_path / "de440s.bsp"
+    kernel.write_bytes(b"test placeholder")
+    monkeypatch.setattr(main, "JPL_EPHEMERIS_PATH", kernel)
+
+    def unexpected_jpl_call(*args, **kwargs):
+        raise AssertionError("JPL must not be called for engine=approximate")
+
+    monkeypatch.setattr(main, "calculate_tropical_longitudes", unexpected_jpl_call)
+    tropical, metadata = main.resolve_astronomy_engine(
+        datetime(1982, 1, 1, 0, 30), "approximate"
+    )
+    assert tropical is None
+    assert metadata["id"] == "free_approximate"
+    assert metadata["status"] == "approximate"
+
+
+def test_explicit_jpl_engine_fails_clearly_when_kernel_is_missing(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+    import main
+
+    missing_kernel = tmp_path / "missing-de440s.bsp"
+    monkeypatch.setattr(main, "JPL_EPHEMERIS_PATH", missing_kernel)
+    response = TestClient(main.app).post("/api/jyotish/advanced", json={
+        "birth_date": "1982-01-01",
+        "birth_time": "00:30",
+        "latitude": 26.4499,
+        "longitude": 80.3319,
+        "timezone": "Asia/Kolkata",
+        "engine": "jpl",
+    })
+    assert response.status_code == 503
+    assert "JPL ephemeris file not found" in response.json()["detail"]
+
