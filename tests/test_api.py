@@ -3701,6 +3701,6 @@ def test_ask_formats_unresolved_citation_warning_once_as_a_separate_paragraph(mo
     answer = response.json()["answer"]
     warning = "Do not treat the answer claim as scripturally proven; semantic support has not been verified."
     assert answer.count(warning) == 1
-    assert "\\n\\nNote:" in answer
-    assert "\\\\n" not in answer
+    assert chr(10) * 2 + "Note:" in answer
+    assert chr(92) + "n" not in answer
     assert "Invented Work" not in answer
