@@ -1,5 +1,19 @@
+import pytest
 from fastapi.testclient import TestClient
 from main import app
+import main as backend_main
+
+
+@pytest.fixture(autouse=True)
+def reset_process_local_ask_rate_limit_between_tests():
+    # The abuse guard is process-local; tests share the same TestClient IP.
+    # Reset its state so unrelated tests cannot exhaust one another's quota.
+    with backend_main._ask_rate_lock:
+        backend_main._ask_rate_windows.clear()
+    yield
+    with backend_main._ask_rate_lock:
+        backend_main._ask_rate_windows.clear()
+
 
 client = TestClient(app)
 
@@ -40,7 +54,6 @@ def test_new_curated_topics_return_localized_answers():
         assert response.json()["source_status"] == "curated_catalogue_unverified"
 
 
-
 def test_curated_matcher_does_not_guess_between_equally_relevant_topics():
     from main import find_curated_answer
 
@@ -61,7 +74,6 @@ def test_curated_matcher_normalizes_romanized_hindi_spacing_and_punctuation():
     entry = find_curated_answer("  Ekadashi—vrat ke niyam!!! ")
     assert entry is not None
     assert entry["id"] == "ekadashi-general"
-
 
 
 def test_ask_retrieves_puja_guide_content_instead_of_knowledge_only():

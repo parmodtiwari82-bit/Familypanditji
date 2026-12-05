@@ -413,6 +413,8 @@ def test_trust_status_is_transparent_about_beta_and_missing_capabilities():
     assert payload["capabilities"]["verified_pandit_booking"] is False
     assert payload["production_release_ready"] is False
     assert payload["release_blockers"]
+    assert any("provenance" in item.lower() and "citation" in item.lower() for item in payload["release_blockers"])
+    assert not any("acharya review" in item.lower() for item in payload["release_blockers"])
     assert payload["modules"]["beta"] >= 1
 
 
