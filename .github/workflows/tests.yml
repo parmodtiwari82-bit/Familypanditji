@@ -11,7 +11,7 @@ on:
   push:
     branches: [main, feat/digital-pandit-operating-model, fix/complete-production-release-gates]
   pull_request:
-    branches: [main]
+    branches: [main, feat/digital-pandit-operating-model, fix/complete-production-release-gates]
 
 jobs:
   test:
