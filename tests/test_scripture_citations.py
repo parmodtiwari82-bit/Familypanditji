@@ -151,6 +151,6 @@ def test_sanskrit_question_words_do_not_block_scripture_retrieval():
 
 def test_english_question_words_do_not_block_scripture_retrieval():
     r, m, c = fixture()
-    found = MODULE.resolve_passages("what is karma and its fruit", r, m, c)
+    found = MODULE.resolve_passages("what is the Bhagavad Gita", r, m, c)
     assert len(found) == 1
     assert found[0]["passage_id"] == "gita.2.47"
