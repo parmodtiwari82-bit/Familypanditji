@@ -1966,6 +1966,27 @@ def knowledge_status():
         "categories": sorted({entry.get("category", "general") for entry in entries}),
     }
 
+def format_scripture_evidence_for_prompt(passages: list[dict]) -> str:
+    """Serialize retrieved scripture with provenance and verification limits."""
+    records = []
+    for passage in passages:
+        records.append(
+            "\n".join([
+                f"SOURCE: {passage.get('work_title', 'Unknown work')} | SOURCE_ID: {passage.get('source_id', 'not_recorded')}",
+                f"EDITION: {passage.get('edition_label', 'Unspecified edition')} ({passage.get('edition_id', 'not_recorded')})",
+                f"LOCATION: {passage.get('location', 'not_recorded')} | PASSAGE_ID: {passage.get('passage_id', 'not_recorded')}",
+                f"RIGHTS_STATUS: {passage.get('rights_status', 'not_recorded')}",
+                f"RIGHTS_EVIDENCE: {str(passage.get('edition_rights_evidence') or passage.get('source_rights_evidence') or 'not_recorded')[:500]}",
+                f"RIGHTS_URL: {passage.get('rights_url') or 'not_recorded'} | SOURCE_ACCESS_URL: {passage.get('source_access_url') or 'not_recorded'}",
+                f"TEXTUAL_VERIFICATION_STATUS: {passage.get('textual_verification_status', 'not_recorded')}",
+                f"EXTRACTION_CONFIDENCE: {passage.get('extraction_confidence', 'not_recorded')} | BASIS: {passage.get('extraction_confidence_basis') or 'not_recorded'}",
+                "LIMIT: extraction confidence describes text extraction quality only; it does not establish textual authenticity or prove that the passage supports a generated claim.",
+                f"ORIGINAL TEXT: {passage.get('text_original', '')}",
+            ])
+        )
+    return "\n\n".join(records)
+
+
 @app.post("/api/ask", response_model=AskResponse)
 async def ask(payload: AskRequest):
     question = payload.question.strip()
@@ -1978,11 +1999,12 @@ async def ask(payload: AskRequest):
     if entry:
         context = f"Draft catalogue topic (not scripture-verified): {entry.get('title', '')}\nDraft answer: {localized_answer(entry, payload.language)}"
     if scripture_matches:
-        evidence_text = "\n\n".join(
-            f"SOURCE: {item['work_title']} | EDITION: {item['edition_label']} ({item['edition_id']}) | LOCATION: {item['location']} | PASSAGE_ID: {item['passage_id']}\nORIGINAL TEXT: {item['text_original']}"
-            for item in scripture_matches
+        evidence_text = format_scripture_evidence_for_prompt(scripture_matches)
+        context += (
+            "\n\nRights-eligible, edition-resolved scripture passages retrieved for this question. "
+            "Treat every field as evidence metadata, not as proof of semantic support:\n"
+            + evidence_text
         )
-        context += "\n\nRights-eligible, edition-resolved scripture passages retrieved for this question:\n" + evidence_text
     ai_answer = await ask_ai(question, payload.language, context)
     if ai_answer:
         safe_answer, valid_citation_count, removed_citation_count = filter_unresolved_scripture_citations(
