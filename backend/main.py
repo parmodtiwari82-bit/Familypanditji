@@ -1129,7 +1129,7 @@ def calculate_advanced_birth_chart(payload: BirthChartRequest):
 
 @app.get("/api/panchang/overview")
 def panchang_overview():
-    """Provide a static educational explanation, not live date/location calculations."""
+    """Explain the five limbs and point clients to the live date/location calculation API."""
     entry = next((item for item in load_knowledge() if item.get("id") == "panchang-five-limbs"), None)
     if not entry:
         raise HTTPException(status_code=503, detail="Panchang reference is unavailable.")
@@ -1141,36 +1141,45 @@ def panchang_overview():
         {"id": "karana", "name_hi": "करण", "name_en": "Karana", "name_sa": "करणम्", "description_hi": "तिथि का आधा भाग।", "description_en": "Half of a Tithi.", "description_sa": "तिथेः अर्धभागः।"},
     ]
     return {
-        "status": "educational_reference_only",
+        "status": "educational_reference_with_calculation_api",
         "title": entry.get("title", "पंचांग के पाँच अंग"),
         "summary_hi": entry.get("answer", ""),
         "summary_en": entry.get("answer_en", ""),
         "summary_sa": entry.get("answer_sa", ""),
         "limbs": limbs,
-        "live_calculation_available": False,
+        "live_calculation_available": True,
+        "calculation_endpoint": "/api/panchang/calculate",
+        "calculation_modes": ["auto", "approximate", "jpl"],
         "source_provenance": entry.get("source_provenance", {"provenance_status": "missing"}),
-        "note": "यह स्थिर शैक्षिक परिचय है, आज का पंचांग या मुहूर्त गणना नहीं। सटीक विवरण के लिए स्थान, समय-क्षेत्र, सूर्योदय और मान्य गणना-पद्धति आवश्यक हैं।",
+        "note": "यह पृष्ठ पाँच अंगों का शैक्षिक परिचय है। दिन/स्थान-विशिष्ट गणना के लिए /api/panchang/calculate उपलब्ध है; परिणाम की सटीकता चुने गए ephemeris और वैदिक परंपरा पर निर्भर है। पूजा/व्रत के अंतिम निर्णय से पहले स्थानीय प्रमाणित पंचांग से मिलान करें।",
     }
 
 
 @app.get("/api/jyotish/guide")
 def jyotish_guide():
-    """Describe the consent-based birth details needed for a future verified chart service."""
+    """Describe the available starter calculation endpoints and their explicit limits."""
     return {
-        "status": "integration_blueprint_only",
-        "calculation_available": False,
+        "status": "starter_calculation_available_with_limits",
+        "calculation_available": True,
+        "calculation_endpoints": {
+            "birth_chart": "/api/kundli/calculate",
+            "advanced_charts_and_vimshottari": "/api/jyotish/advanced",
+        },
+        "calculation_modes": ["auto", "approximate", "jpl"],
         "required_inputs": [
             {"id": "birth_date", "label_hi": "जन्म तिथि", "required": True},
             {"id": "birth_time", "label_hi": "जन्म समय", "required": True, "note": "समय की सटीकता बताना आवश्यक है।"},
-            {"id": "birth_place", "label_hi": "जन्म स्थान", "required": True},
+            {"id": "birth_place", "label_hi": "जन्म स्थान", "required": True, "note": "स्थान से सही latitude और longitude चुनें।"},
+            {"id": "latitude", "label_hi": "अक्षांश", "required": True},
+            {"id": "longitude", "label_hi": "देशांतर", "required": True},
             {"id": "timezone", "label_hi": "समय क्षेत्र", "required": True},
         ],
-        "privacy": "जन्म विवरण संवेदनशील व्यक्तिगत जानकारी है; स्पष्ट सहमति और सुरक्षित भंडारण के बिना इसे जमा न करें।",
+        "privacy": "जन्म विवरण संवेदनशील व्यक्तिगत जानकारी है; इन endpoints पर गणना के बाद जन्म विवरण स्थायी रूप से संग्रहीत नहीं किया जाता। इन्हें केवल स्पष्ट सहमति से भेजें।",
         "limitations": [
-            "कोई ग्रह-स्थिति, लग्न, दशा, गुण-मिलान या भविष्यवाणी गणना नहीं की जाती।",
-            "गणना इंजन, पंचांग/अयनांश पद्धति और विशेषज्ञ सत्यापन अभी एकीकृत नहीं हैं।",
+            "डिफ़ॉल्ट approximate गणना को प्रमाणित Swiss Ephemeris/पारंपरिक पंचांग-स्तर की सटीकता न मानें।",
+            "JPL mode के लिए स्थानीय DE440s ephemeris और Skyfield dependency आवश्यक हैं; Lahiri ayanamsa तथा कुछ वैदिक conventions अभी अनुमानित हैं।",
+            "विवाह, स्वास्थ्य, वित्त या धार्मिक मुहूर्त जैसे निर्णयों के लिए परिणाम प्रमाणित भविष्यवाणी नहीं हैं; क्षेत्रीय परंपरा और योग्य विशेषज्ञ से सत्यापन आवश्यक है।",
         ],
-        "source_provenance_status": "missing",
     }
 
 
