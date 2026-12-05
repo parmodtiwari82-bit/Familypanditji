@@ -34,7 +34,21 @@ def resolve_passages(query: str, registry: dict[str, Any],
                      if isinstance(x, dict)}
     artifact_by_id = {x.get("artifact_id"): x for x in manifest.get("artifacts", [])
                       if isinstance(x, dict)}
+    # Remove common question words before matching so natural-language questions
+    # can retrieve a verse without requiring every grammatical word to occur in it.
+    stop_words = {
+        "का", "की", "के", "में", "से", "और", "या", "है", "हैं", "था", "थे",
+        "क्या", "कैसे", "क्यों", "कब", "कौन", "किस", "किसका", "बताओ", "बताइए",
+        "समझाओ", "समझाइए", "अर्थ", "महत्व", "विषय", "बारे", "मुझे", "कृपया",
+        "the", "a", "an", "is", "are", "was", "were", "of", "in", "on", "for",
+        "to", "and", "or", "what", "how", "why", "when", "who", "tell", "me",
+        "explain", "please", "about", "meaning",
+        "च", "तु", "हि", "एव", "वा", "अपि",
+    }
     query_tokens = set(normalized_query.split())
+    content_tokens = query_tokens - stop_words
+    if content_tokens:
+        query_tokens = content_tokens
     results = []
     for passage in catalogue.get("passages", []):
         if not isinstance(passage, dict):
@@ -72,11 +86,21 @@ def resolve_passages(query: str, registry: dict[str, Any],
             continue
         haystack = normalize_text(" ".join([
             text, location, str(passage.get("work_title", "")),
-            str(passage.get("keywords", "")),
+            str(passage.get("keywords", "")), passage_id,
         ]))
-        if not query_tokens.issubset(set(haystack.split())):
+        passage_tokens = set(haystack.split())
+        matched_tokens = query_tokens.intersection(passage_tokens)
+        if not matched_tokens:
             continue
-        results.append({
+        # Require at least half of the meaningful query terms (rounded up).
+        # This permits short questions while guarding against one-word false hits.
+        minimum_matches = 1 if len(query_tokens) <= 2 else (len(query_tokens) + 1) // 2
+        if len(matched_tokens) < minimum_matches:
+            continue
+        relevance = len(matched_tokens) / len(query_tokens)
+        if normalized_query in haystack:
+            relevance += 1.0
+        results.append((relevance, confidence, {
             "passage_id": passage_id,
             "work_title": str(passage.get("work_title") or source.get("work_title")),
             "source_id": source["source_id"],
@@ -96,10 +120,9 @@ def resolve_passages(query: str, registry: dict[str, Any],
             "extraction_confidence": confidence,
             "extraction_confidence_basis": edition.get("extraction_confidence_basis"),
             "textual_verification_status": edition.get("textual_verification_status", "not_recorded"),
-        })
-        if len(results) >= max(1, min(int(limit), 20)):
-            break
-    return results
+        }))
+    results.sort(key=lambda item: (item[0], item[1], item[2]["passage_id"]), reverse=True)
+    return [item[2] for item in results[:max(1, min(int(limit), 20))]]
 
 
 def load_and_resolve(query: str, root: Path, limit: int = 5) -> list[dict[str, Any]]:
