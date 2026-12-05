@@ -1830,6 +1830,8 @@ def test_ollama_provider_configuration_is_restricted_to_nonproduction():
     validate_ai_provider_config("ollama", "", "qwen2.5:7b", "staging")
     with pytest.raises(ValueError, match="development/staging"):
         validate_ai_provider_config("ollama", "", "qwen2.5:7b", "production")
+    with pytest.raises(ValueError, match="development/staging"):
+        validate_ai_provider_config("ollama", "", "", "production")
     with pytest.raises(ValueError, match="AI_PROVIDER"):
         validate_ai_provider_config("unknown", "", "model", "development")
 
