@@ -9,7 +9,7 @@ concurrency:
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/digital-pandit-operating-model, fix/complete-production-release-gates]
   pull_request:
     branches: [main]
 
