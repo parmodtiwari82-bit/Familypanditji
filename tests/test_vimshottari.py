@@ -199,3 +199,34 @@ def test_vimshottari_normalizes_equivalent_longitudes_across_full_rotations():
         assert result["birth_nakshatra"] == reference["birth_nakshatra"]
         assert result["birth_nakshatra_lord"] == reference["birth_nakshatra_lord"]
         assert result["nakshatra_progress_fraction"] == reference["nakshatra_progress_fraction"]
+
+def test_user_kanpur_birth_fixture_returns_complete_advanced_kundali():
+    """Regression contract for the user's 1982-01-01 00:30 Kanpur test fixture.
+
+    This checks API completeness and provenance only; it is not an independent
+    astronomical/Jyotish golden reference for the resulting chart.
+    """
+    from fastapi.testclient import TestClient
+    from main import app
+
+    response = TestClient(app).post("/api/jyotish/advanced", json={
+        "birth_date": "1982-01-01",
+        "birth_time": "00:30",
+        "latitude": 26.4499,
+        "longitude": 80.3319,
+        "timezone": "Asia/Kolkata",
+    })
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["birth_datetime_local"].startswith("1982-01-01T00:30:00")
+    assert payload["lagna_sidereal_longitude_degrees"] is not None
+    assert payload["navamsa_d9"]["Moon"]["rashi"]
+    assert payload["divisional_charts"]["d10_dashamsa"]["Sun"]["rashi"]
+    vimshottari = payload["vimshottari"]
+    assert len(vimshottari["mahadasha_periods"]) == 9
+    assert vimshottari["birth_nakshatra"]
+    assert vimshottari["birth_period"]
+    assert vimshottari["birth_antardasha"]
+    assert vimshottari["birth_pratyantardasha"]
+    assert "approximate" in payload["calculation"] or "JPL" in payload["calculation"]
+
