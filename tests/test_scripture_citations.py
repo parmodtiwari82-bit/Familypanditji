@@ -171,6 +171,7 @@ def test_malformed_registry_record_identifiers_are_ignored():
     assert MODULE.resolve_passages("कर्म फल", r, m, c)
 
 
+# Natural-language search tests protect strict evidence matching while removing filler.
 def test_natural_language_query_ignores_common_hindi_and_english_filler_but_keeps_all_terms():
     r, m, c = fixture()
     found = MODULE.resolve_passages(
