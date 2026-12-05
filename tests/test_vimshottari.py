@@ -121,9 +121,10 @@ def test_vimshottari_golden_reference_nakshatra_lord_cycle():
         (0.0, "अश्विनी", "Ketu", 7.0),
         (40.0 / 3.0, "भरणी", "Venus", 20.0),
         (80.0 / 3.0, "कृत्तिका", "Sun", 6.0),
-        (40.0, "मृगशिरा", "Mars", 7.0),
-        (80.0, "पुष्य", "Saturn", 19.0),
-        (320.0, "शतभिषा", "Rahu", 18.0),
+        (40.0, "रोहिणी", "Moon", 10.0),
+        (160.0 / 3.0, "मृगशिरा", "Mars", 7.0),
+        (280.0 / 3.0, "पुष्य", "Saturn", 19.0),
+        (320.0, "पूर्वा भाद्रपद", "Jupiter", 16.0),
     ]
     for moon_longitude, nakshatra, lord, years in cases:
         result = calculate_vimshottari(birth, moon_longitude)
