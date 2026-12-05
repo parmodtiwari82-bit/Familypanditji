@@ -153,3 +153,23 @@ def test_vimshottari_nakshatra_boundary_changes_lord_on_exact_boundary():
     assert at["birth_nakshatra"] == "भरणी"
     assert at["birth_nakshatra_lord"] == "Venus"
 
+
+
+def test_all_27_nakshatra_boundaries_follow_the_classical_vimshottari_lord_cycle():
+    """Check every exact nakshatra start, not only a selected set of examples."""
+    from advanced_jyotish import DASHA_LORDS
+    from vedic_calc import NAKSHATRAS
+
+    birth = datetime(2000, 1, 1, 0, 0)
+    assert len(NAKSHATRAS) == 27
+    assert len(DASHA_LORDS) == 9
+
+    for index, nakshatra in enumerate(NAKSHATRAS):
+        longitude = index * (360.0 / 27.0)
+        expected_lord = DASHA_LORDS[index % 9]
+        result = calculate_vimshottari(birth, longitude)
+
+        assert result["birth_nakshatra"] == nakshatra
+        assert result["birth_nakshatra_lord"] == expected_lord
+        assert result["mahadasha_periods"][0]["lord"] == expected_lord
+        assert result["mahadasha_periods"][0]["active_at_birth"] is True
