@@ -294,4 +294,4 @@ def test_auto_engine_falls_back_with_explicit_reason_when_jpl_kernel_is_missing(
     assert metadata["id"] == "free_approximate"
     assert metadata["status"] == "approximate"
     assert metadata["fallback_reason"]
-    assert "JPL ephemeris file" in metadata["fallback_reason"]
+    assert "local DE440s file" in metadata["fallback_reason"]
