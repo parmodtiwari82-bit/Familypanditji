@@ -261,10 +261,35 @@ def calculate_kundli(local_dt: datetime, latitude: float, longitude: float,
     }
 
 def parse_local_datetime(day: str, clock: str, timezone_name: str) -> datetime:
+    """Parse a local birth time without silently accepting DST gaps or overlaps.
+
+    Nonexistent wall-clock times are rejected. Ambiguous wall-clock times are
+    also rejected because the request schema has no explicit UTC offset/fold
+    field; silently choosing one can change the ascendant and chart.
+    """
     try:
         zone = ZoneInfo(timezone_name)
         parsed_day = date.fromisoformat(day)
         parsed_time = time.fromisoformat(clock)
     except (ValueError, ZoneInfoNotFoundError) as exc:
         raise ValueError("Use valid ISO date, local time and IANA timezone (e.g. Asia/Kolkata).") from exc
-    return datetime.combine(parsed_day, parsed_time, tzinfo=zone)
+    if parsed_time.tzinfo is not None:
+        raise ValueError("birth_time must be local time without a UTC offset; use the timezone field.")
+
+    wall_time = datetime.combine(parsed_day, parsed_time)
+    first = wall_time.replace(tzinfo=zone, fold=0)
+    second = wall_time.replace(tzinfo=zone, fold=1)
+    first_roundtrip = first.astimezone(timezone.utc).astimezone(zone).replace(tzinfo=None)
+    second_roundtrip = second.astimezone(timezone.utc).astimezone(zone).replace(tzinfo=None)
+
+    if first_roundtrip != wall_time and second_roundtrip != wall_time:
+        raise ValueError(
+            "This local birth time does not exist because of a timezone clock change; "
+            "verify the recorded birth time and timezone."
+        )
+    if first.utcoffset() != second.utcoffset():
+        raise ValueError(
+            "This local birth time is ambiguous because clocks changed; "
+            "the current API requires an unambiguous local time."
+        )
+    return first
