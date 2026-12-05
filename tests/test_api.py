@@ -24,6 +24,16 @@ def test_health_reports_service_and_ai_configuration():
     assert "ai_configured" in response.json()
 
 
+def test_trust_status_reports_ollama_as_configured_without_api_key(monkeypatch):
+    monkeypatch.setenv("AI_PROVIDER", "ollama")
+    monkeypatch.setenv("AI_BASE_URL", "http://127.0.0.1:11434/v1")
+    monkeypatch.setenv("AI_MODEL", "qwen2.5:7b")
+    monkeypatch.delenv("AI_API_KEY", raising=False)
+    response = client.get("/api/trust/status")
+    assert response.status_code == 200
+    assert response.json()["ai_provider_configured"] is True
+
+
 def test_health_reports_ollama_configured_without_an_api_key(monkeypatch):
     import main as backend_main
 
