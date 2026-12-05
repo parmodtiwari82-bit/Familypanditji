@@ -531,8 +531,11 @@ def test_release_readiness_never_claims_beta_is_production_ready():
     payload = response.json()
     assert payload["release_status"] == "development_beta_not_production_ready"
     assert payload["production_release_ready"] is False
-    assert payload["checks_total"] == 10
-    assert "live_panchang_engine" in payload["pending"]
+    assert payload["checks_total"] == len(payload["checks"])
+    assert payload["checks_passed"] == sum(payload["checks"].values())
+    assert payload["checks"]["approximate_panchang_calculation_api"] is True
+    assert payload["checks"]["starter_kundli_calculation_api"] is True
+    assert "validated_panchang_conventions" in payload["pending"]
     assert "acharya_content_signoff" in payload["pending"]
     assert "live_hosting_verified" in payload["pending"]
 
@@ -541,9 +544,10 @@ def test_release_readiness_reports_all_check_keys():
     payload = client.get("/api/release/readiness").json()
     assert set(payload["checks"]) == {
         "production_environment", "ai_provider_configured", "explicit_cors_origins",
-        "live_panchang_engine", "validated_jyotish_engine", "verified_pandit_booking",
-        "payment_gateway", "acharya_content_signoff", "production_voice_service",
-        "live_hosting_verified",
+        "approximate_panchang_calculation_api", "starter_kundli_calculation_api",
+        "optional_jpl_ephemeris_ready", "validated_panchang_conventions",
+        "validated_jyotish_engine", "verified_pandit_booking", "payment_gateway",
+        "acharya_content_signoff", "production_voice_service", "live_hosting_verified",
     }
 
 
