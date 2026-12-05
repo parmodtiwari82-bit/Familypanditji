@@ -3654,3 +3654,24 @@ def test_panchang_approximate_api_keeps_estimated_transition_provenance(monkeypa
     assert payload["transition_times_status"] == "estimated_low_precision"
     assert payload["sunrise_sunset_status"] == "noaa_simplified_approximation"
     assert payload["engine"]["id"] == "free_approximate"
+
+
+def test_unresolved_scripture_citation_filter_removes_only_unmatched_three_part_citations():
+    from main import filter_unresolved_scripture_citations
+
+    passages = [{
+        "work_title": "Bhagavad Gita",
+        "edition_label": "Sanskrit edition",
+        "location": "अध्याय 2, श्लोक 47",
+    }]
+    answer = (
+        "कर्म पर ध्यान दें [Bhagavad Gita, Sanskrit edition, अध्याय 2, श्लोक 47]. "
+        "अन्य दावा [Invented Work, Unknown Edition, अध्याय 9, श्लोक 99]."
+    )
+
+    filtered, valid_count, removed_count = filter_unresolved_scripture_citations(answer, passages)
+
+    assert valid_count == 1
+    assert removed_count == 1
+    assert "[Bhagavad Gita, Sanskrit edition, अध्याय 2, श्लोक 47]" in filtered
+    assert "Invented Work" not in filtered
