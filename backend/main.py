@@ -247,6 +247,8 @@ class AskResponse(BaseModel):
     requires_human_approval: bool = False
     evidence_status: str
     source_status: str
+    # Retrieval provenance is distinct from verification of generated answer claims.
+    answer_grounding_status: str = "not_assessed"
     matched_topic: str | None = None
     scripture_citations: list[dict[str, Any]] = Field(default_factory=list)
 
@@ -1553,6 +1555,7 @@ async def ask(payload: AskRequest):
             requires_human_approval=False,
             evidence_status="scripture_citations_resolved" if scripture_matches else "not_source_grounded",
             source_status="ai_answer_with_resolved_passages" if scripture_matches else "ai_generated_unverified",
+            answer_grounding_status="retrieved_scripture_context_not_claim_verified" if scripture_matches else "generated_answer_not_source_verified",
             matched_topic=entry.get("title") if entry else None,
             scripture_citations=scripture_matches,
         )
@@ -1565,6 +1568,7 @@ async def ask(payload: AskRequest):
             requires_human_approval=False,
             evidence_status="scripture_citations_resolved",
             source_status="edition_specific_passages_retrieved",
+            answer_grounding_status="exact_retrieved_corpus_text",
             scripture_citations=scripture_matches,
         )
 
@@ -1576,6 +1580,7 @@ async def ask(payload: AskRequest):
             requires_human_approval=False,
             evidence_status="catalogue_source_provenance_missing",
             source_status="curated_catalogue_unverified",
+            answer_grounding_status="curated_content_source_unverified",
             matched_topic=entry.get("title"),
         )
 
@@ -1591,4 +1596,5 @@ async def ask(payload: AskRequest):
         requires_human_approval=False,
         evidence_status="no_source_match",
         source_status="no_matching_source",
+        answer_grounding_status="no_supporting_source_found",
     )
