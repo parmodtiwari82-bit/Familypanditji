@@ -154,3 +154,17 @@ def test_english_question_words_do_not_block_scripture_retrieval():
     found = MODULE.resolve_passages("what is the Bhagavad Gita", r, m, c)
     assert len(found) == 1
     assert found[0]["passage_id"] == "gita.2.47"
+
+
+def test_itrans_romanized_sanskrit_query_matches_devanagari_verse():
+    r, m, c = fixture()
+    # The Sanskrit verse is stored in Devanagari; ITRANS input is transliterated
+    # before lexical matching while preserving the original query as a fallback.
+    found = MODULE.resolve_passages("karmanyevadhikaraste ma phaleshu", r, m, c)
+    assert found
+    assert found[0]["passage_id"] == "gita.2.47"
+
+
+def test_literal_english_search_is_not_replaced_by_transliteration():
+    r, m, c = fixture()
+    assert MODULE.resolve_passages("what is the Bhagavad Gita", r, m, c)
