@@ -21,6 +21,22 @@ def test_release_readiness_never_self_certifies_beta_as_production():
     assert payload["checks"]["acharya_content_signoff"] is False
     assert payload["checks"]["live_hosting_verified"] is False
 
+    required_manual_gates = {
+        "staging_smoke_tests",
+        "security_privacy_review",
+        "backup_restore_and_rollback_verified",
+        "monitoring_and_incident_response_ready",
+        "accessibility_audit_passed",
+        "native_android_release_candidate",
+        "native_ios_release_candidate",
+        "camera_compass_device_qa",
+        "vastu_source_and_safety_review",
+        "owner_acceptance",
+    }
+    assert required_manual_gates <= payload["checks"].keys()
+    assert all(payload["checks"][name] is False for name in required_manual_gates)
+    assert required_manual_gates <= set(payload["pending"])
+
 
 def test_local_readiness_probe_is_separate_from_production_release_gate():
     response = client.get("/ready")
