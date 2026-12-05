@@ -94,7 +94,7 @@ def resolve_passages(query: str, registry: dict[str, Any],
             continue
         # Require at least half of the meaningful query terms (rounded up).
         # This permits short questions while guarding against one-word false hits.
-        minimum_matches = 1 if len(query_tokens) <= 2 else (len(query_tokens) + 1) // 2
+        minimum_matches = 1 if len(query_tokens) == 1 else (len(query_tokens) + 1) // 2
         if len(matched_tokens) < minimum_matches:
             continue
         relevance = len(matched_tokens) / len(query_tokens)
