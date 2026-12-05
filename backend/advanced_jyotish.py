@@ -72,7 +72,7 @@ def _subperiods(start: datetime, parent_lord: str, parent_years: float,
 
 def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float) -> dict:
     """Build Mahadasha, Antardasha and Pratyantardasha dates from the birth Moon."""
-    moon = norm(moon_sidereal_longitude)
+    moon = _validated_longitude(moon_sidereal_longitude)
     nak_index = min(26, int(moon / NAKSHATRA_SPAN))
     lord_index = nak_index % 9
     progress = (moon - nak_index * NAKSHATRA_SPAN) / NAKSHATRA_SPAN
@@ -125,6 +125,17 @@ def divisional_sign(longitude: float, division: int, method: str) -> str:
     from vedic_calc import SIGNS
     if isinstance(division, bool) or not isinstance(division, int) or division < 1 or division > 30:
         raise ValueError("division must be an integer between 1 and 30")
+    expected_divisions = {
+        "hora": 2,
+        "drekkana": 3,
+        "saptamsa": 7,
+        "dashamsa": 10,
+        "dwadasamsa": 12,
+    }
+    if method not in expected_divisions:
+        raise ValueError("unsupported varga method")
+    if division != expected_divisions[method]:
+        raise ValueError(f"{method} requires division {expected_divisions[method]}")
     value = _validated_longitude(longitude)
     rashi = int(value // 30)
     part = min(division - 1, int((value % 30) / (30.0 / division)))
@@ -170,12 +181,23 @@ def calculate_advanced_jyotish(local_birth: datetime, latitude: float, longitude
                                ascendant_sidereal_override: float | None = None) -> dict:
     """Return selected varga charts and a birth-anchored Vimshottari sequence."""
     uses_supplied_ephemeris = tropical_override is not None
-    tropical = dict(tropical_override) if uses_supplied_ephemeris else tropical_longitudes(local_birth)
     if uses_supplied_ephemeris:
+        allowed = {"Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Rahu", "Ketu"}
+        if not isinstance(tropical_override, dict):
+            raise ValueError("tropical_override must be a mapping of planet names to longitudes")
+        if set(tropical_override) - allowed:
+            raise ValueError("tropical_override contains unsupported planet names")
+        if not {"Sun", "Moon"} <= set(tropical_override):
+            raise ValueError("tropical_override must include Sun and Moon longitudes")
+        tropical = {name: _validated_longitude(value) for name, value in tropical_override.items()}
         # The JPL kernel provides planetary positions; lunar nodes use the documented mean-node model.
         rahu, ketu = mean_node_longitudes(local_birth)
-        tropical.setdefault("Rahu", rahu)
-        tropical.setdefault("Ketu", ketu)
+        tropical.setdefault("Rahu", _validated_longitude(rahu))
+        tropical.setdefault("Ketu", _validated_longitude(ketu))
+    else:
+        tropical = tropical_longitudes(local_birth)
+    if ascendant_sidereal_override is not None:
+        ascendant_sidereal_override = _validated_longitude(ascendant_sidereal_override)
     ayan = ayanamsa_lahiri_approx(local_birth)
     sidereal = {name: norm(value - ayan) for name, value in tropical.items()}
     if ascendant_sidereal_override is not None:
@@ -188,12 +210,17 @@ def calculate_advanced_jyotish(local_birth: datetime, latitude: float, longitude
         }
         for name, value in sidereal.items()
     }
+    vimshottari = calculate_vimshottari(local_birth, sidereal["Moon"])
+    if uses_supplied_ephemeris:
+        vimshottari["calculation"] = (
+            "approximate_dates_from_supplied_ephemeris_moon_longitude_with_approximate_lahiri"
+        )
     return {
         "birth_datetime_local": local_birth.isoformat(),
         "lagna_sidereal_longitude_degrees": round(sidereal["Lagna"], 4) if "Lagna" in sidereal else None,
         "navamsa_d9": navamsa,
         "divisional_charts": calculate_divisional_charts(sidereal),
-        "vimshottari": calculate_vimshottari(local_birth, sidereal["Moon"]),
+        "vimshottari": vimshottari,
         "calculation": (
             "advanced_derivations_from_supplied_ephemeris_with_approximate_lahiri"
             if uses_supplied_ephemeris

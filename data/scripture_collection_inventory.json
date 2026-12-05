@@ -1,0 +1,263 @@
+{
+  "inventory_version": "1.0.0",
+  "purpose": "Track actual full-text ingestion for Family Pandit Ji. A listed work is not considered available until its text artifact, edition, licence evidence, checksum, structural coverage and validation report are present.",
+  "current_baseline": {
+    "work": "भगवद्गीता",
+    "status": "locally_ingested",
+    "coverage": "18 chapters; 701 Sanskrit verse records",
+    "artifact": "data/scripture_artifacts/bhagavad_gita_sanskrit_unlicense.json"
+  },
+  "groups": [
+    {
+      "group": "चार वेद",
+      "works": [
+        {
+          "title": "ऋग्वेद",
+          "status": "not_ingested",
+          "edition_tracking": "शाकल संहिता सहित शाखा/संहिता अलग दर्ज हों"
+        },
+        {
+          "title": "यजुर्वेद",
+          "status": "not_ingested",
+          "edition_tracking": "शुक्ल और कृष्ण यजुर्वेद की संहिताएँ अलग दर्ज हों"
+        },
+        {
+          "title": "सामवेद",
+          "status": "not_ingested",
+          "edition_tracking": "कौथुम, जैमिनीय आदि शाखाएँ अलग दर्ज हों"
+        },
+        {
+          "title": "अथर्ववेद",
+          "status": "not_ingested",
+          "edition_tracking": "शौनक और पैप्पलाद पाठ अलग दर्ज हों"
+        }
+      ]
+    },
+    {
+      "group": "प्रमुख 13 उपनिषद",
+      "works": [
+        {
+          "title": "ईश उपनिषद्",
+          "status": "text_ingested_review_pending",
+          "sequence": 1,
+          "artifact": "data/scripture_artifacts/isha_upanishad_sanskrit_wikisource.json"
+        },
+        {
+          "title": "केन उपनिषद्",
+          "status": "text_ingested_review_pending",
+          "sequence": 2,
+          "artifact": "data/scripture_artifacts/kena_upanishad_sanskrit_wikisource.json"
+        },
+        {
+          "title": "कठ उपनिषद्",
+          "status": "not_ingested",
+          "sequence": 3
+        },
+        {
+          "title": "प्रश्न उपनिषद्",
+          "status": "not_ingested",
+          "sequence": 4
+        },
+        {
+          "title": "मुण्डक उपनिषद्",
+          "status": "indexed_review_pending",
+          "sequence": 5,
+          "source_url": "https://sa.wikisource.org/w/index.php?title=मुण्डकोपनिषद्&oldid=415828",
+          "license": "CC BY-SA 4.0; attribution and share-alike obligations required",
+          "expected_coverage": "3 मुण्डक, 6 खण्ड, 64 मन्त्र; source page includes opening and closing shanti passages",
+          "notes": "64 numbered mantras added to local passage index on 2026-12-02 (total index: 818 records). Independent textual collation, automated API/search test and checksum remain pending; not scholar-reviewed.",
+          "artifact": "data/scripture_artifacts/mundaka_upanishad_sanskrit_wikisource.json",
+          "coverage": "3 मुण्डक, 6 खण्ड, 64 क्रमांकित मन्त्र",
+          "indexed_passages": 64,
+          "index_file": "data/scripture_passages.json"
+        },
+        {
+          "title": "माण्डूक्य उपनिषद्",
+          "status": "not_ingested",
+          "sequence": 6
+        },
+        {
+          "title": "तैत्तिरीय उपनिषद्",
+          "status": "not_ingested",
+          "sequence": 7
+        },
+        {
+          "title": "ऐतरेय उपनिषद्",
+          "status": "not_ingested",
+          "sequence": 8
+        },
+        {
+          "title": "छान्दोग्य उपनिषद्",
+          "status": "not_ingested",
+          "sequence": 9
+        },
+        {
+          "title": "बृहदारण्यक उपनिषद्",
+          "status": "not_ingested",
+          "sequence": 10
+        },
+        {
+          "title": "श्वेताश्वतर उपनिषद्",
+          "status": "not_ingested",
+          "sequence": 11
+        },
+        {
+          "title": "कौषीतकि उपनिषद्",
+          "status": "not_ingested",
+          "sequence": 12
+        },
+        {
+          "title": "मैत्री उपनिषद्",
+          "status": "not_ingested",
+          "sequence": 13
+        }
+      ]
+    },
+    {
+      "group": "अष्टादश महापुराण",
+      "works": [
+        {
+          "title": "ब्रह्मपुराण",
+          "status": "not_ingested",
+          "sequence": 1
+        },
+        {
+          "title": "पद्मपुराण",
+          "status": "not_ingested",
+          "sequence": 2
+        },
+        {
+          "title": "विष्णुपुराण",
+          "status": "not_ingested",
+          "sequence": 3
+        },
+        {
+          "title": "शिवपुराण",
+          "status": "not_ingested",
+          "sequence": 4
+        },
+        {
+          "title": "भागवतपुराण",
+          "status": "not_ingested",
+          "sequence": 5
+        },
+        {
+          "title": "नारदपुराण",
+          "status": "not_ingested",
+          "sequence": 6
+        },
+        {
+          "title": "मार्कण्डेयपुराण",
+          "status": "not_ingested",
+          "sequence": 7
+        },
+        {
+          "title": "अग्निपुराण",
+          "status": "not_ingested",
+          "sequence": 8
+        },
+        {
+          "title": "भविष्यपुराण",
+          "status": "not_ingested",
+          "sequence": 9
+        },
+        {
+          "title": "ब्रह्मवैवर्तपुराण",
+          "status": "not_ingested",
+          "sequence": 10
+        },
+        {
+          "title": "लिङ्गपुराण",
+          "status": "not_ingested",
+          "sequence": 11
+        },
+        {
+          "title": "वराहपुराण",
+          "status": "not_ingested",
+          "sequence": 12
+        },
+        {
+          "title": "स्कन्दपुराण",
+          "status": "not_ingested",
+          "sequence": 13
+        },
+        {
+          "title": "वामनपुराण",
+          "status": "not_ingested",
+          "sequence": 14
+        },
+        {
+          "title": "कूर्मपुराण",
+          "status": "not_ingested",
+          "sequence": 15
+        },
+        {
+          "title": "मत्स्यपुराण",
+          "status": "not_ingested",
+          "sequence": 16
+        },
+        {
+          "title": "गरुडपुराण",
+          "status": "not_ingested",
+          "sequence": 17
+        },
+        {
+          "title": "ब्रह्माण्डपुराण",
+          "status": "not_ingested",
+          "sequence": 18
+        }
+      ]
+    },
+    {
+      "group": "इतिहास एवं अन्य शास्त्र",
+      "works": [
+        {
+          "title": "वाल्मीकि रामायण",
+          "status": "not_ingested"
+        },
+        {
+          "title": "महाभारत",
+          "status": "not_ingested"
+        },
+        {
+          "title": "ब्रह्मसूत्र",
+          "status": "not_ingested"
+        },
+        {
+          "title": "योगसूत्र",
+          "status": "not_ingested"
+        },
+        {
+          "title": "सांख्य, न्याय, वैशेषिक, मीमांसा और वेदान्त दर्शन",
+          "status": "not_ingested"
+        },
+        {
+          "title": "धर्मसूत्र, धर्मशास्त्र, गृह्यसूत्र और श्रौतसूत्र",
+          "status": "not_ingested"
+        },
+        {
+          "title": "आगम, तंत्र, स्तोत्र, स्मृति और अन्य उपलब्ध शास्त्र",
+          "status": "not_ingested",
+          "notes": "हर परंपरा/ग्रंथ/संस्करण की अलग सूची और अधिकार-जाँच आवश्यक"
+        }
+      ]
+    }
+  ],
+  "ingestion_gate": [
+    "मूल पाठ और चुने हुए संस्करण की पहचान",
+    "प्रत्येक स्रोत/पृष्ठ/डेटा-फाइल के पुनःप्रयोग अधिकार का प्रमाण",
+    "केवल अनुमत मूल पाठ; अनधिकृत अनुवाद/टीका/चित्र/ऑडियो शामिल न हों",
+    "अध्याय/सूक्त/मंत्र/श्लोक संख्या का संरचनात्मक सत्यापन",
+    "मूल फाइल का SHA-256 और acquisition metadata",
+    "दूसरे पाठ-साक्ष्य से नमूना मिलान और स्पष्ट पाठांतर नोट",
+    "स्थानीय संग्रह में डालने के बाद API खोज एवं citation टेस्ट"
+  ],
+  "source_lead": {
+    "name": "Vedyatra Sanskrit scripture library",
+    "url": "https://vedyatra.org/verses/",
+    "rights_page": "https://vedyatra.org/copyright/",
+    "candidate_coverage": "ऋग्वेद, सामवेद, यजुर्वेद, अथर्ववेद, 13 प्रमुख उपनिषद, रामायण और महाभारत सूचीबद्ध हैं",
+    "rights_note": "Vedyatra अपनी साइट पर इन संस्कृत मूल पाठों को public domain और प्रत्येक श्लोक के संस्करण का नाम बताता है। अनुवादों के अलग लाइसेंस हैं; चित्र, संगीत, परिचय और साइट डिज़ाइन कॉपी नहीं करने हैं। वास्तविक ingestion में मूल संस्करण का स्वतंत्र प्रमाण और पृष्ठ-स्तरीय जाँच आवश्यक है।",
+    "status": "candidate_for_text_by_text_verification_not_yet_ingested"
+  }
+}

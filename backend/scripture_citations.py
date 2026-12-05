@@ -28,15 +28,30 @@ def resolve_passages(query: str, registry: dict[str, Any],
     normalized_query = normalize_text(query)
     if not normalized_query:
         return []
-    source_by_id = {x.get("source_id"): x for x in registry.get("sources", [])
-                    if isinstance(x, dict)}
-    edition_by_id = {x.get("edition_id"): x for x in registry.get("editions", [])
-                     if isinstance(x, dict)}
-    artifact_by_id = {x.get("artifact_id"): x for x in manifest.get("artifacts", [])
-                      if isinstance(x, dict)}
+    sources = registry.get("sources")
+    editions = registry.get("editions")
+    artifacts = manifest.get("artifacts")
+    passages = catalogue.get("passages")
+    if not all(isinstance(items, list) for items in (sources, editions, artifacts, passages)):
+        return []
+
+    # Ignore malformed identifiers instead of allowing unhashable JSON values
+    # (for example, a list used as source_id) to crash the public search route.
+    source_by_id = {
+        x["source_id"]: x for x in sources
+        if isinstance(x, dict) and isinstance(x.get("source_id"), str)
+    }
+    edition_by_id = {
+        x["edition_id"]: x for x in editions
+        if isinstance(x, dict) and isinstance(x.get("edition_id"), str)
+    }
+    artifact_by_id = {
+        x["artifact_id"]: x for x in artifacts
+        if isinstance(x, dict) and isinstance(x.get("artifact_id"), str)
+    }
     query_tokens = set(normalized_query.split())
     results = []
-    for passage in catalogue.get("passages", []):
+    for passage in passages:
         if not isinstance(passage, dict):
             continue
         source = source_by_id.get(passage.get("source_id"))
@@ -70,15 +85,33 @@ def resolve_passages(query: str, registry: dict[str, Any],
             continue
         if confidence < 0.90:
             continue
-        haystack = normalize_text(" ".join([
-            text, location, str(passage.get("work_title", "")),
-            str(passage.get("keywords", "")),
-        ]))
+        work_title = str(passage.get("work_title", ""))
+        keywords = str(passage.get("keywords", ""))
+        normalized_text = normalize_text(text)
+        normalized_location = normalize_text(location)
+        normalized_work = normalize_text(work_title)
+        normalized_keywords = normalize_text(keywords)
+        haystack = " ".join([
+            normalized_text, normalized_location, normalized_work, normalized_keywords,
+        ])
         if not query_tokens.issubset(set(haystack.split())):
             continue
+
+        # Rank exact phrase matches in the actual passage above metadata-only matches.
+        if normalized_query in normalized_text:
+            relevance = 0
+        elif normalized_query in normalized_location:
+            relevance = 1
+        elif normalized_query in normalized_work:
+            relevance = 2
+        elif normalized_query in normalized_keywords:
+            relevance = 3
+        else:
+            relevance = 4
         results.append({
+            "_relevance": relevance,
             "passage_id": passage_id,
-            "work_title": str(passage.get("work_title") or source.get("work_title")),
+            "work_title": work_title or str(source.get("work_title", "")),
             "source_id": source["source_id"],
             "edition_id": edition["edition_id"],
             "edition_label": edition.get("edition_label"),
@@ -97,9 +130,12 @@ def resolve_passages(query: str, registry: dict[str, Any],
             "extraction_confidence_basis": edition.get("extraction_confidence_basis"),
             "textual_verification_status": edition.get("textual_verification_status", "not_recorded"),
         })
-        if len(results) >= max(1, min(int(limit), 20)):
-            break
-    return results
+    results.sort(key=lambda item: item["_relevance"])
+    bounded_limit = max(1, min(int(limit), 20))
+    selected = results[:bounded_limit]
+    for item in selected:
+        item.pop("_relevance", None)
+    return selected
 
 
 def load_and_resolve(query: str, root: Path, limit: int = 5) -> list[dict[str, Any]]:

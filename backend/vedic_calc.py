@@ -7,7 +7,7 @@ against a trusted regional Panchang/Acharya before ritual or life decisions.
 from __future__ import annotations
 
 from datetime import date, datetime, time, timedelta, timezone
-from math import atan, atan2, cos, degrees, floor, radians, sin, sqrt, tan
+from math import atan, atan2, cos, degrees, floor, isfinite, radians, sin, sqrt, tan
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 SIGNS = ["मेष", "वृषभ", "मिथुन", "कर्क", "सिंह", "कन्या", "तुला", "वृश्चिक", "धनु", "मकर", "कुम्भ", "मीन"]
@@ -80,9 +80,10 @@ def tropical_longitudes(dt: datetime) -> dict[str, float]:
         result[planet] = norm(degrees(atan2(p[1]-earth[1],p[0]-earth[0])))
     result["Sun"] = norm(degrees(atan2(-earth[1],-earth[0])))
     result["Moon"] = moon_longitude(d)
-    # Mean ascending lunar node (Rahu); Ketu is exactly opposite.
-    result["Rahu"] = norm(125.04452 - 0.0529538083*d)
-    result["Ketu"] = norm(result["Rahu"]+180)
+    # Keep the low-precision and JPL paths on the same J2000 mean-node epoch.
+    # The orbital-element day count above starts at JD 2451543.5, while the
+    # published mean-node expression is anchored at JD 2451545.0 (J2000.0).
+    result["Rahu"], result["Ketu"] = mean_node_longitudes(dt)
     return result
 
 def mean_node_longitudes(dt: datetime) -> tuple[float, float]:
@@ -93,14 +94,36 @@ def mean_node_longitudes(dt: datetime) -> tuple[float, float]:
 
 
 def ayanamsa_lahiri_approx(dt: datetime) -> float:
-    years = (jd(dt)-2451545.0)/365.2425
-    return 23.85675 + years*(50.290966/3600)
+    """Return a mean Lahiri-style ayanamsa using the published 1956 epoch anchor.
+
+    This compact linear-precession approximation omits nutation and the full
+    Swiss Ephemeris sidereal-mode algorithm; it is not a Swiss Ephemeris clone.
+    """
+    # Swiss Ephemeris gives TT=1956-03-21 00:00 at UT=JD 2435553.499636440
+    # (delta-T 31.411589 s) and mean Lahiri ayanamsa 23°14′43.89″.
+    epoch_jd_ut = 2435553.499636440
+    epoch_degrees = 23.0 + 14.0 / 60.0 + 43.89 / 3600.0
+    years = (jd(dt) - epoch_jd_ut) / 365.2425
+    return epoch_degrees + years * (50.290966 / 3600.0)
+
+def _validated_chart_longitude(lon: float) -> float:
+    """Normalize a chart longitude after rejecting non-finite or non-numeric input."""
+    if isinstance(lon, bool) or not isinstance(lon, (int, float)) or not isfinite(lon):
+        raise ValueError("longitude must be a finite number")
+    return norm(float(lon))
 
 def sign_name(lon: float) -> str:
-    return SIGNS[int(norm(lon)//30)]
+    return SIGNS[int(_validated_chart_longitude(lon)//30)]
 
 def nakshatra_name(lon: float) -> str:
-    return NAKSHATRAS[int(norm(lon)/(360/27))]
+    return NAKSHATRAS[min(26, int(_validated_chart_longitude(lon)/(360/27)))]
+def whole_sign_house_number(lagna_sign_index: int, planet_longitude: float) -> int:
+    """Map a planet to its whole-sign house from the ascendant sign (1–12)."""
+    if isinstance(lagna_sign_index, bool) or not isinstance(lagna_sign_index, int) or not 0 <= lagna_sign_index < 12:
+        raise ValueError("lagna_sign_index must be an integer from 0 to 11")
+    planet_sign_index = int(_validated_chart_longitude(planet_longitude) // 30)
+    return ((planet_sign_index - lagna_sign_index) % 12) + 1
+
 
 def solar_event(day: date, latitude: float, longitude: float, sunrise: bool) -> str | None:
     # NOAA simplified sunrise/sunset calculation; UTC result converted by caller.
@@ -133,7 +156,8 @@ def acos_safe(x: float) -> float:
 
 def _panchang_indices(moment: datetime, tropical_override: dict[str, float] | None = None) -> dict[str, int]:
     """Return the four moving Panchang limb indices at a timezone-aware instant."""
-    longs = tropical_override or tropical_longitudes(moment)
+    longs = (_validated_tropical_longitudes(tropical_override)
+             if tropical_override is not None else tropical_longitudes(moment))
     ayan = ayanamsa_lahiri_approx(moment)
     moon_sun = norm(longs["Moon"] - longs["Sun"])
     return {
@@ -149,13 +173,19 @@ def _next_limb_transition(local_dt: datetime, limb: str) -> str | None:
 
     This deliberately reports an estimate, not a certified Panchang transition.
     """
-    initial = _panchang_indices(local_dt)[limb]
-    left = local_dt
-    right = local_dt + timedelta(hours=48)
+    if limb not in {"tithi", "nakshatra", "yoga", "karana"}:
+        raise ValueError("limb must be tithi, nakshatra, yoga, or karana")
+    _validate_calculation_inputs(local_dt, 0.0, 0.0)
+    # Search in UTC so elapsed-time steps remain correct across DST gaps/folds.
+    local_zone = local_dt.tzinfo
+    start_utc = local_dt.astimezone(timezone.utc)
+    initial = _panchang_indices(start_utc)[limb]
+    left = start_utc
+    end_utc = start_utc + timedelta(hours=48)
     step = timedelta(minutes=10)
     probe = left + step
     found = None
-    while probe <= right:
+    while probe <= end_utc:
         if _panchang_indices(probe)[limb] != initial:
             found = probe
             break
@@ -164,19 +194,35 @@ def _next_limb_transition(local_dt: datetime, limb: str) -> str | None:
     if found is None:
         return None
     right = found
-    # Resolve the bracket to approximately one second.
+    # Resolve the bracket to approximately one elapsed second.
     while (right - left).total_seconds() > 1:
         middle = left + (right - left) / 2
         if _panchang_indices(middle)[limb] == initial:
             left = middle
         else:
             right = middle
-    return right.isoformat()
+    return right.astimezone(local_zone).isoformat()
+
+
+def _validate_calculation_inputs(moment: datetime, latitude: float, longitude: float) -> None:
+    """Reject ambiguous timestamps and invalid observer coordinates before astronomy math."""
+    if moment.tzinfo is None or moment.utcoffset() is None:
+        raise ValueError("moment must be timezone-aware; pass an explicit local timezone.")
+    for name, value, lower, upper in (
+        ("latitude", latitude, -90.0, 90.0),
+        ("longitude", longitude, -180.0, 180.0),
+    ):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
+            raise ValueError(f"{name} must be a finite number.")
+        if not lower <= value <= upper:
+            raise ValueError(f"{name} must be between {lower:g} and {upper:g} degrees.")
 
 
 def calculate_panchang(local_dt: datetime, latitude: float, longitude: float,
                        tropical_override: dict[str, float] | None = None) -> dict:
-    longs = tropical_override or tropical_longitudes(local_dt)
+    _validate_calculation_inputs(local_dt, latitude, longitude)
+    longs = (_validated_tropical_longitudes(tropical_override)
+             if tropical_override is not None else tropical_longitudes(local_dt))
     moon_sun = norm(longs["Moon"]-longs["Sun"])
     tithi_index = min(29, int(moon_sun/12))
     yoga_index = int(norm(longs["Sun"]+longs["Moon"]-2*ayanamsa_lahiri_approx(local_dt))/(360/27))
@@ -211,15 +257,32 @@ def calculate_panchang(local_dt: datetime, latitude: float, longitude: float,
         "accuracy_note_hi": "यह निःशुल्क प्रारंभिक खगोलीय गणना है। स्थानीय पंचांग, अयनांश, दृश्य क्षितिज और परंपरा के अनुसार अंतर हो सकता है। पूजा/व्रत के अंतिम निर्णय से पहले स्थानीय प्रमाणित पंचांग/आचार्य से मिलान करें।",
     }
 
+def _validated_tropical_longitudes(values: dict[str, float]) -> dict[str, float]:
+    """Validate ephemeris longitude overrides before deriving sidereal positions."""
+    allowed = {"Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Rahu", "Ketu"}
+    if not isinstance(values, dict):
+        raise ValueError("tropical_override must be a mapping of planet names to longitudes")
+    unknown = set(values) - allowed
+    if unknown:
+        raise ValueError("tropical_override contains unsupported planet names")
+    if not {"Sun", "Moon"} <= set(values):
+        raise ValueError("tropical_override must include Sun and Moon longitudes")
+    return {name: _validated_chart_longitude(value) for name, value in values.items()}
+
+
 def calculate_kundli(local_dt: datetime, latitude: float, longitude: float,
                      tropical_override: dict[str, float] | None = None,
                      ascendant_tropical_override: float | None = None) -> dict:
-    longs = dict(tropical_override) if tropical_override is not None else tropical_longitudes(local_dt)
+    _validate_calculation_inputs(local_dt, latitude, longitude)
+    longs = (_validated_tropical_longitudes(tropical_override)
+             if tropical_override is not None else tropical_longitudes(local_dt))
     if tropical_override is not None:
         # DE440s supplies the Sun and planets; Rahu/Ketu are mean-node calculations.
         rahu, ketu = mean_node_longitudes(local_dt)
-        longs.setdefault("Rahu", rahu)
-        longs.setdefault("Ketu", ketu)
+        longs.setdefault("Rahu", _validated_chart_longitude(rahu))
+        longs.setdefault("Ketu", _validated_chart_longitude(ketu))
+    if ascendant_tropical_override is not None:
+        ascendant_tropical_override = _validated_chart_longitude(ascendant_tropical_override)
     ayan = ayanamsa_lahiri_approx(local_dt)
     sidereal = {name: norm(value-ayan) for name,value in longs.items()}
     # Approximate local sidereal time and ascendant from ecliptic horizon intersection.
@@ -239,8 +302,7 @@ def calculate_kundli(local_dt: datetime, latitude: float, longitude: float,
         for house_number in range(1, 13)
     ]
     for name, value in sidereal.items():
-        planet_sign_index = int(norm(value) // 30)
-        house_number = ((planet_sign_index - lagna_sign_index) % 12) + 1
+        house_number = whole_sign_house_number(lagna_sign_index, value)
         planets[name] = {
             "longitude_degrees": round(value, 4),
             "rashi": sign_name(value),
@@ -265,6 +327,22 @@ def parse_local_datetime(day: str, clock: str, timezone_name: str) -> datetime:
         zone = ZoneInfo(timezone_name)
         parsed_day = date.fromisoformat(day)
         parsed_time = time.fromisoformat(clock)
+        if parsed_time.tzinfo is not None:
+            raise ValueError("clock must be a local wall time without an embedded UTC offset")
     except (ValueError, ZoneInfoNotFoundError) as exc:
         raise ValueError("Use valid ISO date, local time and IANA timezone (e.g. Asia/Kolkata).") from exc
-    return datetime.combine(parsed_day, parsed_time, tzinfo=zone)
+    naive = datetime.combine(parsed_day, parsed_time)
+    # A local wall-clock time can be invalid at daylight-saving transitions.
+    # Round-trip both folds through UTC to detect gaps and repeated times rather
+    # than silently assigning fold=0 and producing a potentially wrong birth chart.
+    candidates = []
+    for fold in (0, 1):
+        candidate = naive.replace(tzinfo=zone, fold=fold)
+        round_trip = candidate.astimezone(timezone.utc).astimezone(zone)
+        if round_trip.replace(tzinfo=None) == naive:
+            candidates.append(candidate)
+    if not candidates:
+        raise ValueError("The local birth time does not exist in this timezone because of a clock change.")
+    if len(candidates) == 2 and candidates[0].utcoffset() != candidates[1].utcoffset():
+        raise ValueError("The local birth time is ambiguous in this timezone because clocks repeat; provide an unambiguous time.")
+    return candidates[0]

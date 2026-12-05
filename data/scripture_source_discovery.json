@@ -1,0 +1,227 @@
+{
+  "registry_version": "1.0.0",
+  "status": "discovery_only_not_ingested",
+  "policy": {
+    "goal": "Build a locally stored, searchable Sanatana scripture corpus for Family Pandit Ji using sources that permit redistribution and, where applicable, commercial use.",
+    "allowed_rights": [
+      "public_domain_with_edition_provenance",
+      "CC0",
+      "CC BY 4.0",
+      "CC BY-SA 4.0 when attribution and share-alike obligations can be met",
+      "other explicit licences after legal review"
+    ],
+    "excluded_from_ingestion": [
+      "free-to-read but no republication permission",
+      "CC BY-NC or other non-commercial-only material for the general product corpus",
+      "modern translations or commentaries without separately verified rights",
+      "unverified OCR or text with no edition provenance"
+    ],
+    "required_metadata": [
+      "work_title",
+      "edition_or_recension",
+      "language_and_script",
+      "source_url_and_pinned_revision",
+      "licence_and_evidence",
+      "acquisition_date",
+      "checksum",
+      "chapter_or_section_coverage",
+      "text_quality_review_status"
+    ]
+  },
+  "source_candidates": [
+    {
+      "source_id": "sanskrit-wikisource",
+      "name": "Sanskrit Wikisource",
+      "url": "https://sa.wikisource.org/",
+      "rights_candidate": "CC BY-SA 4.0 page markup; public-domain underlying ancient works",
+      "rights_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "use": "Potential source for Sanskrit base texts, subject to page/revision-level licence and edition verification.",
+      "limits": "Check each work and page revision individually. Preserve attribution, licence link, change notices, and share-alike obligations. Do not assume every linked scan or commentary has the same licence.",
+      "status": "candidate_not_yet_ingested"
+    },
+    {
+      "source_id": "digital-corpus-sanskrit",
+      "name": "Digital Corpus of Sanskrit",
+      "url": "https://www.sanskrit-lexicon.uni-koeln.de/scans/awork/apidev/serve.php",
+      "rights_candidate": "CC BY 4.0 as reported by its source documentation",
+      "rights_url": "https://creativecommons.org/licenses/by/4.0/",
+      "use": "Potential source for Sanskrit texts and structured corpus data.",
+      "limits": "Confirm the exact corpus record, work coverage, edition, and current licence before each import.",
+      "status": "candidate_not_yet_ingested"
+    },
+    {
+      "source_id": "gretil",
+      "name": "Göttingen Register of Electronic Texts in Indian Languages",
+      "url": "https://gretil.sub.uni-goettingen.de/",
+      "rights_candidate": "Varies by text; some records are CC BY-NC-SA 4.0 or carry academic/reference-only terms",
+      "use": "Discovery, collation, and scholarly cross-checking; import only records whose terms permit the intended use.",
+      "limits": "Non-commercial-only and reference-only texts are excluded from the general app corpus unless permission is obtained.",
+      "status": "cross_check_only_pending_per_text_rights"
+    },
+    {
+      "source_id": "muktabodha",
+      "name": "Muktabodha Digital Library",
+      "url": "https://muktabodha.org/digital-library/",
+      "rights_candidate": "Per-item rights/permission must be established; free access is not a reuse licence",
+      "use": "Discovery and scholarly reference for Śaiva, Śākta, Pāñcarātra, Yoga and manuscript materials.",
+      "limits": "Do not bulk-copy or redistribute without explicit item-level permission.",
+      "status": "reference_only_pending_permission"
+    },
+    {
+      "source_id": "internet-sacred-text-archive",
+      "name": "Internet Sacred Text Archive",
+      "url": "https://sacred-texts.com/",
+      "rights_candidate": "Varies by translation and edition; historical public-domain works may be reusable",
+      "use": "Potential source for older English translations after translator, publication date, jurisdiction, and item-specific rights checks.",
+      "limits": "Do not assume the entire archive is public domain. Sanskrit base texts and modern editorial material require separate checks.",
+      "status": "candidate_not_yet_ingested"
+    },
+    {
+      "source_id": "vedyatra",
+      "name": "Vedyatra — edition-labelled Sanskrit scripture texts",
+      "url": "https://vedyatra.org/copyright/",
+      "rights_candidate": "Its rights page states that its Sanskrit Veda, Upanishad, Gita, Ramayana and Mahabharata texts are public domain; translations are separately licensed.",
+      "use": "Discovery and edition comparison for Sanskrit base texts.",
+      "limits": "Before copying, verify the exact work/page, edition attribution, underlying scan/transcription rights and any page-specific terms. Do not copy Vedyatra translations, introductions, images, artwork or audio under the public-domain claim for Sanskrit originals.",
+      "status": "candidate_not_yet_ingested"
+    },
+    {
+      "source_id": "hreem-sources",
+      "name": "HREEM source and licence catalogue",
+      "url": "https://hreem.cc/sources",
+      "rights_candidate": "Its catalogue identifies DCS records as CC BY 4.0, Sanskrit Wikisource page markup as CC BY-SA 4.0, and GRETIL TEI files as CC BY-NC-SA 4.0 or older item-specific terms.",
+      "use": "Discovery of edition provenance and licence status; potential use of individually cleared DCS/Wikisource texts.",
+      "limits": "Do not bulk-copy HREEM content. Exclude NC and academic/reference-only items from general product corpus unless permission is obtained. Verify licence at original source for each record.",
+      "status": "reference_only_pending_per_text_rights"
+    },
+    {
+      "source_id": "indic-primary-sources",
+      "name": "Indic Primary Sources (GitHub)",
+      "url": "https://github.com/AnotherAdhikari/indic-primary-sources",
+      "rights_candidate": "Repository states its compilation/indexing/metadata are CC0, but underlying corpus items vary between public domain and CC BY-NC-SA 4.0.",
+      "use": "Discovery index for Vedic, Purāṇic, Āgamic and Śāstra material, and identification of pre-1929 edition alternatives.",
+      "limits": "Do not import the repository wholesale. Inspect each corpus item, edition, rights notice and file; exclude GRETIL NC material and any modern copyrighted translation.",
+      "status": "discovery_index_only"
+    },
+    {
+      "source_id": "vedic-heritage-portal-ignca",
+      "name": "Vedic Heritage Portal — IGNCA / Ministry of Culture",
+      "url": "https://vedicheritage.gov.in/Samhitas/",
+      "rights_candidate": "Official discovery/archive for Vedic Samhita recensions; reuse licence not established from portal listing",
+      "use": "Map branch-specific Rigveda, Yajurveda, Samaveda and Atharvaveda Samhitas, manuscripts and recitation variants.",
+      "limits": "Portal access does not itself grant bulk republication rights. Check each audio, video, manuscript scan, transcript and text file licence before ingestion.",
+      "status": "discovery_only_rights_pending"
+    },
+    {
+      "source_id": "living-bliss-purana-catalogue",
+      "name": "Living Bliss Digital Library — Purana catalogue",
+      "url": "https://library.livingbliss.org/puranas",
+      "rights_candidate": "Current catalogue includes 18 Sanskrit Purana texts; inspected Vishnu and Shiva records inherit GRETIL CC BY-NC-SA 4.0 terms",
+      "use": "Discovery of Purana coverage, chapter extents, edition labels and source provenance.",
+      "limits": "CC BY-NC-SA material is excluded from the general commercial-capable product corpus unless rights holder grants separate permission. Verify each Purana independently.",
+      "status": "discovery_only_noncommercial_source_excluded"
+    },
+    {
+      "source_id": "sanskritdocuments-purana-index",
+      "name": "Sanskrit Documents — Purana index",
+      "url": "https://www.sanskritdocuments.org/sanskrit/purana/",
+      "rights_candidate": "Volunteer-prepared texts; site terms restrict reposting/commercial use without permission",
+      "use": "Discovery and title/coverage cross-check only.",
+      "limits": "Do not copy or upload texts without written permission.",
+      "status": "reference_only_permission_required"
+    }
+  ],
+  "work_inventory": [
+    {
+      "work_id": "veda-rig",
+      "title": "ऋग्वेद",
+      "group": "Veda",
+      "coverage_status": "not_ingested"
+    },
+    {
+      "work_id": "veda-yajur",
+      "title": "यजुर्वेद",
+      "group": "Veda",
+      "coverage_status": "not_ingested",
+      "notes": "Record each Shukla/Krishna recension separately."
+    },
+    {
+      "work_id": "veda-sama",
+      "title": "सामवेद",
+      "group": "Veda",
+      "coverage_status": "not_ingested"
+    },
+    {
+      "work_id": "veda-atharva",
+      "title": "अथर्ववेद",
+      "group": "Veda",
+      "coverage_status": "not_ingested"
+    },
+    {
+      "work_id": "upanishads",
+      "title": "उपनिषद्-संग्रह",
+      "group": "Upanishad",
+      "coverage_status": "not_ingested",
+      "notes": "Track each Upanishad independently; distinguish principal and 108-Upanishad collections."
+    },
+    {
+      "work_id": "puranas-18",
+      "title": "अष्टादश महापुराण",
+      "group": "Purana",
+      "coverage_status": "not_ingested",
+      "notes": "Track all 18 titles and recension/edition coverage individually; do not mark complete based on a catalogue entry."
+    },
+    {
+      "work_id": "ramayana",
+      "title": "वाल्मीकि रामायण",
+      "group": "Itihasa",
+      "coverage_status": "not_ingested"
+    },
+    {
+      "work_id": "mahabharata",
+      "title": "महाभारत",
+      "group": "Itihasa",
+      "coverage_status": "not_ingested"
+    },
+    {
+      "work_id": "dharma-shastra-darshana",
+      "title": "धर्मशास्त्र, दर्शन एवं अन्य शास्त्र",
+      "group": "Shastra",
+      "coverage_status": "not_ingested"
+    }
+  ],
+  "next_ingestion_order": [
+    "Map the 13 principal and wider 108 Upanishad collection to exact Sanskrit source pages; verify each page licence and recension.",
+    "Use Vedic Heritage Portal to map branch-specific Samhita contents; obtain a text-specific redistribution basis before copying.",
+    "Identify public-domain Sanskrit Purana print editions and page-level reusable transcriptions; do not import GRETIL NC texts into the commercial-capable corpus without permission.",
+    "Import only one complete, rights-cleared text unit at a time; record source, edition, licence, checksum and structural coverage.",
+    "Add automated verse/section validation and in-app search/citation tests after each import."
+  ],
+  "last_reviewed": "2026-12-02",
+  "research_findings": {
+    "checked_at": "2026-12-02",
+    "vedas": {
+      "candidate": "Vedic Heritage Portal lists branch-specific Samhitas for all four Vedas",
+      "url": "https://vedicheritage.gov.in/Samhitas/",
+      "reuse_status": "not_cleared",
+      "reason": "Official archive is a discovery lead; portal listing does not prove downloadable text/audio/video redistribution rights."
+    },
+    "upanishads": {
+      "candidate": "Vedyatra states its Sanskrit Veda and Upanishad base texts are public domain and edition-labelled",
+      "url": "https://vedyatra.org/copyright/",
+      "reuse_status": "candidate_per_work_verification",
+      "reason": "Do not copy translations, introductions, artwork or music; capture each Sanskrit work's named edition and exact source page."
+    },
+    "puranas": {
+      "candidate": "Purana catalogues expose Sanskrit originals, but many current electronic editions are GRETIL-derived",
+      "url": "https://library.livingbliss.org/puranas",
+      "reuse_status": "not_cleared_for_commercial_corpus",
+      "reason": "Inspected Viṣṇu and Śiva Purāṇa records carry CC BY-NC-SA 4.0; exclude unless separate commercial permission is obtained. Sanskrit Documents warns against commercial reposting without permission."
+    },
+    "other_shastras": {
+      "candidate": "Digital Corpus of Sanskrit and item-specific Sanskrit Wikisource records",
+      "reuse_status": "per_item_review_required",
+      "reason": "Use only exact source records with permissive licence, edition and provenance. Exclude NC/reference-only items."
+    }
+  }
+}

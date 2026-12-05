@@ -2,13 +2,26 @@
 
 A mobile-first Hindi/Sanskrit/English spiritual guidance platform.
 
+
+## Planned Premium feature: Pandit Ji Morning Alarm
+
+- Product and engineering specification: `docs/PREMIUM_MORNING_ALARM.md`.
+- Proposed experience: scheduled morning greeting, mantra/shloka, optional meaning, and positive sankalp with Stop/Snooze controls.
+- **Not implemented yet:** reliable alarm delivery requires native Android scheduling and media-service work; a PWA/browser cannot guarantee playback when closed or locked. Subscription pricing, billing, licensed audio, and device QA remain open.
+
+### Nadi Vidya research standby (backend only)
+
+- `GET /api/nadi/standby` reports a disabled-by-default research integration; it does not claim Nadi readings are scientifically validated.
+- `POST /api/nadi/standby/scans` is a private manuscript-scan intake route for JPEG/PNG/TIFF/PDF only. It remains disabled unless the operator explicitly sets `NADI_SCAN_UPLOAD_ENABLED=true`; when enabled it requires the admin bearer token and `X-Nadi-Consent: true`. Maximum upload size is 20 MB. Files are staged outside public static assets and are not automatically indexed, OCR'd, trained on, or used for predictions.
+- Before enabling: confirm written digitization/redistribution/AI-use rights, contributor consent, malware scanning, encrypted storage/backups, retention/deletion controls, and human transcription/text review. Public Nadi feature remains off.
+
 ## Implemented in this repository
 
 - Responsive browser interface with text chat, searchable mantra cards, device-dependent speech input/output, selectable installed speech voices and native answer sharing.
 - Device-local daily Sadhana/Sankalp tracker with a configurable mantra, daily japa goal, +1/+108 counters and progress indicator; its data stays in the browser and is not sent to the API.
 - Public read-only Acharya review status panel; secure admin workflow specification and JSON Schema for source provenance, reviewer qualification, independent checks and review decisions. No public approval/write endpoint is exposed.
 - Installable Progressive Web App shell (manifest, app icon and service worker); the static app shell can be cached, while live chat/API calls still require a network connection.
-- FastAPI backend with `GET /health` (liveness), `GET /ready` (local asset/catalogue readiness only), `GET /api/scripture/search` (edition-aware, rights-gated passage lookup; current corpus intentionally empty), `GET /api/knowledge`, `GET /api/knowledge/topics` (category and multilingual text filters), `GET /api/samskaras` (sixteen-samskara draft catalogue), `GET /api/puja-samagri` (tradition-aware puja material checklists and search), `GET /api/puja-samagri/{puja_id}` (single checklist), `GET /api/puja-guides` (bilingual puja/aarti draft guides with filters), `GET /api/modules`, `GET /api/trust/status` (transparent beta, content-review and missing-capability status), `GET /api/mantras` (multilingual mantra catalogue and search), `GET /api/search` (unified search across knowledge, mantras, puja guides and puja samagri), `GET /api/panchang/overview` (educational five-limbs overview), `GET /api/panchang/calculate` (location/date Panchang calculation), `POST /api/kundli/calculate`, `POST /api/jyotish/advanced`, `GET /api/astronomy/status`, `GET /api/pandits` (verified records only; no booking), `POST /api/pandit-applications` (private pending application intake) and authenticated `GET /api/admin/pandits/pending` (private review queue), `GET /api/temples` (curated official-source temple discovery) and `GET /api/temples/{temple_id}` (single-temple detail with source provenance and pilgrimage-circuit membership), `GET /manifest.webmanifest`, `GET /sw.js`, `GET /privacy`, `GET /terms`, and `POST /api/ask`.
+- FastAPI backend with `GET /health` (liveness), `GET /ready` (local asset/catalogue readiness only), `GET /api/scripture/search` (edition-aware, rights-gated lookup; currently includes one locally stored Sanskrit Bhagavad Gita edition with 701 verse records), `GET /api/knowledge`, `GET /api/knowledge/topics` (category and multilingual text filters), `GET /api/samskaras` (sixteen-samskara draft catalogue), `GET /api/puja-samagri` (tradition-aware puja material checklists and search), `GET /api/puja-samagri/{puja_id}` (single checklist), `GET /api/puja-guides` (bilingual puja/aarti draft guides with filters), `GET /api/modules`, `GET /api/trust/status` (transparent beta, content-review and missing-capability status), `GET /api/mantras` (multilingual mantra catalogue and search), `GET /api/search` (unified search across knowledge, mantras, puja guides and puja samagri), `GET /api/panchang/overview` (educational five-limbs overview), `GET /api/panchang/calculate` (location/date Panchang calculation), `POST /api/kundli/calculate`, `POST /api/jyotish/advanced`, `GET /api/astronomy/status`, `GET /api/pandits` (verified records only; no booking), `POST /api/pandit-applications` (private pending application intake) and authenticated `GET /api/admin/pandits/pending` (private review queue), `GET /api/temples` (curated official-source temple discovery) and `GET /api/temples/{temple_id}` (single-temple detail with source provenance and pilgrimage-circuit membership), `GET /manifest.webmanifest`, `GET /sw.js`, `GET /privacy`, `GET /terms`, and `POST /api/ask`.
 - Frontend-to-backend chat integration when the page is served from the same host as the API.
 - Optional OpenAI-compatible chat-completions provider configured only through environment secrets.
 - Safe fallback to the starter curated knowledge library when no provider is configured or the provider is unavailable.
@@ -57,7 +70,7 @@ Set these environment variables on the server (do not put secrets in Git):
 - `AI_TIMEOUT_SECONDS`: request timeout (default 25)
 - `ALLOWED_ORIGINS`: comma-separated production frontend origins; use `*` only for local development
 
-The backend calls `/chat/completions`. If the key/model is missing or the provider errors, it falls back to the local knowledge library. The API health endpoint reveals only whether credentials are configured, never the key.
+The backend calls `/chat/completions`. For a free local provider, install Ollama on the same computer as the backend, download a suitable instruction-following model, then set `AI_BASE_URL=http://127.0.0.1:11434/v1`, `AI_MODEL` to the exact installed model tag, and leave `AI_API_KEY` empty. Ollama exposes an OpenAI-compatible endpoint and does not require a key for local use. Keep the backend and Ollama on the same machine: `localhost` on a hosted server refers to that server, not your phone or laptop. For remote providers, set the provider key in the server's secret manager. If the key/model is missing or the provider errors, the backend falls back to the local knowledge library. Health and trust status report provider readiness without exposing credentials.
 
 ## Tests
 
@@ -147,4 +160,19 @@ This is repository functionality, not proof of a production deployment or that a
 
 ## Scripture citation engine foundation
 
-The source registry, acquisition manifest and edition-aware passage catalogue are separate versioned data layers. `GET /api/scripture/search?q=...` returns only passages whose source, edition and acquired artifact resolve and whose rights metadata permits use; low-confidence extraction is withheld. `POST /api/ask` includes a structured `scripture_citations` array and never invents a citation when no passage resolves. The current passage catalogue is deliberately empty, so scripture search returns `source_not_found` until a specific edition is acquired with documented reuse rights and passages are ingested. This is resolver infrastructure, not evidence that a complete or verified scripture corpus is present.
+The source registry, acquisition manifest and edition-aware passage catalogue are separate versioned data layers. `GET /api/scripture/search?q=...` returns only passages whose source, edition and acquired artifact resolve and whose rights metadata permits use; low-confidence extraction is withheld. `POST /api/ask` includes a structured `scripture_citations` array and never invents a citation when no passage resolves. The local passage catalogue currently contains 818 records: 701 Bhagavad Gita verses, 18 Isha Upanishad mantras, 35 Kena Upanishad mantras and 64 Mundaka Upanishad mantras. The Mundaka text, its pinned Wikisource revision, CC BY-SA 4.0 attribution and SHA-256 checksum are recorded in the artifact, manifest and source registry. **Catalogue presence is not the same as search availability:** the citation resolver deliberately withholds records whose source/edition review status, artifact checksum or extraction-confidence gates are not yet satisfied; the Bhagavad Gita is currently the only corpus item documented as fully searchable through the citation gate. Isha, Kena and Mundaka remain review-pending. This is not a complete Sanatan corpus, and no blanket reuse right is assumed for other editions. Additional scriptures must be ingested individually with documented source, edition, provenance and rights metadata.
+
+
+### Offline scripture corpus integrity check
+
+Run `python -m pytest -q tests/test_scripture_corpus_validation.py tests/test_scripture_citations.py` from the repository root. The validator checks duplicate passage IDs, source/edition/artifact relationships, required passage fields, extraction-confidence ranges, artifact paths and recorded SHA-256 values. It reports missing checksums and non-final ingestion states as warnings rather than silently approving them. A passing structural check does **not** certify Sanskrit textual accuracy, recension authenticity, licence interpretation or scholarly review; citation eligibility remains controlled independently by `backend/scripture_citations.py`.
+
+
+The same structural report is available at `GET /api/scripture/integrity`. It returns record counts, blocking structural errors and non-blocking review warnings. It explicitly reports that textual accuracy and blanket rights clearance are not certified; the endpoint does not alter the stricter citation-search eligibility rules.
+
+
+## Planned AI Vastu inspection and in-app compass
+
+- Product/engineering specification: `docs/AI_VASTU_INSPECTION.md`.
+- Includes an in-app compass experience, sensor/manual fallback, camera walkthrough, source-cited Vastu guidance, privacy controls and safety boundaries.
+- **Not implemented yet:** the document is a specification, not a working compass, camera scanner or Vastu diagnosis feature. Phones without a magnetometer cannot provide a true stationary compass heading through software alone.

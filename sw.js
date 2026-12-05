@@ -1,6 +1,6 @@
-const CACHE_NAME = "family-pandit-shell-v4";
+const CACHE_NAME = "family-pandit-shell-v6";
 const CACHE_PREFIX = "family-pandit-shell-";
-const APP_SHELL = ["/", "/manifest.webmanifest", "/icons/panditji.svg", "/privacy", "/terms"];
+const APP_SHELL = ["/", "/app.css", "/app.js", "/manifest.webmanifest", "/icons/panditji.svg", "/privacy", "/terms"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));

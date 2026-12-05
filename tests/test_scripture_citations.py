@@ -56,6 +56,33 @@ def test_resolves_edition_specific_passage_and_location():
     assert found[0]["edition_rights_evidence"] == "Edition license evidence"
 
 
+def test_exact_passage_phrase_ranks_above_keyword_only_match():
+    r, m, c = fixture()
+    exact = dict(c["passages"][0])
+    exact["passage_id"] = "gita.exact"
+    exact["location"] = "अध्याय 3, श्लोक 1"
+    exact["text_original"] = "कर्म फल का त्याग करके कर्तव्य का पालन"
+    exact["keywords"] = "कर्तव्य निष्काम"
+    c["passages"].append(exact)
+
+    found = MODULE.resolve_passages("कर्म फल", r, m, c, limit=2)
+    assert [item["passage_id"] for item in found] == ["gita.exact", "gita.2.47"]
+    assert all("_relevance" not in item for item in found)
+
+
+def test_scripture_search_limit_is_applied_after_relevance_sorting():
+    r, m, c = fixture()
+    exact = dict(c["passages"][0])
+    exact["passage_id"] = "gita.exact"
+    exact["text_original"] = "कर्म फल का त्याग"
+    exact["keywords"] = "कर्म फल"
+    c["passages"].append(exact)
+
+    found = MODULE.resolve_passages("कर्म फल", r, m, c, limit=1)
+    assert len(found) == 1
+    assert found[0]["passage_id"] == "gita.exact"
+
+
 def test_unknown_or_restricted_rights_never_return_citations():
     r, m, c = fixture("unknown")
     assert MODULE.resolve_passages("कर्म फल", r, m, c) == []
@@ -119,3 +146,26 @@ def test_artifact_from_different_source_blocks_citation():
     r, m, c = fixture()
     m["artifacts"][0]["source_id"] = "another.work"
     assert MODULE.resolve_passages("कर्म फल", r, m, c) == []
+
+
+def test_malformed_registry_collections_fail_closed():
+    r, m, c = fixture()
+    r["sources"] = {"source_id": "not-a-list"}
+    assert MODULE.resolve_passages("कर्म फल", r, m, c) == []
+
+    r, m, c = fixture()
+    r["sources"].append({"source_id": ["unhashable", "identifier"]})
+    assert MODULE.resolve_passages("कर्म फल", r, m, c)
+
+
+def test_malformed_passage_collection_fails_closed():
+    r, m, c = fixture()
+    c["passages"] = None
+    assert MODULE.resolve_passages("कर्म फल", r, m, c) == []
+
+
+def test_malformed_registry_record_identifiers_are_ignored():
+    r, m, c = fixture()
+    r["editions"].insert(0, {"edition_id": {"bad": "identifier"}})
+    m["artifacts"].insert(0, {"artifact_id": ["bad", "identifier"]})
+    assert MODULE.resolve_passages("कर्म फल", r, m, c)

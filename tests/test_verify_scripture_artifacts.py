@@ -102,3 +102,17 @@ def test_unhashable_artifact_id_is_reported_not_crashed(tmp_path):
     m["artifacts"][0]["artifact_id"] = ["not", "a", "string"]
     errors=MODULE.validate_artifact_files(m,r,c,tmp_path)
     assert any("artifact_id must be a non-empty string" in e for e in errors)
+
+
+def test_review_pending_ingested_edition_is_accepted_without_clearing_accuracy_review(tmp_path):
+    m,r,c=fixture(tmp_path)
+    r["editions"][0]["text_status"]="text_ingested_review_pending"
+    assert MODULE.validate_artifact_files(m,r,c,tmp_path)==[]
+
+
+def test_missing_sha256_is_not_treated_as_a_verified_checksum(tmp_path):
+    m,r,c=fixture(tmp_path)
+    del m["artifacts"][0]["sha256"]
+    # Missing hashes do not block metadata validation, but the CLI reports
+    # them as warnings and must not claim that these bytes were verified.
+    assert MODULE.validate_artifact_files(m,r,c,tmp_path)==[]

@@ -29,5 +29,5 @@ def test_local_readiness_probe_is_separate_from_production_release_gate():
     payload = response.json()
     assert payload["ready"] is True
     assert payload["status"] == "ready"
-    assert payload["scope"] == "local_application_files_and_catalogue_structure_only"
+    assert payload["scope"] == "local_application_files_catalogue_structure_and_scripture_corpus_integrity_only"
     assert "production launch" in payload["note_hi"]

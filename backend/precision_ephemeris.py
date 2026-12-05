@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from math import atan2, cos, degrees, radians, sin, tan
+from math import atan2, cos, degrees, isfinite, radians, sin, tan
 
 from vedic_calc import ayanamsa_lahiri_approx, jd, norm
 
@@ -28,6 +28,8 @@ BODY_KEYS = {
 
 def mean_node_longitudes(moment: datetime) -> tuple[float, float]:
     """Return approximate mean Rahu and opposite Ketu longitudes."""
+    if moment.tzinfo is None or moment.utcoffset() is None:
+        raise ValueError("moment must be timezone-aware")
     days_since_j2000 = jd(moment) - 2451545.0
     rahu = norm(125.04452 - 0.0529538083 * days_since_j2000)
     return rahu, norm(rahu + 180.0)
@@ -84,6 +86,26 @@ def calculate_tropical_longitudes(moment: datetime, ephemeris_path: str | Path) 
             close()
 
 
+def _local_civil_day_utc_bounds(moment: datetime) -> tuple[datetime, datetime]:
+    """Return UTC bounds for the local calendar day containing a zoned moment."""
+    if moment.tzinfo is None or moment.utcoffset() is None:
+        raise ValueError("moment must be timezone-aware")
+    local_start = datetime.combine(moment.date(), datetime.min.time(), tzinfo=moment.tzinfo)
+    local_end = local_start + timedelta(days=1)
+    return local_start.astimezone(timezone.utc), local_end.astimezone(timezone.utc)
+
+
+def _format_sunrise_sunset_events(event_times, event_values, local_tz) -> dict[str, str | None]:
+    """Format Skyfield rise/set transitions; empty events represent polar day/night."""
+    if len(event_times) != len(event_values):
+        raise ValueError("sunrise/sunset event times and values must have equal lengths")
+    result: dict[str, str | None] = {"sunrise": None, "sunset": None}
+    for event_time, is_sun_up in zip(event_times, event_values):
+        key = "sunrise" if bool(is_sun_up) else "sunset"
+        result[key] = event_time.utc_datetime().astimezone(local_tz).isoformat()
+    return result
+
+
 def calculate_sunrise_sunset(moment: datetime, latitude: float, longitude: float,
                              ephemeris_path: str | Path) -> dict[str, str | None]:
     """Find standard apparent sunrise/sunset events for the local civil day.
@@ -94,8 +116,14 @@ def calculate_sunrise_sunset(moment: datetime, latitude: float, longitude: float
     """
     if moment.tzinfo is None or moment.utcoffset() is None:
         raise ValueError("moment must be timezone-aware")
-    if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
-        raise ValueError("latitude/longitude are outside valid ranges")
+    for name, value, lower, upper in (
+        ("latitude", latitude, -90.0, 90.0),
+        ("longitude", longitude, -180.0, 180.0),
+    ):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
+            raise ValueError(f"{name} must be a finite number")
+        if not lower <= value <= upper:
+            raise ValueError(f"{name} must be between {lower:g} and {upper:g} degrees")
     if not EPHEMERIS_START_YEAR <= moment.year <= EPHEMERIS_END_YEAR:
         raise ValueError(
             f"DE440s supports dates from {EPHEMERIS_START_YEAR} through {EPHEMERIS_END_YEAR}"
@@ -116,20 +144,45 @@ def calculate_sunrise_sunset(moment: datetime, latitude: float, longitude: float
         timescale = load.timescale(builtin=True)
         observer = wgs84.latlon(latitude_degrees=latitude, longitude_degrees=longitude)
         event_function = almanac.sunrise_sunset(kernel, observer)
-        local_start = datetime.combine(moment.date(), datetime.min.time(), tzinfo=moment.tzinfo)
-        local_end = local_start + timedelta(days=1)
-        t0 = timescale.from_datetime(local_start.astimezone(timezone.utc))
-        t1 = timescale.from_datetime(local_end.astimezone(timezone.utc))
+        day_start_utc, day_end_utc = _local_civil_day_utc_bounds(moment)
+        t0 = timescale.from_datetime(day_start_utc)
+        t1 = timescale.from_datetime(day_end_utc)
         event_times, event_values = almanac.find_discrete(t0, t1, event_function)
-        result: dict[str, str | None] = {"sunrise": None, "sunset": None}
-        for event_time, is_sun_up in zip(event_times, event_values):
-            key = "sunrise" if bool(is_sun_up) else "sunset"
-            result[key] = event_time.utc_datetime().astimezone(moment.tzinfo).isoformat()
-        return result
+        return _format_sunrise_sunset_events(event_times, event_values, moment.tzinfo)
     finally:
         close = getattr(kernel, "close", None)
         if callable(close):
             close()
+
+
+def _find_first_index_transition(start_utc: datetime, end_utc: datetime, initial_index: int,
+                                  index_at, step: timedelta = timedelta(minutes=10)) -> datetime | None:
+    """Find the first index change using a valid per-limb bracket and binary search."""
+    if start_utc.tzinfo is None or start_utc.utcoffset() is None:
+        raise ValueError("start_utc must be timezone-aware")
+    if end_utc.tzinfo is None or end_utc.utcoffset() is None:
+        raise ValueError("end_utc must be timezone-aware")
+    if not isinstance(step, timedelta) or step.total_seconds() <= 0:
+        raise ValueError("step must be a positive timedelta")
+    if end_utc <= start_utc:
+        raise ValueError("transition search interval must be positive")
+    left_dt = start_utc
+    probe_dt = min(start_utc + step, end_utc)
+    while left_dt < end_utc:
+        if index_at(probe_dt) != initial_index:
+            right_dt = probe_dt
+            while (right_dt - left_dt).total_seconds() > 1:
+                middle_dt = left_dt + (right_dt - left_dt) / 2
+                if index_at(middle_dt) == initial_index:
+                    left_dt = middle_dt
+                else:
+                    right_dt = middle_dt
+            return right_dt
+        left_dt = probe_dt
+        if left_dt >= end_utc:
+            break
+        probe_dt = min(probe_dt + step, end_utc)
+    return None
 
 
 def calculate_panchang_limb_transitions(moment: datetime, ephemeris_path: str | Path,
@@ -147,8 +200,8 @@ def calculate_panchang_limb_transitions(moment: datetime, ephemeris_path: str | 
         raise ValueError(
             f"DE440s supports dates from {EPHEMERIS_START_YEAR} through {EPHEMERIS_END_YEAR}"
         )
-    if not 1 <= max_hours <= 96:
-        raise ValueError("max_hours must be between 1 and 96")
+    if isinstance(max_hours, bool) or not isinstance(max_hours, int) or not 1 <= max_hours <= 96:
+        raise ValueError("max_hours must be an integer between 1 and 96")
     path = Path(ephemeris_path).expanduser()
     if not path.is_file():
         raise FileNotFoundError(f"JPL ephemeris file not found: {path}")
@@ -187,28 +240,19 @@ def calculate_panchang_limb_transitions(moment: datetime, ephemeris_path: str | 
         end_t = timescale.from_datetime(end_utc)
         initial = limb_indices(start_t, earth, kernel)
         found: dict[str, datetime] = {}
-        previous_dt = start_utc
-        previous_t = start_t
-        step = timedelta(minutes=10)
-        probe_dt = previous_dt + step
-        while probe_dt <= end_utc and len(found) < 4:
-            probe_t = timescale.from_datetime(probe_dt)
-            indices = limb_indices(probe_t, earth, kernel)
-            for limb in ("tithi", "nakshatra", "yoga", "karana"):
-                if limb in found or indices[limb] == initial[limb]:
-                    continue
-                left_dt, right_dt = previous_dt, probe_dt
-                left_t = previous_t
-                while (right_dt - left_dt).total_seconds() > 1:
-                    middle_dt = left_dt + (right_dt - left_dt) / 2
-                    middle_t = timescale.from_datetime(middle_dt)
-                    if limb_indices(middle_t, earth, kernel)[limb] == initial[limb]:
-                        left_dt, left_t = middle_dt, middle_t
-                    else:
-                        right_dt = middle_dt
-                found[limb] = right_dt.astimezone(moment.tzinfo)
-            previous_dt, previous_t = probe_dt, probe_t
-            probe_dt += step
+        # Search each limb independently so its binary-search bracket always
+        # straddles that limb's own first transition.
+        for limb in ("tithi", "nakshatra", "yoga", "karana"):
+            transition = _find_first_index_transition(
+                start_utc,
+                end_utc,
+                initial[limb],
+                lambda probe_dt, limb=limb: limb_indices(
+                    timescale.from_datetime(probe_dt), earth, kernel
+                )[limb],
+            )
+            if transition is not None:
+                found[limb] = transition.astimezone(moment.tzinfo)
         return {limb: found[limb].isoformat() if limb in found else None
                 for limb in ("tithi", "nakshatra", "yoga", "karana")}
     finally:
@@ -227,8 +271,14 @@ def calculate_tropical_ascendant(moment: datetime, latitude: float, longitude: f
     """
     if moment.tzinfo is None or moment.utcoffset() is None:
         raise ValueError("moment must be timezone-aware")
-    if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
-        raise ValueError("latitude/longitude are outside valid ranges")
+    for name, value, lower, upper in (
+        ("latitude", latitude, -90.0, 90.0),
+        ("longitude", longitude, -180.0, 180.0),
+    ):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
+            raise ValueError(f"{name} must be a finite number")
+        if not lower <= value <= upper:
+            raise ValueError(f"{name} must be between {lower:g} and {upper:g} degrees")
     if not EPHEMERIS_START_YEAR <= moment.year <= EPHEMERIS_END_YEAR:
         raise ValueError(
             f"DE440s supports dates from {EPHEMERIS_START_YEAR} through {EPHEMERIS_END_YEAR}"

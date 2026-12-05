@@ -52,7 +52,7 @@ def test_advanced_api_returns_birth_subperiods():
 def test_frontend_exposes_birth_subperiods():
     from pathlib import Path
 
-    html = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
+    html = ((((Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8") + "\\n" + (Path(__file__).resolve().parents[1] / "app.js").read_text(encoding="utf-8")) + "\\n" + (Path(__file__).resolve().parents[1] / "app.js").read_text(encoding="utf-8")) + "\\n" + (Path(__file__).resolve().parents[1] / "app.js").read_text(encoding="utf-8"))
     assert "अंतरदशा" in html
     assert "प्रत्यंतरदशा" in html
     assert "birth_pratyantardasha" in html
@@ -61,7 +61,7 @@ def test_frontend_exposes_birth_subperiods():
 def test_panchang_ui_displays_estimated_limb_end_times():
     from pathlib import Path
 
-    html = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
+    html = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8") + "\\n" + (Path(__file__).resolve().parents[1] / "app.js").read_text(encoding="utf-8")
     assert "data.limb_ends_at?.tithi" in html
     assert "data.limb_ends_at?.nakshatra" in html
     assert "data.limb_ends_at?.yoga" in html
@@ -108,3 +108,57 @@ def test_birth_mahadasha_exposes_full_cycle_and_remaining_balance_separately():
     assert datetime.fromisoformat(first["antardashas"][0]["start"]) == datetime.fromisoformat(first["full_start"])
     antardasha_total = sum(item["duration_years_approx"] for item in first["antardashas"])
     assert abs(antardasha_total - first["full_duration_years_approx"]) < 0.0001
+
+
+def test_vimshottari_nakshatra_boundaries_start_full_balance_of_correct_lord():
+    from advanced_jyotish import DASHA_LORDS, DASHA_YEARS, NAKSHATRA_SPAN
+
+    birth = datetime(2000, 1, 1, 0, 0)
+    for nak_index in range(27):
+        moon = nak_index * NAKSHATRA_SPAN
+        result = calculate_vimshottari(birth, moon)
+        first = result["mahadasha_periods"][0]
+        expected_lord = DASHA_LORDS[nak_index % 9]
+        assert result["birth_nakshatra_lord"] == expected_lord
+        assert first["lord"] == expected_lord
+        assert first["is_birth_balance"] is True
+        assert first["duration_years_approx"] == DASHA_YEARS[expected_lord]
+        assert abs(first["nakshatra_progress_fraction"] if "nakshatra_progress_fraction" in first else result["nakshatra_progress_fraction"]) < 1e-9
+
+
+def test_vimshottari_mahadasha_periods_are_contiguous_and_birth_balance_is_separate():
+    birth = datetime(1990, 12, 10, 0, 40)
+    result = calculate_vimshottari(birth, 42.5)
+    periods = result["mahadasha_periods"]
+
+    assert datetime.fromisoformat(periods[0]["start"]) == birth
+    for current, following in zip(periods, periods[1:]):
+        assert datetime.fromisoformat(current["end"]) == datetime.fromisoformat(following["start"])
+        assert datetime.fromisoformat(current["full_end"]) == datetime.fromisoformat(following["start"])
+    for period in periods:
+        antardashas = period["antardashas"]
+        assert datetime.fromisoformat(antardashas[0]["start"]) == datetime.fromisoformat(period["full_start"])
+        assert datetime.fromisoformat(antardashas[-1]["end"]) == datetime.fromisoformat(period["full_end"])
+        for current, following in zip(antardashas, antardashas[1:]):
+            assert datetime.fromisoformat(current["end"]) == datetime.fromisoformat(following["start"])
+
+
+def test_vimshottari_provenance_distinguishes_supplied_ephemeris_from_fallback():
+    from advanced_jyotish import calculate_advanced_jyotish
+
+    birth = datetime(1990, 12, 10, 0, 40)
+    supplied = {
+        "Sun": 250.0, "Moon": 42.5, "Mars": 120.0, "Mercury": 260.0,
+        "Jupiter": 80.0, "Venus": 280.0, "Saturn": 290.0,
+    }
+    precise_input = calculate_advanced_jyotish(
+        birth, 26.45, 80.33, tropical_override=supplied
+    )
+    fallback = calculate_advanced_jyotish(birth, 26.45, 80.33)
+
+    assert precise_input["vimshottari"]["calculation"] == (
+        "approximate_dates_from_supplied_ephemeris_moon_longitude_with_approximate_lahiri"
+    )
+    assert fallback["vimshottari"]["calculation"] == (
+        "approximate_dates_from_low_precision_moon_longitude"
+    )

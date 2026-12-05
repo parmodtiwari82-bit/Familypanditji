@@ -1,0 +1,74 @@
+{
+  "subscription_status": "plans_proposed_billing_not_connected",
+  "currency": null,
+  "prices": null,
+  "billing_available": false,
+  "note_hi": "ये केवल प्रस्तावित सुविधाओं की सूची है। अभी भुगतान, सदस्यता खरीद, स्वतः नवीनीकरण या Premium access सक्रिय नहीं है।",
+  "note_en": "These are proposed plan features only. Checkout, recurring billing, renewals and Premium access are not active.",
+  "plans": [
+    {
+      "id": "free",
+      "name_hi": "निःशुल्क",
+      "name_en": "Free",
+      "available_now": true,
+      "features": [
+        {
+          "id": "starter_mantra_library",
+          "label_hi": "चुनिंदा मंत्र सूची",
+          "label_en": "Starter mantra library",
+          "status": "existing_catalogue_limited"
+        },
+        {
+          "id": "one_morning_alarm",
+          "label_hi": "एक सुबह का अलार्म",
+          "label_en": "One morning alarm",
+          "status": "planned_not_available"
+        },
+        {
+          "id": "basic_meanings",
+          "label_hi": "चुनिंदा अर्थ",
+          "label_en": "Selected meanings",
+          "status": "catalogue_content_review_pending"
+        }
+      ]
+    },
+    {
+      "id": "premium",
+      "name_hi": "प्रीमियम",
+      "name_en": "Premium",
+      "available_now": false,
+      "features": [
+        {
+          "id": "multiple_morning_alarms",
+          "label_hi": "कई सुबह के अलार्म",
+          "label_en": "Multiple morning alarms",
+          "status": "planned_not_available"
+        },
+        {
+          "id": "daily_rotating_mantras",
+          "label_hi": "रोज़ बदलते मंत्र और श्लोक",
+          "label_en": "Daily rotating mantras and shlokas",
+          "status": "planned_not_available"
+        },
+        {
+          "id": "custom_playlists",
+          "label_hi": "अपनी मंत्र प्लेलिस्ट",
+          "label_en": "Custom mantra playlists",
+          "status": "planned_not_available"
+        },
+        {
+          "id": "family_profiles",
+          "label_hi": "परिवार के अलग-अलग अलार्म",
+          "label_en": "Separate family alarms",
+          "status": "planned_not_available"
+        },
+        {
+          "id": "offline_audio",
+          "label_hi": "ऑफलाइन ऑडियो",
+          "label_en": "Offline audio",
+          "status": "planned_not_available"
+        }
+      ]
+    }
+  ]
+}
