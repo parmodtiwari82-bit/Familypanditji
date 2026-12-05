@@ -169,3 +169,22 @@ def test_malformed_registry_record_identifiers_are_ignored():
     r["editions"].insert(0, {"edition_id": {"bad": "identifier"}})
     m["artifacts"].insert(0, {"artifact_id": ["bad", "identifier"]})
     assert MODULE.resolve_passages("कर्म फल", r, m, c)
+
+
+# Natural-language search tests protect strict evidence matching while removing filler.
+def test_natural_language_query_ignores_common_hindi_and_english_filler_but_keeps_all_terms():
+    r, m, c = fixture()
+    found = MODULE.resolve_passages(
+        "Please tell me about कर्म और फल के बारे में बताइए",
+        r, m, c,
+    )
+    assert len(found) == 1
+    assert found[0]["passage_id"] == "gita.2.47"
+
+
+def test_natural_language_query_still_requires_every_substantive_term():
+    r, m, c = fixture()
+    assert MODULE.resolve_passages(
+        "Please explain कर्म मोक्ष के बारे में",
+        r, m, c,
+    ) == []

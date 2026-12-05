@@ -12,6 +12,26 @@ from typing import Any
 SAFE_RIGHTS = {"public_domain", "open_licence", "permission_granted"}
 HEX_SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
+# Common conversational words are not useful as exact corpus search terms.
+# Keep this deliberately small and multilingual; substantive terms remain AND-matched.
+QUERY_STOP_WORDS = {
+    "a", "an", "and", "are", "about", "can", "could", "does", "for", "from",
+    "give", "how", "in", "is", "it", "me", "of", "on", "please", "say",
+    "tell", "that", "the", "their", "this", "to", "what", "when", "where",
+    "which", "who", "why", "with", "would",
+    "कृपया", "बताइए", "बताओ", "क्या", "कैसे", "कब", "कहाँ", "क्यों",
+    "के", "की", "का", "को", "में", "से", "और", "पर", "है", "हैं",
+    "था", "थे", "थी", "एक", "मुझे", "बारे", "बता", "समझाइए",
+}
+
+
+def query_terms(value: str) -> list[str]:
+    """Remove common conversational filler while preserving all substantive terms."""
+    return [
+        token for token in normalize_text(value).split()
+        if token not in QUERY_STOP_WORDS
+    ]
+
 
 def normalize_text(value: str) -> str:
     value = unicodedata.normalize("NFKC", str(value)).casefold()
@@ -26,7 +46,8 @@ def resolve_passages(query: str, registry: dict[str, Any],
                      catalogue: dict[str, Any], limit: int = 5) -> list[dict[str, Any]]:
     """Return matching passages with edition-specific citations; fail closed."""
     normalized_query = normalize_text(query)
-    if not normalized_query:
+    tokens = query_terms(query)
+    if not normalized_query or not tokens:
         return []
     sources = registry.get("sources")
     editions = registry.get("editions")
@@ -49,7 +70,7 @@ def resolve_passages(query: str, registry: dict[str, Any],
         x["artifact_id"]: x for x in artifacts
         if isinstance(x, dict) and isinstance(x.get("artifact_id"), str)
     }
-    query_tokens = set(normalized_query.split())
+    query_tokens = set(tokens)
     results = []
     for passage in passages:
         if not isinstance(passage, dict):
