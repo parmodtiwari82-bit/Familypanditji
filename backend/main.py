@@ -26,9 +26,10 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 KNOWLEDGE_PATH = PROJECT_ROOT / "data" / "knowledge_hi.json"
 TEMPLE_CATALOG_PATH = PROJECT_ROOT / "data" / "temples.json"
 JPL_EPHEMERIS_PATH = Path(os.getenv("JPL_EPHEMERIS_PATH", str(PROJECT_ROOT / "backend" / "data" / "ephemeris" / "de440s.bsp"))).expanduser()
+AI_PROVIDER = os.getenv("AI_PROVIDER", "openai").strip().lower()
 AI_API_KEY = os.getenv("AI_API_KEY", "").strip()
-AI_BASE_URL = os.getenv("AI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
-AI_MODEL = os.getenv("AI_MODEL", "").strip()
+AI_BASE_URL = os.getenv("AI_BASE_URL", ("http://127.0.0.1:11434/v1" if AI_PROVIDER == "ollama" else "https://api.openai.com/v1")).rstrip("/")
+AI_MODEL = os.getenv("AI_MODEL", ("qwen2.5:7b" if AI_PROVIDER == "ollama" else "")).strip()
 ADMIN_API_TOKEN = os.getenv("ADMIN_API_TOKEN", "").strip()
 ACHARYA_API_TOKEN = os.getenv("ACHARYA_API_TOKEN", "").strip()
 ACHARYA_REVIEWER_ID = os.getenv("ACHARYA_REVIEWER_ID", "").strip()
@@ -60,6 +61,22 @@ def validate_runtime_config(environment: str, allowed_origins: list[str],
             raise ValueError("Production AI_BASE_URL must use HTTPS.")
 
 
+def validate_ai_provider_config(provider: str, api_key: str, model: str, environment: str) -> None:
+    """Allow unauthenticated Ollama only as an explicitly selected local development provider."""
+    if provider not in {"openai", "ollama"}:
+        raise ValueError("AI_PROVIDER must be openai or ollama.")
+    if not model:
+        return  # AI remains disabled until a model is configured.
+    if provider == "openai" and not api_key:
+        raise ValueError("AI_API_KEY is required when AI_PROVIDER=openai.")
+    if provider == "ollama" and environment == "production":
+        raise ValueError("Local Ollama is a development/staging provider; configure a secured HTTPS provider for production.")
+
+
+def ai_provider_is_configured() -> bool:
+    return bool(AI_MODEL and (AI_PROVIDER == "ollama" or AI_API_KEY))
+
+
 def validate_admin_config(environment: str, admin_token: str) -> None:
     """Require a deployment-managed strong admin secret before production startup."""
     if environment == "production" and len(admin_token) < 32:
@@ -67,6 +84,7 @@ def validate_admin_config(environment: str, admin_token: str) -> None:
 
 
 validate_runtime_config(APP_ENV, ALLOWED_ORIGINS, AI_BASE_URL, AI_TIMEOUT_SECONDS)
+validate_ai_provider_config(AI_PROVIDER, AI_API_KEY, AI_MODEL, APP_ENV)
 validate_admin_config(APP_ENV, ADMIN_API_TOKEN)
 
 app = FastAPI(
@@ -354,7 +372,7 @@ def language_instruction(language: str) -> str:
     }[language]
 
 async def ask_ai(question: str, language: str, context: str) -> str | None:
-    if not AI_API_KEY or not AI_MODEL:
+    if not ai_provider_is_configured():
         return None
     system_prompt = (
         "You are AI Family Pandit Ji, a careful multilingual assistant for Sanatan traditions. "
@@ -378,7 +396,9 @@ async def ask_ai(question: str, language: str, context: str) -> str | None:
         "temperature": 0.3,
         "max_tokens": 700,
     }
-    headers = {"Authorization": f"Bearer {AI_API_KEY}", "Content-Type": "application/json"}
+    headers = {"Content-Type": "application/json"}
+    if AI_API_KEY:
+        headers["Authorization"] = f"Bearer {AI_API_KEY}"
     try:
         async with httpx.AsyncClient(timeout=AI_TIMEOUT_SECONDS) as client:
             response = await client.post(f"{AI_BASE_URL}/chat/completions", json=payload, headers=headers)
@@ -727,7 +747,7 @@ def release_readiness():
     """Return an honest production checklist; beta code must not self-certify as launched."""
     checks = {
         "production_environment": APP_ENV == "production",
-        "ai_provider_configured": bool(AI_API_KEY and AI_MODEL),
+        "ai_provider_configured": ai_provider_is_configured(),
         "explicit_cors_origins": bool(ALLOWED_ORIGINS) and "*" not in ALLOWED_ORIGINS,
         "live_panchang_engine": False,
         "validated_jyotish_engine": False,
