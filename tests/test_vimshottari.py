@@ -108,3 +108,48 @@ def test_birth_mahadasha_exposes_full_cycle_and_remaining_balance_separately():
     assert datetime.fromisoformat(first["antardashas"][0]["start"]) == datetime.fromisoformat(first["full_start"])
     antardasha_total = sum(item["duration_years_approx"] for item in first["antardashas"])
     assert abs(antardasha_total - first["full_duration_years_approx"]) < 0.0001
+
+
+def test_vimshottari_golden_reference_nakshatra_lord_cycle():
+    """Golden vectors from the classical 27-nakshatra / 120-year Vimshottari cycle.
+
+    These validate the dasha derivation given a supplied sidereal Moon longitude;
+    they do not independently validate the astronomical Moon position or ayanamsa.
+    """
+    birth = datetime(2000, 1, 1, 0, 0)
+    cases = [
+        (0.0, "अश्विनी", "Ketu", 7.0),
+        (40.0 / 3.0, "भरणी", "Venus", 20.0),
+        (80.0 / 3.0, "कृत्तिका", "Sun", 6.0),
+        (40.0, "रोहिणी", "Moon", 10.0),
+        (160.0 / 3.0, "मृगशिरा", "Mars", 7.0),
+        (280.0 / 3.0, "पुष्य", "Saturn", 19.0),
+        (320.0, "पूर्वा भाद्रपद", "Jupiter", 16.0),
+    ]
+    for moon_longitude, nakshatra, lord, years in cases:
+        result = calculate_vimshottari(birth, moon_longitude)
+        first = result["mahadasha_periods"][0]
+        assert result["birth_nakshatra"] == nakshatra
+        assert result["birth_nakshatra_lord"] == lord
+        assert first["lord"] == lord
+        assert first["full_duration_years_approx"] == years
+        assert first["is_birth_balance"] is True
+        assert first["full_start"] == birth.isoformat()
+        assert first["start"] == birth.isoformat()
+        assert first["duration_years_approx"] == years
+        assert first["antardashas"][0]["start"] == birth.isoformat()
+        assert first["antardashas"][0]["active_at_birth"] is True
+        assert first["antardashas"][0]["pratyantardashas"][0]["active_at_birth"] is True
+        assert result["birth_antardasha"] == first["antardashas"][0]["lord"]
+        assert result["birth_pratyantardasha"] == first["antardashas"][0]["pratyantardashas"][0]["lord"]
+
+
+def test_vimshottari_nakshatra_boundary_changes_lord_on_exact_boundary():
+    birth = datetime(2000, 1, 1, 0, 0)
+    before = calculate_vimshottari(birth, (40.0 / 3.0) - 1e-8)
+    at = calculate_vimshottari(birth, 40.0 / 3.0)
+    assert before["birth_nakshatra"] == "अश्विनी"
+    assert before["birth_nakshatra_lord"] == "Ketu"
+    assert at["birth_nakshatra"] == "भरणी"
+    assert at["birth_nakshatra_lord"] == "Venus"
+

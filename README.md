@@ -8,9 +8,9 @@ A mobile-first Hindi/Sanskrit/English spiritual guidance platform.
 - Device-local daily Sadhana/Sankalp tracker with a configurable mantra, daily japa goal, +1/+108 counters and progress indicator; its data stays in the browser and is not sent to the API.
 - Public read-only Acharya review status panel; secure admin workflow specification and JSON Schema for source provenance, reviewer qualification, independent checks and review decisions. No public approval/write endpoint is exposed.
 - Installable Progressive Web App shell (manifest, app icon and service worker); the static app shell can be cached, while live chat/API calls still require a network connection.
-- FastAPI backend with `GET /health` (liveness), `GET /ready` (local asset/catalogue readiness only), `GET /api/scripture/search` (edition-aware, rights-gated passage lookup; current corpus intentionally empty), `GET /api/knowledge`, `GET /api/knowledge/topics` (category and multilingual text filters), `GET /api/samskaras` (sixteen-samskara draft catalogue), `GET /api/puja-samagri` (tradition-aware puja material checklists and search), `GET /api/puja-samagri/{puja_id}` (single checklist), `GET /api/puja-guides` (bilingual puja/aarti draft guides with filters), `GET /api/modules`, `GET /api/trust/status` (transparent beta, content-review and missing-capability status), `GET /api/mantras` (multilingual mantra catalogue and search), `GET /api/search` (unified search across knowledge, mantras, puja guides and puja samagri), `GET /api/panchang/overview` (educational five-limbs overview), `GET /api/panchang/calculate` (location/date Panchang calculation), `POST /api/kundli/calculate`, `POST /api/jyotish/advanced`, `GET /api/astronomy/status`, `GET /api/pandits` (verified records only; no booking), `POST /api/pandit-applications` (private pending application intake) and authenticated `GET /api/admin/pandits/pending` (private review queue), `GET /api/temples` (curated official-source temple discovery) and `GET /api/temples/{temple_id}` (single-temple detail with source provenance and pilgrimage-circuit membership), `GET /manifest.webmanifest`, `GET /sw.js`, `GET /privacy`, `GET /terms`, and `POST /api/ask`.
+- FastAPI backend with `GET /health` (liveness), `GET /ready` (local asset/catalogue readiness only), `GET /api/scripture/search` (edition-aware, rights-gated Sanskrit Bhagavad Gita passage lookup), `GET /api/knowledge`, `GET /api/knowledge/topics` (category and multilingual text filters), `GET /api/samskaras` (sixteen-samskara draft catalogue), `GET /api/puja-samagri` (tradition-aware puja material checklists and search), `GET /api/puja-samagri/{puja_id}` (single checklist), `GET /api/puja-guides` (bilingual puja/aarti draft guides with filters), `GET /api/modules`, `GET /api/trust/status` (transparent beta, content-review and missing-capability status), `GET /api/mantras` (multilingual mantra catalogue and search), `GET /api/search` (unified search across knowledge, mantras, puja guides and puja samagri), `GET /api/panchang/overview` (educational five-limbs overview), `GET /api/panchang/calculate` (location/date Panchang calculation), `POST /api/kundli/calculate`, `POST /api/jyotish/advanced`, `GET /api/astronomy/status`, `GET /api/pandits` (verified records only; no booking), `POST /api/pandit-applications` (private pending application intake) and authenticated `GET /api/admin/pandits/pending` (private review queue), `GET /api/temples` (curated official-source temple discovery) and `GET /api/temples/{temple_id}` (single-temple detail with source provenance and pilgrimage-circuit membership), `GET /manifest.webmanifest`, `GET /sw.js`, `GET /privacy`, `GET /terms`, and `POST /api/ask`.
 - Frontend-to-backend chat integration when the page is served from the same host as the API.
-- Optional OpenAI-compatible chat-completions provider configured only through environment secrets.
+- OpenAI-compatible chat-completions provider, including local Ollama for development, configured only through environment variables/secrets.
 - Safe fallback to the starter curated knowledge library when no provider is configured or the provider is unavailable.
 - Ecosystem roadmap catalogue and a searchable, category-filtered knowledge-card browser with Hindi/English/Sanskrit draft display; a sixteen-samskara overview in Hindi and English, bilingual puja/aarti guide cards, a searchable multilingual mantra library, and an educational Panchang five-limbs section; all clearly label draft content requiring acharya review.
 - Language selection (Hindi, Sanskrit, English), request validation and basic API smoke tests. Baseline HTTP security headers are applied to responses, and API responses use `Cache-Control: no-store`.
@@ -33,7 +33,11 @@ The temple directory currently contains five initial temple records, four Uttara
 
 See [LAUNCH_HANDOFF.md](LAUNCH_HANDOFF.md) for the owner-input checklist, external integration evidence and mandatory release gates. See [STAGING_SMOKE_TESTS.md](STAGING_SMOKE_TESTS.md) for staging API, browser, security and go/no-go checks. The current repository remains a development beta; do not treat CI success or a container build as production launch approval. `GET /api/trust/status` reports implemented calculation endpoints and the Pandit discovery API foundation separately from still-missing live verified listings, booking, commerce, production voice, expert review and operational release gates.
 
-## Deployment\n\nSee [DEPLOYMENT.md](DEPLOYMENT.md) for the Docker build, hosting configuration and pre-launch checklist. A container build does not itself deploy the application.\n\n## Run locally
+## Deployment
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for the Docker build, hosting configuration and pre-launch checklist. A container build does not itself deploy the application.
+
+## Run locally
 
 From the repository root:
 
@@ -47,17 +51,32 @@ uvicorn backend.main:app --reload
 
 Open `http://127.0.0.1:8000`. API docs are at `http://127.0.0.1:8000/docs`.
 
-## Optional AI provider configuration
+## AI provider configuration
 
-Set these environment variables on the server (do not put secrets in Git):
+The backend supports OpenAI-compatible chat APIs and a local Ollama server. The default remains the OpenAI-compatible provider; AI stays disabled until its model and required credentials are configured.
 
+For Ollama running on the same Windows machine as the FastAPI backend:
+
+```powershell
+ollama pull qwen2.5:7b
+$env:AI_PROVIDER="ollama"
+$env:AI_BASE_URL="http://127.0.0.1:11434/v1"
+$env:AI_MODEL="qwen2.5:7b"
+uvicorn backend.main:app --reload
+```
+
+Ollama mode does not require an API key. Confirm Ollama is serving at `http://127.0.0.1:11434`. This loopback configuration is for local development/staging only; production rejects local Ollama and requires an HTTPS AI endpoint. If the backend runs inside Docker, `127.0.0.1` points to the container, not the Windows host; configure a secured, reachable Ollama endpoint or run the backend directly on Windows.
+
+For a hosted OpenAI-compatible provider, set these environment variables (never commit secrets):
+
+- `AI_PROVIDER=openai` (default)
 - `AI_API_KEY`: provider API key
 - `AI_BASE_URL`: OpenAI-compatible API base URL (default `https://api.openai.com/v1`)
 - `AI_MODEL`: model identifier supported by that provider
 - `AI_TIMEOUT_SECONDS`: request timeout (default 25)
 - `ALLOWED_ORIGINS`: comma-separated production frontend origins; use `*` only for local development
 
-The backend calls `/chat/completions`. If the key/model is missing or the provider errors, it falls back to the local knowledge library. The API health endpoint reveals only whether credentials are configured, never the key.
+The backend calls `/chat/completions`. If the provider is unavailable, it falls back to the local knowledge library. The API health endpoint reveals only whether a provider is configured, never its key.
 
 ## Tests
 
@@ -147,4 +166,4 @@ This is repository functionality, not proof of a production deployment or that a
 
 ## Scripture citation engine foundation
 
-The source registry, acquisition manifest and edition-aware passage catalogue are separate versioned data layers. `GET /api/scripture/search?q=...` returns only passages whose source, edition and acquired artifact resolve and whose rights metadata permits use; low-confidence extraction is withheld. `POST /api/ask` includes a structured `scripture_citations` array and never invents a citation when no passage resolves. The current passage catalogue is deliberately empty, so scripture search returns `source_not_found` until a specific edition is acquired with documented reuse rights and passages are ingested. This is resolver infrastructure, not evidence that a complete or verified scripture corpus is present.
+The source registry, acquisition manifest and edition-aware passage catalogue are separate versioned data layers. The current ingested corpus contains 701 Sanskrit Bhagavad Gita passage records from a pinned public-domain upstream dataset; it is not a complete Sanatan scripture library, a critical edition, or an independently cross-checked text. `GET /api/scripture/search?q=...` returns only passages whose source, edition and acquired artifact resolve and whose rights metadata permits use; low-confidence extraction is withheld. Natural-language retrieval removes a limited set of common Hindi/English/Sanskrit question words, compares literal query terms with a separately generated ITRANS-to-Devanagari variant, requires a majority of meaningful terms to match, and ranks passages by overlap and exact phrase match. Romanized Sanskrit support is limited to ITRANS transliteration; it is not general English translation, arbitrary romanized-Hindi support, or semantic search. `POST /api/ask` includes a structured `scripture_citations` array when passages resolve and an `answer_grounding_status` field that deliberately distinguishes retrieved context from claim-level verification: `retrieved_scripture_context_not_claim_verified` means passages were supplied to the AI but its claims were not independently verified; `exact_retrieved_corpus_text` means the fallback returns retrieved corpus text directly; `generated_answer_not_source_verified`, `curated_content_source_unverified`, and `no_supporting_source_found` disclose the corresponding weaker states. A resolved citation proves provenance and reuse checks, not that every generated answer claim has been independently verified against scripture. The corpus text has not been independently cross-checked against a critical edition. This is a constrained retrieval foundation, not a complete or verified scripture corpus.
