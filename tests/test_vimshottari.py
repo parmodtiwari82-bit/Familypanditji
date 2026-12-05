@@ -280,3 +280,18 @@ def test_explicit_jpl_engine_fails_clearly_when_kernel_is_missing(monkeypatch, t
     assert response.status_code == 503
     assert "JPL ephemeris file not found" in response.json()["detail"]
 
+
+def test_auto_engine_falls_back_with_explicit_reason_when_jpl_kernel_is_missing(monkeypatch, tmp_path):
+    import main
+
+    missing_kernel = tmp_path / "missing-de440s.bsp"
+    monkeypatch.setattr(main, "JPL_EPHEMERIS_PATH", missing_kernel)
+    tropical, metadata = main.resolve_astronomy_engine(
+        datetime(1982, 1, 1, 0, 30), "auto"
+    )
+
+    assert tropical is None
+    assert metadata["id"] == "free_approximate"
+    assert metadata["status"] == "approximate"
+    assert metadata["fallback_reason"]
+    assert "JPL ephemeris file" in metadata["fallback_reason"]
