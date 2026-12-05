@@ -16,7 +16,9 @@ def test_release_readiness_never_self_certifies_beta_as_production():
     assert payload["checks_passed"] == sum(payload["checks"].values())
     assert payload["pending"]
     assert payload["checks"]["production_environment"] is False
-    assert payload["checks"]["live_panchang_engine"] is False
+    assert payload["checks"]["approximate_panchang_calculation_api"] is True
+    assert payload["checks"]["starter_kundli_calculation_api"] is True
+    assert payload["checks"]["validated_panchang_conventions"] is False
     assert payload["checks"]["validated_jyotish_engine"] is False
     assert payload["checks"]["acharya_content_signoff"] is False
     assert payload["checks"]["live_hosting_verified"] is False
