@@ -24,6 +24,24 @@ def test_health_reports_service_and_ai_configuration():
     assert "ai_configured" in response.json()
 
 
+def test_health_reports_ollama_configured_without_an_api_key(monkeypatch):
+    monkeypatch.setattr(backend_main, "AI_PROVIDER", "ollama")
+    monkeypatch.setattr(backend_main, "AI_API_KEY", "")
+    monkeypatch.setattr(backend_main, "AI_MODEL", "qwen2.5:7b")
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json()["ai_configured"] is True
+
+
+def test_health_reports_openai_unconfigured_without_an_api_key(monkeypatch):
+    monkeypatch.setattr(backend_main, "AI_PROVIDER", "openai")
+    monkeypatch.setattr(backend_main, "AI_API_KEY", "")
+    monkeypatch.setattr(backend_main, "AI_MODEL", "gpt-test")
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json()["ai_configured"] is False
+
+
 def test_security_headers_are_present_and_api_responses_are_not_cached():
     response = client.get("/health")
     assert response.headers["X-Content-Type-Options"] == "nosniff"
