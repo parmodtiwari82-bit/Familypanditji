@@ -47,17 +47,32 @@ uvicorn backend.main:app --reload
 
 Open `http://127.0.0.1:8000`. API docs are at `http://127.0.0.1:8000/docs`.
 
-## Optional AI provider configuration
+## AI provider configuration
 
-Set these environment variables on the server (do not put secrets in Git):
+The backend supports OpenAI-compatible chat APIs and a local Ollama server. The default remains the OpenAI-compatible provider; AI stays disabled until its model and required credentials are configured.
 
+For Ollama running on the same Windows machine as the FastAPI backend:
+
+```powershell
+ollama pull qwen2.5:7b
+$env:AI_PROVIDER="ollama"
+$env:AI_BASE_URL="http://127.0.0.1:11434/v1"
+$env:AI_MODEL="qwen2.5:7b"
+uvicorn backend.main:app --reload
+```
+
+Ollama mode does not require an API key. Confirm Ollama is serving at `http://127.0.0.1:11434`. This loopback configuration is for local development/staging only; production rejects local Ollama and requires an HTTPS AI endpoint. If the backend runs inside Docker, `127.0.0.1` points to the container, not the Windows host; configure a secured, reachable Ollama endpoint or run the backend directly on Windows.
+
+For a hosted OpenAI-compatible provider, set these environment variables (never commit secrets):
+
+- `AI_PROVIDER=openai` (default)
 - `AI_API_KEY`: provider API key
 - `AI_BASE_URL`: OpenAI-compatible API base URL (default `https://api.openai.com/v1`)
 - `AI_MODEL`: model identifier supported by that provider
 - `AI_TIMEOUT_SECONDS`: request timeout (default 25)
 - `ALLOWED_ORIGINS`: comma-separated production frontend origins; use `*` only for local development
 
-The backend calls `/chat/completions`. If the key/model is missing or the provider errors, it falls back to the local knowledge library. The API health endpoint reveals only whether credentials are configured, never the key.
+The backend calls `/chat/completions`. If the provider is unavailable, it falls back to the local knowledge library. The API health endpoint reveals only whether a provider is configured, never its key.
 
 ## Tests
 
