@@ -679,7 +679,7 @@ def test_release_readiness_never_claims_beta_is_production_ready():
     payload = response.json()
     assert payload["release_status"] == "development_beta_not_production_ready"
     assert payload["production_release_ready"] is False
-    assert payload["checks_total"] == 10
+    assert payload["checks_total"] == 20
     assert "live_panchang_engine" in payload["pending"]
     assert "acharya_content_signoff" in payload["pending"]
     assert "live_hosting_verified" in payload["pending"]
@@ -691,7 +691,11 @@ def test_release_readiness_reports_all_check_keys():
         "production_environment", "ai_provider_configured", "explicit_cors_origins",
         "live_panchang_engine", "validated_jyotish_engine", "verified_pandit_booking",
         "payment_gateway", "acharya_content_signoff", "production_voice_service",
-        "live_hosting_verified",
+        "live_hosting_verified", "staging_smoke_tests", "security_privacy_review",
+        "backup_restore_and_rollback_verified", "monitoring_and_incident_response_ready",
+        "accessibility_audit_passed", "native_android_release_candidate",
+        "native_ios_release_candidate", "camera_compass_device_qa",
+        "vastu_source_and_safety_review", "owner_acceptance",
     }
 
 
