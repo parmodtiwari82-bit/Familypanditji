@@ -180,3 +180,13 @@ def test_all_27_nakshatra_boundaries_follow_the_classical_vimshottari_lord_cycle
         assert result["birth_nakshatra_lord"] == expected_lord
         assert result["mahadasha_periods"][0]["lord"] == expected_lord
         assert result["mahadasha_periods"][0]["active_at_birth"] is True
+
+def test_vimshottari_rejects_non_numeric_and_non_finite_moon_longitudes():
+    birth = datetime(2000, 1, 1, 0, 0)
+    for invalid in (True, float("nan"), float("inf"), float("-inf"), "12.5"):
+        try:
+            calculate_vimshottari(birth, invalid)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"invalid Moon longitude was accepted: {invalid!r}")
