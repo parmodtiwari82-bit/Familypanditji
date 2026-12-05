@@ -1826,14 +1826,16 @@ def test_ollama_provider_configuration_is_restricted_to_nonproduction():
     from main import validate_ai_provider_config
     import pytest
 
-    validate_ai_provider_config("ollama", "", "qwen2.5:7b", "development")
-    validate_ai_provider_config("ollama", "", "qwen2.5:7b", "staging")
+    validate_ai_provider_config("ollama", "", "qwen2.5:7b", "development", "http://127.0.0.1:11434/v1")
+    validate_ai_provider_config("ollama", "", "qwen2.5:7b", "staging", "http://localhost:11434/v1")
     with pytest.raises(ValueError, match="development/staging"):
-        validate_ai_provider_config("ollama", "", "qwen2.5:7b", "production")
+        validate_ai_provider_config("ollama", "", "qwen2.5:7b", "production", "http://127.0.0.1:11434/v1")
     with pytest.raises(ValueError, match="development/staging"):
-        validate_ai_provider_config("ollama", "", "", "production")
+        validate_ai_provider_config("ollama", "", "", "production", "http://127.0.0.1:11434/v1")
+    with pytest.raises(ValueError, match="HTTP loopback"):
+        validate_ai_provider_config("ollama", "", "qwen2.5:7b", "staging", "http://192.0.2.10:11434/v1")
     with pytest.raises(ValueError, match="AI_PROVIDER"):
-        validate_ai_provider_config("unknown", "", "model", "development")
+        validate_ai_provider_config("unknown", "", "model", "development", "http://127.0.0.1:11434/v1")
 
 
 def test_openai_provider_still_requires_api_key():
@@ -1841,5 +1843,5 @@ def test_openai_provider_still_requires_api_key():
     import pytest
 
     with pytest.raises(ValueError, match="AI_API_KEY"):
-        validate_ai_provider_config("openai", "", "gpt-model", "development")
-    validate_ai_provider_config("openai", "test-key", "gpt-model", "development")
+        validate_ai_provider_config("openai", "", "gpt-model", "development", "https://api.openai.com/v1")
+    validate_ai_provider_config("openai", "test-key", "gpt-model", "development", "https://api.openai.com/v1")
