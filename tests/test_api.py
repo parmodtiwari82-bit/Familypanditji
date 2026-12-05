@@ -25,6 +25,8 @@ def test_health_reports_service_and_ai_configuration():
 
 
 def test_health_reports_ollama_configured_without_an_api_key(monkeypatch):
+    import main as backend_main
+
     monkeypatch.setattr(backend_main, "AI_PROVIDER", "ollama")
     monkeypatch.setattr(backend_main, "AI_API_KEY", "")
     monkeypatch.setattr(backend_main, "AI_MODEL", "qwen2.5:7b")
@@ -34,6 +36,8 @@ def test_health_reports_ollama_configured_without_an_api_key(monkeypatch):
 
 
 def test_health_reports_openai_unconfigured_without_an_api_key(monkeypatch):
+    import main as backend_main
+
     monkeypatch.setattr(backend_main, "AI_PROVIDER", "openai")
     monkeypatch.setattr(backend_main, "AI_API_KEY", "")
     monkeypatch.setattr(backend_main, "AI_MODEL", "gpt-test")
