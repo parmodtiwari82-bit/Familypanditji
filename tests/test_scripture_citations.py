@@ -160,7 +160,7 @@ def test_itrans_romanized_sanskrit_query_matches_devanagari_verse():
     r, m, c = fixture()
     # The Sanskrit verse is stored in Devanagari; ITRANS input is transliterated
     # before lexical matching while preserving the original query as a fallback.
-    found = MODULE.resolve_passages("karmanyevadhikaraste ma phaleshu", r, m, c)
+    found = MODULE.resolve_passages("karmanyevAdhikAraste mA phaleShu", r, m, c)
     assert found
     assert found[0]["passage_id"] == "gita.2.47"
 
