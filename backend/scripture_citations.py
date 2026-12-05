@@ -9,6 +9,8 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
+from indic_transliteration import sanscript
+
 SAFE_RIGHTS = {"public_domain", "open_licence", "permission_granted"}
 HEX_SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
@@ -19,6 +21,29 @@ def normalize_text(value: str) -> str:
                     or unicodedata.category(ch).startswith("M") else " "
                     for ch in value)
     return " ".join(value.split())
+
+
+def _query_variants(normalized_query: str, stop_words: set[str]) -> list[tuple[set[str], str]]:
+    """Build literal and ITRANS-to-Devanagari token variants for query matching."""
+    variants: list[tuple[set[str], str]] = []
+    candidates = [normalized_query]
+    try:
+        transliterated = normalize_text(
+            sanscript.transliterate(normalized_query, sanscript.ITRANS, sanscript.DEVANAGARI)
+        )
+        if transliterated and transliterated != normalized_query:
+            candidates.append(transliterated)
+    except (TypeError, ValueError):
+        # Keep literal search available if a query contains unsupported input.
+        pass
+    for candidate in candidates:
+        tokens = set(candidate.split())
+        content_tokens = tokens - stop_words
+        if content_tokens:
+            tokens = content_tokens
+        if tokens and all(tokens != existing[0] for existing in variants):
+            variants.append((tokens, candidate))
+    return variants
 
 
 def resolve_passages(query: str, registry: dict[str, Any],
@@ -49,10 +74,9 @@ def resolve_passages(query: str, registry: dict[str, Any],
         "कानि", "कुत्र", "कस्मात्", "अस्ति", "स्तः", "सन्ति",
         "भवति", "भवन्ति", "वदतु", "व्याख्याहि", "कथयतु",
     }
-    query_tokens = set(normalized_query.split())
-    content_tokens = query_tokens - stop_words
-    if content_tokens:
-        query_tokens = content_tokens
+    query_variants = _query_variants(normalized_query, stop_words)
+    if not query_variants:
+        return []
     results = []
     for passage in catalogue.get("passages", []):
         if not isinstance(passage, dict):
@@ -93,17 +117,22 @@ def resolve_passages(query: str, registry: dict[str, Any],
             str(passage.get("keywords", "")), passage_id,
         ]))
         passage_tokens = set(haystack.split())
-        matched_tokens = query_tokens.intersection(passage_tokens)
-        if not matched_tokens:
+        # Compare literal and transliterated forms independently; do not mix
+        # scripts into one token set, which would unfairly penalize either form.
+        best_match = None
+        for query_tokens, query_form in query_variants:
+            matched_tokens = query_tokens.intersection(passage_tokens)
+            minimum_matches = 1 if len(query_tokens) == 1 else len(query_tokens) // 2 + 1
+            if len(matched_tokens) < minimum_matches:
+                continue
+            relevance = len(matched_tokens) / len(query_tokens)
+            if query_form in haystack:
+                relevance += 1.0
+            if best_match is None or relevance > best_match[0]:
+                best_match = (relevance, matched_tokens)
+        if best_match is None:
             continue
-        # Require at least half of the meaningful query terms (rounded up).
-        # This permits short questions while guarding against one-word false hits.
-        minimum_matches = 1 if len(query_tokens) == 1 else len(query_tokens) // 2 + 1
-        if len(matched_tokens) < minimum_matches:
-            continue
-        relevance = len(matched_tokens) / len(query_tokens)
-        if normalized_query in haystack:
-            relevance += 1.0
+        relevance = best_match[0]
         results.append((relevance, confidence, {
             "passage_id": passage_id,
             "work_title": str(passage.get("work_title") or source.get("work_title")),
