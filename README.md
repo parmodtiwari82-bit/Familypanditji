@@ -10,7 +10,7 @@ A mobile-first Hindi/Sanskrit/English spiritual guidance platform.
 - Installable Progressive Web App shell (manifest, app icon and service worker); the static app shell can be cached, while live chat/API calls still require a network connection.
 - FastAPI backend with `GET /health` (liveness), `GET /ready` (local asset/catalogue readiness only), `GET /api/scripture/search` (edition-aware, rights-gated passage lookup; current corpus intentionally empty), `GET /api/knowledge`, `GET /api/knowledge/topics` (category and multilingual text filters), `GET /api/samskaras` (sixteen-samskara draft catalogue), `GET /api/puja-samagri` (tradition-aware puja material checklists and search), `GET /api/puja-samagri/{puja_id}` (single checklist), `GET /api/puja-guides` (bilingual puja/aarti draft guides with filters), `GET /api/modules`, `GET /api/trust/status` (transparent beta, content-review and missing-capability status), `GET /api/mantras` (multilingual mantra catalogue and search), `GET /api/search` (unified search across knowledge, mantras, puja guides and puja samagri), `GET /api/panchang/overview` (educational five-limbs overview), `GET /api/panchang/calculate` (location/date Panchang calculation), `POST /api/kundli/calculate`, `POST /api/jyotish/advanced`, `GET /api/astronomy/status`, `GET /api/pandits` (verified records only; no booking), `POST /api/pandit-applications` (private pending application intake) and authenticated `GET /api/admin/pandits/pending` (private review queue), `GET /api/temples` (curated official-source temple discovery) and `GET /api/temples/{temple_id}` (single-temple detail with source provenance and pilgrimage-circuit membership), `GET /manifest.webmanifest`, `GET /sw.js`, `GET /privacy`, `GET /terms`, and `POST /api/ask`.
 - Frontend-to-backend chat integration when the page is served from the same host as the API.
-- Optional OpenAI-compatible chat-completions provider configured only through environment secrets.
+- OpenAI-compatible chat-completions provider, including local Ollama for development, configured only through environment variables/secrets.
 - Safe fallback to the starter curated knowledge library when no provider is configured or the provider is unavailable.
 - Ecosystem roadmap catalogue and a searchable, category-filtered knowledge-card browser with Hindi/English/Sanskrit draft display; a sixteen-samskara overview in Hindi and English, bilingual puja/aarti guide cards, a searchable multilingual mantra library, and an educational Panchang five-limbs section; all clearly label draft content requiring acharya review.
 - Language selection (Hindi, Sanskrit, English), request validation and basic API smoke tests. Baseline HTTP security headers are applied to responses, and API responses use `Cache-Control: no-store`.
@@ -33,7 +33,11 @@ The temple directory currently contains five initial temple records, four Uttara
 
 See [LAUNCH_HANDOFF.md](LAUNCH_HANDOFF.md) for the owner-input checklist, external integration evidence and mandatory release gates. See [STAGING_SMOKE_TESTS.md](STAGING_SMOKE_TESTS.md) for staging API, browser, security and go/no-go checks. The current repository remains a development beta; do not treat CI success or a container build as production launch approval. `GET /api/trust/status` reports implemented calculation endpoints and the Pandit discovery API foundation separately from still-missing live verified listings, booking, commerce, production voice, expert review and operational release gates.
 
-## Deployment\n\nSee [DEPLOYMENT.md](DEPLOYMENT.md) for the Docker build, hosting configuration and pre-launch checklist. A container build does not itself deploy the application.\n\n## Run locally
+## Deployment
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for the Docker build, hosting configuration and pre-launch checklist. A container build does not itself deploy the application.
+
+## Run locally
 
 From the repository root:
 
