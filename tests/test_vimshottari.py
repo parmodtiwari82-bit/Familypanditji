@@ -190,3 +190,12 @@ def test_vimshottari_rejects_non_numeric_and_non_finite_moon_longitudes():
             pass
         else:
             raise AssertionError(f"invalid Moon longitude was accepted: {invalid!r}")
+
+def test_vimshottari_normalizes_equivalent_longitudes_across_full_rotations():
+    birth = datetime(2000, 1, 1, 0, 0)
+    reference = calculate_vimshottari(birth, 40.0)
+    for longitude in (400.0, -320.0, 760.0):
+        result = calculate_vimshottari(birth, longitude)
+        assert result["birth_nakshatra"] == reference["birth_nakshatra"]
+        assert result["birth_nakshatra_lord"] == reference["birth_nakshatra_lord"]
+        assert result["nakshatra_progress_fraction"] == reference["nakshatra_progress_fraction"]
