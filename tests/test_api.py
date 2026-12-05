@@ -1708,14 +1708,14 @@ def test_scripture_search_unknown_term_returns_source_not_found():
     assert payload["results"] == []
 
 
-def test_ask_exposes_empty_scripture_citation_list_without_fabricating_sources():
+def test_ask_retrieves_scripture_citations_for_a_natural_language_question():
     response = client.post("/api/ask", json={"question": "कर्म का अर्थ बताइए", "language": "hi"})
     assert response.status_code == 200
     payload = response.json()
-    assert payload["scripture_citations"] == []
-    assert payload["source_status"] in {
-        "no_matching_source", "curated_catalogue_unverified", "ai_generated_unverified"
-    }
+    assert payload["scripture_citations"]
+    assert all(item["citation_status"] == "citation_resolved" for item in payload["scripture_citations"])
+    assert all(item["passage_id"].startswith("bg-") for item in payload["scripture_citations"])
+    assert payload["evidence_status"] == "scripture_citations_resolved"
 
 
 def test_scripture_search_api_returns_real_gita_citation_and_verification_disclosure():
