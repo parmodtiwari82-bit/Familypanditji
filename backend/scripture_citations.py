@@ -44,6 +44,10 @@ def resolve_passages(query: str, registry: dict[str, Any],
         "to", "and", "or", "what", "how", "why", "when", "who", "tell", "me",
         "explain", "please", "about", "meaning",
         "च", "तु", "हि", "एव", "वा", "अपि",
+        # Common Sanskrit interrogatives and grammatical auxiliaries.
+        "किम्", "कथम्", "कुतः", "कदा", "कः", "कस्य", "कस्मिन्",
+        "कानि", "कुत्र", "कस्मात्", "अस्ति", "स्तः", "सन्ति",
+        "भवति", "भवन्ति", "वदतु", "व्याख्याहि", "कथयतु",
     }
     query_tokens = set(normalized_query.split())
     content_tokens = query_tokens - stop_words
