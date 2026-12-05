@@ -121,5 +121,30 @@ jobs:
           assert chart["engine"]["id"] == "jpl_de440s_skyfield", chart.get("engine")
           assert len(chart["planets"]) == 9, chart.get("planets")
           assert chart["data_retention"] == "not_stored_by_this_endpoint"
-          print("JPL API smoke test passed:", chart["engine"]["id"], chart["lagna"]["rashi"])
+
+          # Exercise Family Pandit Ji's advanced Jyotish endpoint using the same
+          # deterministic Kanpur birth fixture; no external astrology service.
+          advanced_request = Request(
+              base + "/api/jyotish/advanced",
+              data=json.dumps(birth).encode(),
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          with urlopen(advanced_request, timeout=30) as response:
+              advanced = json.load(response)
+          assert advanced["engine"]["id"] == "jpl_de440s_skyfield", advanced.get("engine")
+          assert advanced["data_retention"] == "not_stored_by_this_endpoint"
+          assert "Moon" in advanced["navamsa_d9"], advanced.get("navamsa_d9")
+          assert "Lagna" in advanced["navamsa_d9"], advanced.get("navamsa_d9")
+          for chart_name in ("d2_hora", "d3_drekkana", "d7_saptamsa", "d10_dashamsa", "d12_dwadasamsa"):
+              assert chart_name in advanced["divisional_charts"], advanced.get("divisional_charts")
+          assert advanced["vimshottari"]["birth_period"], advanced.get("vimshottari")
+          assert advanced["vimshottari"]["birth_antardasha"], advanced.get("vimshottari")
+          assert advanced["vimshottari"]["birth_pratyantardasha"], advanced.get("vimshottari")
+          print(
+              "JPL Kundali + advanced Jyotish smoke test passed:",
+              chart["lagna"]["rashi"],
+              advanced["vimshottari"]["birth_period"],
+              advanced["vimshottari"]["birth_nakshatra"],
+          )
           PY
