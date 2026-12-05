@@ -223,10 +223,21 @@ def test_user_kanpur_birth_fixture_returns_complete_advanced_kundali():
     assert payload["navamsa_d9"]["Moon"]["rashi"]
     assert payload["divisional_charts"]["d10_dashamsa"]["Sun"]["rashi"]
     vimshottari = payload["vimshottari"]
-    assert len(vimshottari["mahadasha_periods"]) == 9
+    periods = vimshottari["mahadasha_periods"]
+    assert len(periods) == 9
+    assert all(len(period["antardashas"]) == 9 for period in periods)
+    assert all(
+        len(antardasha["pratyantardashas"]) == 9
+        for period in periods
+        for antardasha in period["antardashas"]
+    )
+    assert sum(period["active_at_birth"] for period in periods) == 1
     assert vimshottari["birth_nakshatra"]
+    assert vimshottari["birth_nakshatra_lord"]
     assert vimshottari["birth_period"]
     assert vimshottari["birth_antardasha"]
     assert vimshottari["birth_pratyantardasha"]
-    assert "approximate" in payload["calculation"] or "JPL" in payload["calculation"]
+    assert payload["data_retention"] == "not_stored_by_this_endpoint"
+    assert payload["engine"]["engine"] in {"jpl_de440s", "approximate"}
+    assert "approximate" in payload["calculation"] or "supplied_ephemeris" in payload["calculation"]
 
