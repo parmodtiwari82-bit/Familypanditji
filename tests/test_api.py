@@ -510,8 +510,8 @@ def test_kundli_api_rejects_invalid_birth_inputs(overrides):
     payload = {
         "birth_date": "1990-12-10",
         "birth_time": "00:40",
-        "latitude": 26.4499,
-        "longitude": 80.3319,
+        "latitude": 28.6139,
+        "longitude": 77.2090,
         "timezone": "Asia/Kolkata",
         "engine": "approximate",
     }
@@ -524,8 +524,8 @@ def test_kundli_api_reports_approximate_engine_and_does_not_store_birth_data():
     response = client.post("/api/kundli/calculate", json={
         "birth_date": "1990-12-10",
         "birth_time": "00:40",
-        "latitude": 26.4499,
-        "longitude": 80.3319,
+        "latitude": 28.6139,
+        "longitude": 77.2090,
         "timezone": "Asia/Kolkata",
         "engine": "approximate",
     })
@@ -824,8 +824,8 @@ def test_acharya_review_submission_requires_auth_and_pending_content(monkeypatch
 
 def test_free_panchang_calculation_returns_location_specific_limbs():
     response = client.get("/api/panchang/calculate", params={
-        "date": "2026-11-21", "time": "12:00", "latitude": 26.4499,
-        "longitude": 80.3319, "timezone_name": "Asia/Kolkata",
+        "date": "2026-11-21", "time": "12:00", "latitude": 28.6139,
+        "longitude": 77.2090, "timezone_name": "Asia/Kolkata",
     })
     assert response.status_code == 200
     data = response.json()
@@ -852,7 +852,7 @@ def test_free_panchang_rejects_invalid_date_and_coordinates():
 def test_free_kundli_calculation_returns_nine_planets_and_no_storage_claim():
     response = client.post("/api/kundli/calculate", json={
         "birth_date": "1990-12-10", "birth_time": "00:40",
-        "latitude": 26.4499, "longitude": 80.3319, "timezone": "Asia/Kolkata",
+        "latitude": 28.6139, "longitude": 77.2090, "timezone": "Asia/Kolkata",
     })
     assert response.status_code == 200
     data = response.json()
@@ -883,7 +883,7 @@ def test_frontend_exposes_free_panchang_and_kundli_forms_without_geolocation():
 def test_advanced_jyotish_returns_d9_and_birth_anchored_vimshottari_without_storage():
     response = client.post("/api/jyotish/advanced", json={
         "birth_date": "1990-12-10", "birth_time": "00:40",
-        "latitude": 26.4499, "longitude": 80.3319, "timezone": "Asia/Kolkata"
+        "latitude": 28.6139, "longitude": 77.2090, "timezone": "Asia/Kolkata"
     })
     assert response.status_code == 200
     payload = response.json()
@@ -918,7 +918,7 @@ def test_frontend_exposes_advanced_jyotish_calculator():
 def test_advanced_jyotish_returns_supported_divisional_charts():
     response = client.post("/api/jyotish/advanced", json={
         "birth_date": "1990-12-10", "birth_time": "00:40",
-        "latitude": 26.4499, "longitude": 80.3319, "timezone": "Asia/Kolkata"
+        "latitude": 28.6139, "longitude": 77.2090, "timezone": "Asia/Kolkata"
     })
     assert response.status_code == 200
     payload = response.json()
@@ -1555,8 +1555,8 @@ def test_jpl_kundli_and_advanced_endpoints_wire_ephemeris_and_ascendant(monkeypa
     payload = {
         "birth_date": "2001-04-15",
         "birth_time": "06:20",
-        "latitude": 26.4499,
-        "longitude": 80.3319,
+        "latitude": 28.6139,
+        "longitude": 77.2090,
         "timezone": "Asia/Kolkata",
         "engine": "jpl",
     }
@@ -1588,10 +1588,10 @@ def test_jpl_kundli_and_advanced_endpoints_wire_ephemeris_and_ascendant(monkeypa
 def test_complete_kundli_api_flow_returns_rashi_houses_varga_and_dasha():
     """The free engine must return a complete, clearly-labelled chart through both APIs."""
     payload = {
-        "birth_date": "1982-01-01",
-        "birth_time": "00:30",
-        "latitude": 26.4499,
-        "longitude": 80.3319,
+        "birth_date": "1995-06-15",
+        "birth_time": "10:15",
+        "latitude": 28.6139,
+        "longitude": 77.2090,
         "timezone": "Asia/Kolkata",
         "engine": "approximate",
     }
@@ -1625,10 +1625,10 @@ def test_complete_kundli_api_flow_returns_rashi_houses_varga_and_dasha():
 
 def test_kundli_api_rejects_unknown_timezone_without_server_error():
     payload = {
-        "birth_date": "1982-01-01",
-        "birth_time": "00:30",
-        "latitude": 26.4499,
-        "longitude": 80.3319,
+        "birth_date": "1995-06-15",
+        "birth_time": "10:15",
+        "latitude": 28.6139,
+        "longitude": 77.2090,
         "timezone": "Not/A_Real_Zone",
         "engine": "approximate",
     }
