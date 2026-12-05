@@ -3658,3 +3658,52 @@ def test_panchang_approximate_api_keeps_estimated_transition_provenance(monkeypa
     assert payload["transition_times_status"] == "estimated_low_precision"
     assert payload["sunrise_sunset_status"] == "noaa_simplified_approximation"
     assert payload["engine"]["id"] == "free_approximate"
+
+def test_unresolved_scripture_citation_filter_removes_only_unmatched_three_part_citations():
+    from main import filter_unresolved_scripture_citations
+
+    passages = [{
+        "work_title": "Bhagavad Gita",
+        "edition_label": "Sanskrit edition",
+        "location": "अध्याय 2, श्लोक 47",
+    }]
+    answer = (
+        "कर्म पर ध्यान दें [Bhagavad Gita, Sanskrit edition, अध्याय 2, श्लोक 47]. "
+        "अन्य दावा [Invented Work, Unknown Edition, अध्याय 9, श्लोक 99]."
+    )
+
+    filtered, valid_count, removed_count = filter_unresolved_scripture_citations(answer, passages)
+
+    assert valid_count == 1
+    assert removed_count == 1
+    assert "[Bhagavad Gita, Sanskrit edition, अध्याय 2, श्लोक 47]" in filtered
+    assert "Invented Work" not in filtered
+
+
+def test_ask_formats_unresolved_citation_warning_once_as_a_separate_paragraph(monkeypatch):
+    import main as backend_main
+
+    passage = {
+        "work_title": "Bhagavad Gita",
+        "edition_label": "Sanskrit edition",
+        "edition_id": "gita-test-edition",
+        "location": "अध्याय 2, श्लोक 47",
+        "passage_id": "bg-test-02-47",
+        "text_original": "कर्मण्येवाधिकारस्ते",
+    }
+
+    async def generated_answer(question, language, context):
+        return "An answer with an invented citation [Invented Work, Unknown Edition, Chapter 9, Verse 99]."
+
+    monkeypatch.setattr(backend_main, "load_and_resolve", lambda question, root, limit: [passage])
+    monkeypatch.setattr(backend_main, "ask_ai", generated_answer)
+
+    response = client.post("/api/ask", json={"question": "Explain this principle", "language": "en"})
+
+    assert response.status_code == 200
+    answer = response.json()["answer"]
+    warning = "Do not treat the answer claim as scripturally proven; semantic support has not been verified."
+    assert answer.count(warning) == 1
+    assert chr(10) * 2 + "Note:" in answer
+    assert chr(92) + "n" not in answer
+    assert "Invented Work" not in answer
