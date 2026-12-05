@@ -23,13 +23,13 @@ def normalize_text(value: str) -> str:
     return " ".join(value.split())
 
 
-def _query_variants(normalized_query: str, stop_words: set[str]) -> list[tuple[set[str], str]]:
+def _query_variants(original_query: str, normalized_query: str, stop_words: set[str]) -> list[tuple[set[str], str]]:
     """Build literal and ITRANS-to-Devanagari token variants for query matching."""
     variants: list[tuple[set[str], str]] = []
     candidates = [normalized_query]
     try:
         transliterated = normalize_text(
-            sanscript.transliterate(normalized_query, sanscript.ITRANS, sanscript.DEVANAGARI)
+            sanscript.transliterate(original_query, sanscript.ITRANS, sanscript.DEVANAGARI)
         )
         if transliterated and transliterated != normalized_query:
             candidates.append(transliterated)
@@ -74,7 +74,7 @@ def resolve_passages(query: str, registry: dict[str, Any],
         "कानि", "कुत्र", "कस्मात्", "अस्ति", "स्तः", "सन्ति",
         "भवति", "भवन्ति", "वदतु", "व्याख्याहि", "कथयतु",
     }
-    query_variants = _query_variants(normalized_query, stop_words)
+    query_variants = _query_variants(query, normalized_query, stop_words)
     if not query_variants:
         return []
     results = []
