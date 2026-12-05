@@ -137,6 +137,11 @@ def test_vimshottari_golden_reference_nakshatra_lord_cycle():
         assert first["full_start"] == birth.isoformat()
         assert first["start"] == birth.isoformat()
         assert first["duration_years_approx"] == years
+        assert first["antardashas"][0]["start"] == birth.isoformat()
+        assert first["antardashas"][0]["active_at_birth"] is True
+        assert first["antardashas"][0]["pratyantardashas"][0]["active_at_birth"] is True
+        assert result["birth_antardasha"] == first["antardashas"][0]["lord"]
+        assert result["birth_pratyantardasha"] == first["antardashas"][0]["pratyantardashas"][0]["lord"]
 
 
 def test_vimshottari_nakshatra_boundary_changes_lord_on_exact_boundary():
