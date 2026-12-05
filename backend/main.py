@@ -833,7 +833,7 @@ def health():
         "status": "ok",
         "service": "ai-family-pandit-ji",
         "version": APP_VERSION,
-        "ai_configured": bool(AI_API_KEY and AI_MODEL),
+        "ai_configured": ai_provider_is_configured(),
     }
 
 @app.get("/api/trust/status")
