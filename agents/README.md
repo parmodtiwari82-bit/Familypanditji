@@ -1,15 +1,19 @@
 # Family Pandit Ji — Multi-Agent Development Team
 
-This folder defines four specialist coding-agent roles for use with Cline/VS Code and the local Ollama provider.
+This folder defines eight specialist coding-agent roles for Cline/VS Code and a local Ollama provider. Roles are task instructions, not proof that eight local sessions can run concurrently.
 
 ## Agents
 - `kundali-agent.md`: Jyotish calculations, chart APIs, validation vectors and tests.
 - `scripture-agent.md`: scripture corpus, retrieval, citations, answer grounding and multilingual search.
 - `panchang-puja-agent.md`: Panchang, festival/puja workflows, samagri, vidhi and katha content.
+- `frontend-agent.md`: responsive web/mobile UI, accessibility, localization and UI tests.
+- `backend-agent.md`: services, API contracts, validation, persistence and security boundaries.
+- `voice-audio-agent.md`: Hindi/Sanskrit/English speech, TTS, playback and audio rights.
 - `qa-integration-agent.md`: cross-module tests, API contracts, security, regression and integration.
+- `coordinator-agent.md`: task breakdown, dependencies, PR coordination and release readiness.
 
 ## Operating model
-Run each role as a separate Cline task/session. Give each agent a separate Git branch or worktree. The coordinator assigns one bounded task at a time, records the touched paths, and integrates changes through pull requests. Do not let two agents edit the same files concurrently.
+Start with 2–3 active sessions, each on a separate Git branch or worktree. Increase concurrency only after checking laptop RAM/VRAM and observing model load. Eight roles can be used sequentially or in small parallel groups; they do not require eight models to be loaded at once. The coordinator assigns bounded tasks and prevents overlapping edits.
 
 ## Shared rules
 1. Read the root README, relevant module docs, current tests and API contracts before editing.
@@ -23,8 +27,11 @@ Run each role as a separate Cline task/session. Give each agent a separate Git b
 9. Run the narrowest relevant tests, then the full available test suite when practical. Report exact commands and outcomes.
 10. Create a PR; do not merge it automatically.
 
-## Suggested parallel task split
+## Suggested initial parallel split
 - Kundali: calculation correctness and birth-chart test coverage.
 - Scripture: retrieval relevance and source-grounded answer quality.
-- Panchang/Puja: identify missing live-data and content gates; implement isolated improvements.
-- QA/Integration: test contracts and detect regressions; avoid editing specialist-owned files until coordinated.
+- Frontend: inspect current app UI and implement one isolated usability improvement.
+- Backend: inspect API contracts and harden one bounded endpoint.
+- QA/Integration: verify test contracts and review changes; avoid overlapping specialist-owned files.
+- Panchang/Puja and Voice/Audio: begin with audits, then implement separately scoped improvements.
+- Coordinator: maintain task ownership, dependency order and integration status.
