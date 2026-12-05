@@ -1779,3 +1779,65 @@ def test_unified_search_finds_puja_samagri_and_discloses_source_status():
     assert len(matches) == 1
     assert matches[0]["source_provenance"]["provenance_status"] == "missing"
     assert matches[0]["status"] == "catalogue_unverified_source_provenance"
+
+
+def test_ollama_provider_can_run_without_api_key(monkeypatch):
+    import asyncio
+    import main as backend_main
+
+    captured = {}
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"choices": [{"message": {"content": "नमस्ते"}}]}
+
+    class FakeAsyncClient:
+        def __init__(self, timeout):
+            captured["timeout"] = timeout
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, traceback):
+            return False
+
+        async def post(self, url, json, headers):
+            captured.update({"url": url, "payload": json, "headers": headers})
+            return FakeResponse()
+
+    monkeypatch.setattr(backend_main, "AI_PROVIDER", "ollama")
+    monkeypatch.setattr(backend_main, "AI_API_KEY", "")
+    monkeypatch.setattr(backend_main, "AI_MODEL", "qwen2.5:7b")
+    monkeypatch.setattr(backend_main, "AI_BASE_URL", "http://127.0.0.1:11434/v1")
+    monkeypatch.setattr(backend_main.httpx, "AsyncClient", FakeAsyncClient)
+
+    assert backend_main.ai_provider_is_configured() is True
+    answer = asyncio.run(backend_main.ask_ai("प्रणाम", "hi", ""))
+    assert answer == "नमस्ते"
+    assert captured["url"] == "http://127.0.0.1:11434/v1/chat/completions"
+    assert "Authorization" not in captured["headers"]
+    assert captured["payload"]["model"] == "qwen2.5:7b"
+
+
+def test_ollama_provider_configuration_is_restricted_to_nonproduction():
+    from main import validate_ai_provider_config
+    import pytest
+
+    validate_ai_provider_config("ollama", "", "qwen2.5:7b", "development")
+    validate_ai_provider_config("ollama", "", "qwen2.5:7b", "staging")
+    with pytest.raises(ValueError, match="development/staging"):
+        validate_ai_provider_config("ollama", "", "qwen2.5:7b", "production")
+    with pytest.raises(ValueError, match="AI_PROVIDER"):
+        validate_ai_provider_config("unknown", "", "model", "development")
+
+
+def test_openai_provider_still_requires_api_key():
+    from main import validate_ai_provider_config
+    import pytest
+
+    with pytest.raises(ValueError, match="AI_API_KEY"):
+        validate_ai_provider_config("openai", "", "gpt-model", "development")
+    validate_ai_provider_config("openai", "test-key", "gpt-model", "development")
