@@ -1744,6 +1744,37 @@ def test_ask_retrieves_scripture_citations_for_a_natural_language_question():
     assert payload["answer_grounding_status"] == "retrieved_scripture_context_not_claim_verified"
 
 
+def test_ai_answer_with_retrieved_passages_is_not_claim_verified(monkeypatch):
+    import main as backend_main
+
+    async def fake_answer(question, language, context):
+        assert "PASSAGE_ID: bg-" in context
+        return "यह एक परीक्षण उत्तर है।"
+
+    monkeypatch.setattr(backend_main, "ask_ai", fake_answer)
+    response = client.post("/api/ask", json={"question": "कर्म का अर्थ बताइए", "language": "hi"})
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["mode"] == "ai-provider"
+    assert payload["scripture_citations"]
+    assert payload["answer_grounding_status"] == "retrieved_scripture_context_not_claim_verified"
+
+
+def test_scripture_extract_fallback_is_marked_as_exact_corpus_text(monkeypatch):
+    import main as backend_main
+
+    async def no_ai_answer(question, language, context):
+        return None
+
+    monkeypatch.setattr(backend_main, "ask_ai", no_ai_answer)
+    response = client.post("/api/ask", json={"question": "कर्म का अर्थ बताइए", "language": "hi"})
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["mode"] == "scripture-corpus-extract"
+    assert payload["scripture_citations"]
+    assert payload["answer_grounding_status"] == "exact_retrieved_corpus_text"
+
+
 def test_scripture_search_api_returns_real_gita_citation_and_verification_disclosure():
     response = client.get("/api/scripture/search", params={"q": "धर्मक्षेत्रे कुरुक्षेत्रे"})
     assert response.status_code == 200
