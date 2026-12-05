@@ -933,6 +933,17 @@ def release_readiness():
         "acharya_content_signoff": False,
         "production_voice_service": False,
         "live_hosting_verified": False,
+        # These require evidence from the deployed release candidate and owner/device testing.
+        "staging_smoke_tests": False,
+        "security_privacy_review": False,
+        "backup_restore_and_rollback_verified": False,
+        "monitoring_and_incident_response_ready": False,
+        "accessibility_audit_passed": False,
+        "native_android_release_candidate": False,
+        "native_ios_release_candidate": False,
+        "camera_compass_device_qa": False,
+        "vastu_source_and_safety_review": False,
+        "owner_acceptance": False,
     }
     passed = [name for name, ok in checks.items() if ok]
     pending = [name for name, ok in checks.items() if not ok]
