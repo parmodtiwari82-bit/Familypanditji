@@ -168,7 +168,14 @@ def test_all_27_nakshatra_boundaries_follow_the_classical_vimshottari_lord_cycle
         longitude = index * (360.0 / 27.0)
         expected_lord = DASHA_LORDS[index % 9]
         result = calculate_vimshottari(birth, longitude)
+        just_before = calculate_vimshottari(
+            birth, (longitude - 1e-8) % 360.0
+        )
+        previous_nakshatra = NAKSHATRAS[(index - 1) % 27]
+        previous_lord = DASHA_LORDS[(index - 1) % 9]
 
+        assert just_before["birth_nakshatra"] == previous_nakshatra
+        assert just_before["birth_nakshatra_lord"] == previous_lord
         assert result["birth_nakshatra"] == nakshatra
         assert result["birth_nakshatra_lord"] == expected_lord
         assert result["mahadasha_periods"][0]["lord"] == expected_lord
