@@ -199,3 +199,53 @@ def test_scripture_prompt_context_labels_missing_verification_metadata():
     assert "TEXTUAL_VERIFICATION_STATUS: not_recorded" in context
     assert "EXTRACTION_CONFIDENCE: not_recorded" in context
     assert "RIGHTS_STATUS: not_recorded" in context
+
+
+
+def test_ask_passes_source_and_edition_provenance_to_ai_in_supported_languages(monkeypatch):
+    passage = {
+        "work_title": "Bhagavad Gita",
+        "source_id": "gita.work",
+        "edition_label": "Test edition",
+        "edition_id": "gita.edition",
+        "location": "अध्याय 2, श्लोक 47",
+        "passage_id": "gita.2.47",
+        "rights_status": "public_domain",
+        "source_rights_status": "open_licence",
+        "edition_rights_status": "public_domain",
+        "edition_rights_evidence": "Edition rights record",
+        "source_rights_evidence": "Source rights record",
+        "rights_url": "https://example.org/rights",
+        "source_access_url": "https://example.org/text",
+        "textual_verification_status": "not_independently_cross_checked",
+        "extraction_confidence": 0.98,
+        "extraction_confidence_basis": "OCR extraction confidence",
+        "text_original": "कर्मण्येवाधिकारस्ते",
+    }
+    captured = []
+
+    async def grounded_answer(question, language, context):
+        captured.append((language, context))
+        return "परीक्षण उत्तर।"
+
+    monkeypatch.setattr(backend_main, "load_and_resolve", lambda *args, **kwargs: [passage])
+    monkeypatch.setattr(backend_main, "ask_ai", grounded_answer)
+
+    for language in ("hi", "sa", "en"):
+        response = client.post(
+            "/api/ask",
+            json={"question": "कर्म और फल का सिद्धांत", "language": language},
+        )
+        assert response.status_code == 200
+        assert response.json()["mode"] == "ai-provider"
+
+    assert [language for language, _ in captured] == ["hi", "sa", "en"]
+    for _, context in captured:
+        assert "SOURCE_ID: gita.work" in context
+        assert "SOURCE_RIGHTS_STATUS: open_licence" in context
+        assert "EDITION_RIGHTS_STATUS: public_domain" in context
+        assert "RIGHTS_EVIDENCE: Edition rights record" in context
+        assert "TEXTUAL_VERIFICATION_STATUS: not_independently_cross_checked" in context
+        assert "EXTRACTION_CONFIDENCE: 0.98" in context
+        assert "does not establish textual authenticity" in context
+        assert "ORIGINAL TEXT: कर्मण्येवाधिकारस्ते" in context
