@@ -119,3 +119,25 @@ def test_artifact_from_different_source_blocks_citation():
     r, m, c = fixture()
     m["artifacts"][0]["source_id"] = "another.work"
     assert MODULE.resolve_passages("कर्म फल", r, m, c) == []
+
+
+def test_natural_language_question_words_do_not_block_scripture_retrieval():
+    r, m, c = fixture()
+    found = MODULE.resolve_passages("कर्म फल क्या है", r, m, c)
+    assert len(found) == 1
+    assert found[0]["passage_id"] == "gita.2.47"
+
+
+def test_scripture_search_ranks_stronger_term_overlap_first():
+    r, m, c = fixture()
+    weaker = dict(c["passages"][0])
+    weaker.update({
+        "passage_id": "gita.3.01",
+        "location": "अध्याय 3, श्लोक 1",
+        "keywords": "कर्म योग",
+    })
+    c["passages"].append(weaker)
+    found = MODULE.resolve_passages("कर्म फल का महत्व क्या है", r, m, c)
+    assert found
+    assert found[0]["passage_id"] == "gita.2.47"
+    assert all(item["passage_id"] != "gita.3.01" for item in found)
