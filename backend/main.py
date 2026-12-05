@@ -1080,7 +1080,7 @@ def trust_status():
             "planned": sum(1 for item in modules if item.get("status") == "planned"),
         },
         "production_release_ready": False,
-        "release_blockers": ["Acharya review and source verification for religious content", "Vedic calculation convention and regional Panchang validation", "verified Pandit onboarding and booking workflow", "commerce/payment integrations if enabled", "production hosting, monitoring, backup and security review", "legal operator, grievance and privacy review"],
+        "release_blockers": ["Automated scripture source provenance, edition-rights and citation-resolution validation", "Vedic calculation convention and regional Panchang validation", "verified Pandit onboarding and booking workflow", "commerce/payment integrations if enabled", "production hosting, monitoring, backup and security review", "legal operator, grievance and privacy review"],
         "note": "यह स्थिति-पृष्ठ पारदर्शिता के लिए है; यह आचार्य सत्यापन, सुरक्षा ऑडिट या production deployment का प्रमाण नहीं है।",
     }
 
