@@ -238,6 +238,6 @@ def test_user_kanpur_birth_fixture_returns_complete_advanced_kundali():
     assert vimshottari["birth_antardasha"]
     assert vimshottari["birth_pratyantardasha"]
     assert payload["data_retention"] == "not_stored_by_this_endpoint"
-    assert payload["engine"]["engine"] in {"jpl_de440s", "approximate"}
+    assert payload["engine"]["id"] in {"jpl_de440s_skyfield", "free_approximate"}
     assert "approximate" in payload["calculation"] or "supplied_ephemeris" in payload["calculation"]
 
