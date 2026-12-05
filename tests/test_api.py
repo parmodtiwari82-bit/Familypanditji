@@ -1708,6 +1708,7 @@ def test_unmatched_question_reports_no_source_without_human_approval():
     assert payload["requires_human_approval"] is False
     assert payload["needs_acharya_review"] is False
     assert payload["evidence_status"] == "no_source_match"
+    assert payload["answer_grounding_status"] == "no_supporting_source_found"
     assert payload["source_status"] == "no_matching_source"
     assert "समर्थित स्रोत नहीं मिला" in payload["answer"]
 
@@ -1740,6 +1741,7 @@ def test_ask_retrieves_scripture_citations_for_a_natural_language_question():
     assert all(item["citation_status"] == "citation_resolved" for item in payload["scripture_citations"])
     assert all(item["passage_id"].startswith("bg-") for item in payload["scripture_citations"])
     assert payload["evidence_status"] == "scripture_citations_resolved"
+    assert payload["answer_grounding_status"] == "retrieved_scripture_context_not_claim_verified"
 
 
 def test_scripture_search_api_returns_real_gita_citation_and_verification_disclosure():
