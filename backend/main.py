@@ -62,15 +62,16 @@ def validate_runtime_config(environment: str, allowed_origins: list[str],
 
 
 def validate_ai_provider_config(provider: str, api_key: str, model: str, environment: str) -> None:
-    """Allow unauthenticated Ollama only as an explicitly selected local development provider."""
+    """Allow unauthenticated Ollama only as an explicitly selected non-production provider."""
     if provider not in {"openai", "ollama"}:
         raise ValueError("AI_PROVIDER must be openai or ollama.")
+    # Reject Ollama in production even when AI_MODEL is blank and the provider is disabled.
+    if provider == "ollama" and environment == "production":
+        raise ValueError("Local Ollama is a development/staging provider; configure a secured HTTPS provider for production.")
     if not model:
         return  # AI remains disabled until a model is configured.
     if provider == "openai" and not api_key:
         raise ValueError("AI_API_KEY is required when AI_PROVIDER=openai.")
-    if provider == "ollama" and environment == "production":
-        raise ValueError("Local Ollama is a development/staging provider; configure a secured HTTPS provider for production.")
 
 
 def ai_provider_is_configured() -> bool:
