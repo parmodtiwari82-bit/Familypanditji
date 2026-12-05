@@ -99,3 +99,33 @@ def test_jpl_mode_kundli_and_advanced_charts_include_mean_rahu_ketu():
     assert {"Rahu", "Ketu", "Lagna"} <= set(advanced["divisional_charts"]["d10_dashamsa"])
     assert advanced["navamsa_d9"]["Lagna"]["rashi"] == navamsa_sign(45.0)
     assert advanced["lagna_sidereal_longitude_degrees"] == 45.0
+
+
+def test_birth_time_parser_rejects_nonexistent_dst_wall_time():
+    from vedic_calc import parse_local_datetime
+
+    with pytest.raises(ValueError, match="does not exist"):
+        parse_local_datetime("2026-03-08", "02:30", "America/New_York")
+
+
+def test_birth_time_parser_rejects_ambiguous_dst_wall_time():
+    from vedic_calc import parse_local_datetime
+
+    with pytest.raises(ValueError, match="ambiguous"):
+        parse_local_datetime("2026-11-01", "01:30", "America/New_York")
+
+
+def test_birth_time_parser_keeps_valid_indian_local_time():
+    from vedic_calc import parse_local_datetime
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    result = parse_local_datetime("1982-01-01", "00:30", "Asia/Kolkata")
+    assert result == datetime(1982, 1, 1, 0, 30, tzinfo=ZoneInfo("Asia/Kolkata"))
+
+
+def test_birth_time_parser_rejects_embedded_offset_when_timezone_is_separate():
+    from vedic_calc import parse_local_datetime
+
+    with pytest.raises(ValueError, match="local time without a UTC offset"):
+        parse_local_datetime("1982-01-01", "00:30+05:30", "Asia/Kolkata")
