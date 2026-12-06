@@ -291,7 +291,7 @@ def test_julian_date_uses_utc_equivalent_instants():
 
 
 def test_approximate_lahiri_ayanamsa_is_finite_and_advances_slowly():
-    first = datetime(2000, 1, 1, tzinfo=timezone.utc)
+    first = datetime(2000, 1, 1, 12, 0, tzinfo=timezone.utc)
     later = datetime(2026, 1, 1, tzinfo=timezone.utc)
     value = ayanamsa_lahiri_approx(first)
     assert value == pytest.approx(23.857092333333, abs=1e-10)
