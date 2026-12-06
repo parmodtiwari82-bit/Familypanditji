@@ -93,11 +93,20 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
             or not isfinite(moon_sidereal_longitude)):
         raise ValueError("moon_sidereal_longitude must be a finite number")
     moon = norm(float(moon_sidereal_longitude))
-    # Add a tiny degree-scale tolerance so mathematically exact nakshatra boundaries
-    # are assigned to the new nakshatra despite binary floating-point rounding.
-    nak_index = min(26, int((moon * 27.0 + 1e-10) // 360.0))
+    # Decimal arithmetic on the normalized input's shortest round-trip string
+    # keeps exact represented boundaries distinct from values immediately before
+    # them; a broad epsilon could incorrectly advance a near-boundary Moon.
+    from decimal import Decimal
+    moon_decimal = Decimal(str(moon))
+    nakshatra_span_decimal = Decimal(360) / Decimal(27)
+    nak_position = moon_decimal / nakshatra_span_decimal
+    nak_index = min(26, int(nak_position))
     lord_index = nak_index % 9
-    progress = max(0.0, min(1.0, (moon - nak_index * NAKSHATRA_SPAN) / NAKSHATRA_SPAN))
+    progress = float(
+        (moon_decimal - Decimal(nak_index) * nakshatra_span_decimal)
+        / nakshatra_span_decimal
+    )
+    progress = max(0.0, min(1.0, progress))
     first_lord = DASHA_LORDS[lord_index]
     first_balance = DASHA_YEARS[first_lord] * (1.0 - progress)
     elapsed_first_years = DASHA_YEARS[first_lord] - first_balance
