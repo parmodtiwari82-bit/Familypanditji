@@ -159,10 +159,18 @@ def test_jpl_ascendant_requires_timezone_aware_datetime(tmp_path):
         calculate_tropical_ascendant(datetime(2026, 11, 21), 26.45, 80.33, tmp_path / "missing.bsp")
 
 
-def test_jpl_ascendant_rejects_invalid_coordinates(tmp_path):
+@pytest.mark.parametrize("latitude,longitude", [
+    (91, 80.33), (-91, 80.33), (26.45, 181), (26.45, -181),
+    (True, 80.33), (26.45, False), (float("nan"), 80.33),
+    (26.45, float("inf")), ("26.45", 80.33), (26.45, "80.33"),
+])
+def test_jpl_ascendant_rejects_invalid_coordinates(tmp_path, latitude, longitude):
     from precision_ephemeris import calculate_tropical_ascendant
-    with pytest.raises(ValueError, match="latitude/longitude"):
-        calculate_tropical_ascendant(datetime(2026, 11, 21, tzinfo=timezone.utc), 91, 80.33, tmp_path / "missing.bsp")
+    with pytest.raises(ValueError):
+        calculate_tropical_ascendant(
+            datetime(2026, 11, 21, tzinfo=timezone.utc),
+            latitude, longitude, tmp_path / "missing.bsp"
+        )
 
 
 def test_jpl_ascendant_enforces_de440s_date_range(tmp_path):
