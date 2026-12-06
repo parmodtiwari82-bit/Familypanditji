@@ -27,6 +27,9 @@ def norm(x: float) -> float:
     return x % 360.0
 
 def jd(dt: datetime) -> float:
+    """Convert an explicit timezone-aware instant to Julian Date (UTC)."""
+    if not isinstance(dt, datetime) or dt.tzinfo is None or dt.utcoffset() is None:
+        raise ValueError("datetime must be timezone-aware")
     utc = dt.astimezone(timezone.utc)
     return utc.timestamp() / 86400.0 + 2440587.5
 
