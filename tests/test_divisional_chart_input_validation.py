@@ -25,5 +25,5 @@ def test_divisional_charts_reject_invalid_source_longitudes(longitude):
 
 def test_divisional_charts_preserve_valid_source_body_set():
     result = calculate_divisional_charts({"Sun": 0.0, "Moon": 359.9999})
-    assert set(result) == {"d2_hora", "d3_drekkana", "d7_saptamsa", "d10_dashamsa", "d12_dwadasamsa"}
+    assert set(result) == {"d2_hora", "d3_drekkana", "d4_chaturthamsa", "d7_saptamsa", "d10_dashamsa", "d12_dwadasamsa"}
     assert all(set(chart) == {"Sun", "Moon"} for chart in result.values())
