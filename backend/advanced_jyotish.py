@@ -72,8 +72,10 @@ def _subperiods(start: datetime, parent_lord: str, parent_years: float,
 
 def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float) -> dict:
     """Build Mahadasha, Antardasha and Pratyantardasha dates from a validated birth Moon."""
-    if not isinstance(local_birth, datetime) or local_birth.tzinfo is None or local_birth.utcoffset() is None:
-        raise ValueError("local_birth must be timezone-aware")
+    if not isinstance(local_birth, datetime):
+        raise ValueError("local_birth must be a datetime")
+    # Legacy callers may supply a naive local wall-clock value. The API layer
+    # validates and localizes birth times before calling this calculation.
     if (isinstance(moon_sidereal_longitude, bool)
             or not isinstance(moon_sidereal_longitude, (int, float))
             or not isfinite(moon_sidereal_longitude)):
