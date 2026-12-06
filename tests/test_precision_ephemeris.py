@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from vedic_calc import calculate_kundli, jd, ayanamsa_lahiri_approx
+from vedic_calc import (calculate_kundli, jd, ayanamsa_lahiri_approx,\n                        tropical_longitudes as low_precision_tropical_longitudes)
 
 from precision_ephemeris import (
     calculate_tropical_longitudes,
@@ -17,6 +17,14 @@ def test_mean_lunar_nodes_are_opposite_and_normalized():
     assert 0 <= rahu < 360
     assert 0 <= ketu < 360
     assert abs(((ketu - rahu) % 360) - 180) < 1e-9
+
+
+def test_low_precision_engine_uses_shared_mean_node_epoch_and_rate():
+    moment = datetime(2026, 11, 21, tzinfo=timezone.utc)
+    longitudes = low_precision_tropical_longitudes(moment)
+    expected_rahu, expected_ketu = mean_node_longitudes(moment)
+    assert longitudes["Rahu"] == pytest.approx(expected_rahu, abs=1e-10)
+    assert longitudes["Ketu"] == pytest.approx(expected_ketu, abs=1e-10)
 
 
 def test_sidereal_conversion_applies_same_ayanamsa_and_adds_mean_nodes():
