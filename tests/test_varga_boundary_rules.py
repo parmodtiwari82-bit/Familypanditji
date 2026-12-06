@@ -61,3 +61,11 @@ def test_varga_exact_segment_boundary_enters_next_part(method, division):
 def test_navamsa_rejects_invalid_longitude(longitude):
     with pytest.raises(ValueError, match="finite number"):
         navamsa_sign(longitude)
+
+@pytest.mark.parametrize("sign_index,expected_start", [
+    (0, 0), (1, 9), (2, 4), (3, 3), (4, 0), (5, 8),
+    (6, 6), (7, 3), (8, 0), (9, 9), (10, 6), (11, 3),
+])
+def test_navamsa_first_segment_uses_movable_fixed_dual_start_rule(sign_index, expected_start):
+    longitude = sign_index * 30.0 + 1e-6
+    assert navamsa_sign(longitude) == SIGNS[expected_start]
