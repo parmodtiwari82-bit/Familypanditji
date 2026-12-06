@@ -160,6 +160,14 @@ def calculate_tropical_longitude_speeds(moment: datetime, ephemeris_path: str | 
             _lat1, lon1, _dist1 = after_apparent.frame_latlon(ecliptic_frame)
             change = signed_angular_difference(float(lon1.degrees), float(lon0.degrees))
             speeds[display_name] = change
+
+        # Rahu/Ketu are mean lunar nodes in this engine, not physical DE440s
+        # bodies. Derive their matching centered daily rates from the same
+        # mean-node model used by the chart positions.
+        rahu_before, ketu_before = mean_node_longitudes(utc - timedelta(hours=12))
+        rahu_after, ketu_after = mean_node_longitudes(utc + timedelta(hours=12))
+        speeds["Rahu"] = signed_angular_difference(rahu_after, rahu_before)
+        speeds["Ketu"] = signed_angular_difference(ketu_after, ketu_before)
         return speeds
     finally:
         close = getattr(kernel, "close", None)
