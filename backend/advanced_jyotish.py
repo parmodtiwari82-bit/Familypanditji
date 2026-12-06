@@ -153,7 +153,13 @@ def divisional_sign(longitude: float, division: int, method: str) -> str:
 
 
 def calculate_divisional_charts(sidereal: dict[str, float]) -> dict:
-    """Calculate selected Parashari vargas from sidereal longitudes."""
+    """Calculate selected Parashari vargas from validated sidereal longitudes."""
+    if not isinstance(sidereal, dict) or not sidereal:
+        raise ValueError("sidereal must be a non-empty mapping")
+    for body, longitude in sidereal.items():
+        if not isinstance(body, str) or not body.strip():
+            raise ValueError("sidereal body names must be non-empty strings")
+        _validated_longitude(longitude)
     specs = {
         "d2_hora": (2, "hora"),
         "d3_drekkana": (3, "drekkana"),
