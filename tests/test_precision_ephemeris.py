@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from vedic_calc import calculate_kundli
+from vedic_calc import calculate_kundli, jd, ayanamsa_lahiri_approx
 
 from precision_ephemeris import (
     calculate_tropical_longitudes,
@@ -189,3 +189,30 @@ def test_de440s_body_targets_use_supported_kernel_names():
     assert BODY_KEYS["Mars"] == "mars barycenter"
     assert BODY_KEYS["Jupiter"] == "jupiter barycenter"
     assert BODY_KEYS["Saturn"] == "saturn barycenter"
+
+
+@pytest.mark.parametrize("bad_datetime", [
+    datetime(2000, 1, 1),
+    None,
+    "2000-01-01T00:00:00Z",
+])
+def test_julian_date_requires_explicit_timezone_aware_datetime(bad_datetime):
+    with pytest.raises(ValueError, match="timezone-aware"):
+        jd(bad_datetime)
+
+
+def test_julian_date_uses_utc_equivalent_instants():
+    utc = datetime(2000, 1, 1, 12, 0, tzinfo=timezone.utc)
+    india = datetime(2000, 1, 1, 17, 30, tzinfo=timezone(timedelta(hours=5, minutes=30)))
+    assert jd(utc) == pytest.approx(2451545.0)
+    assert jd(india) == pytest.approx(jd(utc), abs=1e-10)
+
+
+def test_approximate_lahiri_ayanamsa_is_finite_and_advances_slowly():
+    first = datetime(2000, 1, 1, tzinfo=timezone.utc)
+    later = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    value = ayanamsa_lahiri_approx(first)
+    assert value == pytest.approx(23.85675)
+    assert later > first
+    assert ayanamsa_lahiri_approx(later) > value
+    assert 23.0 < value < 25.0
