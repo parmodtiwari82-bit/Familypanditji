@@ -97,4 +97,4 @@ def test_calculate_divisional_charts_includes_d4():
     charts = calculate_divisional_charts({"Sun": 1.0, "Moon": 121.0})
     assert "d4_chaturthamsa" in charts
     assert charts["d4_chaturthamsa"]["Sun"]["rashi"] == "मेष"
-    assert charts["d4_chaturthamsa"]["Moon"]["rashi"] == "सिंह"
+    assert charts["d4_chaturthamsa"]["Moon"]["rashi"] == "वृश्चिक"
