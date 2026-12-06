@@ -130,23 +130,17 @@ def test_trimsamsa_exact_boundaries_enter_the_next_unequal_segment(
         assert divisional_sign(sign_start + degree, 30, "trimsamsa") == expected
 
 
-@pytest.mark.parametrize(
-    "sign_index,expected_start",
-    [(0, "मेष"), (1, "वृश्चिक"), (2, "मिथुन"), (3, "मकर"),
-     (4, "सिंह"), (5, "मीन"), (6, "तुला"), (7, "वृषभ"),
-     (8, "धनु"), (9, "कर्क"), (10, "कुम्भ"), (11, "कन्या")],
-)
-def test_shashtiamsa_first_part_uses_odd_even_start_rule(sign_index, expected_start):
-    assert divisional_sign(sign_index * 30.0 + 1e-6, 60, "shashtiamsa") == expected_start
+@pytest.mark.parametrize("sign_index", range(12))
+def test_shashtiamsa_first_part_starts_from_occupied_natal_sign(sign_index):
+    assert divisional_sign(sign_index * 30.0 + 1e-6, 60, "shashtiamsa") == SIGNS[sign_index]
 
 
 @pytest.mark.parametrize("sign_index", range(12))
-def test_shashtiamsa_maps_all_sixty_parts_with_sign_relative_start(sign_index):
+def test_shashtiamsa_maps_all_sixty_parts_forward_from_occupied_sign(sign_index):
     start = sign_index * 30.0
-    first_sign = sign_index if sign_index % 2 == 0 else (sign_index + 6) % 12
     actual = [
         divisional_sign(start + (part + 0.5) * 0.5, 60, "shashtiamsa")
         for part in range(60)
     ]
-    expected = [SIGNS[(first_sign + part) % 12] for part in range(60)]
+    expected = [SIGNS[(sign_index + part) % 12] for part in range(60)]
     assert actual == expected
