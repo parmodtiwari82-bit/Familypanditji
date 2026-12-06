@@ -153,3 +153,28 @@ def test_vimshottari_nakshatra_boundary_changes_lord_on_exact_boundary():
     assert at["birth_nakshatra"] == "भरणी"
     assert at["birth_nakshatra_lord"] == "Venus"
 
+
+
+def test_vimshottari_lord_sequence_for_all_27_nakshatra_boundaries():
+    from advanced_jyotish import DASHA_LORDS, NAKSHATRA_SPAN
+    birth = datetime(2000, 1, 1, 0, 0)
+    for index in range(27):
+        longitude = index * NAKSHATRA_SPAN
+        result = calculate_vimshottari(birth, longitude)
+        assert result["birth_nakshatra_lord"] == DASHA_LORDS[index % 9]
+        assert result["mahadasha_periods"][0]["lord"] == DASHA_LORDS[index % 9]
+
+
+def test_vimshottari_birth_balance_and_full_cycle_dates_are_contiguous():
+    birth = datetime(2000, 1, 1, 0, 0)
+    for moon in (0.1, 13.3333333333, 42.5, 179.999, 359.9):
+        periods = calculate_vimshottari(birth, moon)["mahadasha_periods"]
+        assert datetime.fromisoformat(periods[0]["start"]) == birth
+        for previous, following in zip(periods, periods[1:]):
+            assert datetime.fromisoformat(previous["end"]) == datetime.fromisoformat(following["start"])
+        for md in periods:
+            total_ad = sum(x["duration_years_approx"] for x in md["antardashas"])
+            assert abs(total_ad - md["full_duration_years_approx"]) < 0.0001
+            for ad in md["antardashas"]:
+                total_pd = sum(x["duration_years_approx"] for x in ad["pratyantardashas"])
+                assert abs(total_pd - ad["duration_years_approx"]) < 0.0001
