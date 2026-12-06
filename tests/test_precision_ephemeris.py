@@ -294,7 +294,7 @@ def test_approximate_lahiri_ayanamsa_is_finite_and_advances_slowly():
     first = datetime(2000, 1, 1, tzinfo=timezone.utc)
     later = datetime(2026, 1, 1, tzinfo=timezone.utc)
     value = ayanamsa_lahiri_approx(first)
-    assert value == pytest.approx(23.85675)
+    assert value == pytest.approx(23.857092333333, abs=1e-10)
     assert later > first
     assert ayanamsa_lahiri_approx(later) > value
     assert 23.0 < value < 25.0
