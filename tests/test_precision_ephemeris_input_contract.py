@@ -71,3 +71,18 @@ def test_ephemeris_helpers_reject_dates_outside_documented_coverage(calculator, 
     moment = datetime(2151, 1, 1, tzinfo=timezone.utc)
     with pytest.raises(ValueError, match="1849 through 2150"):
         calculator(moment, *args, "missing.bsp")
+
+
+@pytest.mark.parametrize("calculator,args", [
+    (calculate_tropical_longitudes, ()),
+    (calculate_tropical_ascendant, (26.45, 80.33)),
+    (calculate_sunrise_sunset, (26.45, 80.33)),
+    (calculate_panchang_limb_transitions, ()),
+])
+def test_ephemeris_helpers_report_missing_kernel_before_optional_dependency_import(
+    calculator, args, tmp_path
+):
+    moment = datetime(2000, 1, 1, tzinfo=timezone.utc)
+    missing_kernel = tmp_path / "not-installed-de440s.bsp"
+    with pytest.raises(FileNotFoundError, match="JPL ephemeris file not found"):
+        calculator(moment, *args, missing_kernel)
