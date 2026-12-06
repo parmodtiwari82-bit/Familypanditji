@@ -135,3 +135,19 @@ def test_vimshottari_assigns_all_exact_nakshatra_boundaries_to_new_lord():
         assert result["birth_nakshatra"] == NAKSHATRAS[index]
         assert result["birth_nakshatra_lord"] == DASHA_LORDS[index % 9]
         assert result["nakshatra_progress_fraction"] == pytest.approx(0.0, abs=1e-8)
+
+
+def test_advanced_jyotish_carries_same_lagna_into_d60_chart():
+    tropical = {"Sun": 280.0, "Moon": 100.0, "Mars": 210.0}
+    sidereal_ascendant = 179.876543
+    result = calculate_advanced_jyotish(
+        BIRTH, 26.45, 80.33,
+        tropical_override=tropical,
+        ascendant_sidereal_override=sidereal_ascendant,
+    )
+    d60_lagna = result["divisional_charts"]["d60_shashtiamsa"]["Lagna"]
+    expected = divisional_sign(sidereal_ascendant, 60, "shashtiamsa")
+    assert d60_lagna["rashi"] == expected
+    assert d60_lagna["source_longitude_degrees"] == pytest.approx(
+        sidereal_ascendant, abs=0.000051
+    )
