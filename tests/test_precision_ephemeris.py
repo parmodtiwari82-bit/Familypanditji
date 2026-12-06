@@ -298,3 +298,19 @@ def test_approximate_lahiri_ayanamsa_is_finite_and_advances_slowly():
     assert later > first
     assert ayanamsa_lahiri_approx(later) > value
     assert 23.0 < value < 25.0
+
+
+
+def test_mean_rahu_ketu_daily_motion_is_retrograde_and_equal():
+    from precision_ephemeris import mean_node_longitudes, signed_angular_difference
+
+    start = datetime(2026, 12, 6, tzinfo=timezone.utc)
+    end = start + timedelta(days=1)
+    rahu_start, ketu_start = mean_node_longitudes(start)
+    rahu_end, ketu_end = mean_node_longitudes(end)
+
+    rahu_speed = signed_angular_difference(rahu_end, rahu_start)
+    ketu_speed = signed_angular_difference(ketu_end, ketu_start)
+
+    assert rahu_speed == pytest.approx(-0.0529538083, abs=1e-8)
+    assert ketu_speed == pytest.approx(rahu_speed, abs=1e-10)
