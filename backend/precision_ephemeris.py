@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from math import atan2, cos, degrees, radians, sin, tan
+from math import atan2, cos, degrees, isfinite, radians, sin, tan
 
 from vedic_calc import ayanamsa_lahiri_approx, jd, norm
 
@@ -34,9 +34,22 @@ def mean_node_longitudes(moment: datetime) -> tuple[float, float]:
 
 
 def to_sidereal_longitudes(tropical: dict[str, float], moment: datetime) -> dict[str, float]:
-    """Apply the existing approximate Lahiri ayanamsa consistently to all bodies."""
+    """Apply the existing approximate Lahiri ayanamsa to validated tropical longitudes.
+
+    Reject malformed coordinates rather than allowing NaN/Infinity to silently
+    propagate into signs, nakshatras, houses, and divisional charts.
+    """
+    if moment.tzinfo is None or moment.utcoffset() is None:
+        raise ValueError("moment must be timezone-aware")
+    if not isinstance(tropical, dict) or not tropical:
+        raise ValueError("tropical longitudes must be a non-empty mapping")
+    for name, value in tropical.items():
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("body names must be non-empty strings")
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
+            raise ValueError(f"longitude for {name} must be a finite number")
     ayanamsa = ayanamsa_lahiri_approx(moment)
-    result = {name: norm(value - ayanamsa) for name, value in tropical.items()}
+    result = {name: norm(float(value) - ayanamsa) for name, value in tropical.items()}
     rahu, ketu = mean_node_longitudes(moment)
     result["Rahu"] = norm(rahu - ayanamsa)
     result["Ketu"] = norm(ketu - ayanamsa)
