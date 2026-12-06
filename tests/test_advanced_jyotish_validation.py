@@ -89,3 +89,34 @@ def test_advanced_jyotish_rejects_naive_birth_datetime():
             naive_birth, 26.45, 80.33,
             tropical_override={"Moon": 100.0},
         )
+
+
+def test_vimshottari_periods_conserve_duration_and_have_contiguous_boundaries():
+    from datetime import datetime
+    from advanced_jyotish import calculate_vimshottari, YEAR_DAYS
+
+    result = calculate_vimshottari(BIRTH, 123.456)
+    periods = result["mahadasha_periods"]
+    assert len(periods) == 9
+    assert sum(item["full_duration_years_approx"] for item in periods) == pytest.approx(120.0)
+
+    def days_between(start, end):
+        return (datetime.fromisoformat(end) - datetime.fromisoformat(start)).total_seconds() / 86400.0
+
+    for index, period in enumerate(periods):
+        if index:
+            assert period["start"] == periods[index - 1]["end"]
+        antardashas = period["antardashas"]
+        assert len(antardashas) == 9
+        assert antardashas[0]["start"] == period["full_start"]
+        assert days_between(antardashas[0]["start"], antardashas[-1]["end"]) == pytest.approx(
+            period["full_duration_years_approx"] * YEAR_DAYS, abs=0.01
+        )
+        for sub_index, antardasha in enumerate(antardashas):
+            if sub_index:
+                assert antardasha["start"] == antardashas[sub_index - 1]["end"]
+            pratyantardashas = antardasha["pratyantardashas"]
+            assert len(pratyantardashas) == 9
+            assert pratyantardashas[0]["start"] == antardasha["start"]
+            assert pratyantardashas[-1]["end"] == antardasha["end"]
+            assert sum(item["active_at_birth"] for item in pratyantardashas) <= 1
