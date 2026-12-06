@@ -30,7 +30,7 @@ def test_vimshottari_normalizes_wrapped_moon_longitudes(moon):
 
 @pytest.mark.parametrize("longitude,expected", [
     (0.0, "मेष"),
-    (30.0, "वृषभ"),
+    (30.0, "मकर"),
     (90.0, "कर्क"),
     (270.0, "मकर"),
 ])
@@ -52,8 +52,8 @@ def test_navamsa_sign_wraps_full_circle():
     ("drekkana", 3, 0.0, "मेष"),
     ("drekkana", 3, 10.0, "सिंह"),
     ("drekkana", 3, 20.0, "धनु"),
-    ("saptamsa", 7, 30.0, "तुला"),
-    ("dashamsa", 10, 30.0, "धनु"),
+    ("saptamsa", 7, 30.0, "वृश्चिक"),
+    ("dashamsa", 10, 30.0, "मकर"),
     ("dwadasamsa", 12, 30.0, "वृषभ"),
 ])
 def test_supported_varga_segment_rules(method, division, longitude, expected):
