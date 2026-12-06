@@ -138,6 +138,8 @@ def test_vimshottari_assigns_all_exact_nakshatra_boundaries_to_new_lord():
 
 
 def test_advanced_jyotish_carries_same_lagna_into_d60_chart():
+    from advanced_jyotish import divisional_sign
+
     tropical = {"Sun": 280.0, "Moon": 100.0, "Mars": 210.0}
     sidereal_ascendant = 179.876543
     result = calculate_advanced_jyotish(
