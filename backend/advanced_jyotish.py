@@ -143,6 +143,11 @@ def divisional_sign(longitude: float, division: int, method: str) -> str:
         target = (4 if part == 0 else 3) if rashi % 2 == 0 else (3 if part == 0 else 4)
     elif method == "drekkana":
         target = (rashi + (0, 4, 8)[part]) % 12
+    elif method == "chaturthamsa":
+        # Parashara D4: movable starts from itself, fixed from the 4th,
+        # and dual from the 7th sign; each quarter advances by three signs.
+        start_offset = (0, 3, 6)[rashi % 3]
+        target = (rashi + start_offset + 3 * part) % 12
     elif method == "saptamsa":
         target = (rashi + part) % 12 if rashi % 2 == 0 else (rashi + 6 + part) % 12
     elif method == "dashamsa":
@@ -165,6 +170,7 @@ def calculate_divisional_charts(sidereal: dict[str, float]) -> dict:
     specs = {
         "d2_hora": (2, "hora"),
         "d3_drekkana": (3, "drekkana"),
+        "d4_chaturthamsa": (4, "chaturthamsa"),
         "d7_saptamsa": (7, "saptamsa"),
         "d10_dashamsa": (10, "dashamsa"),
         "d12_dwadasamsa": (12, "dwadasamsa"),
