@@ -47,7 +47,7 @@ def test_divisional_charts_preserve_valid_source_body_set():
         (5.0, 30, "trimsamsa", "कुम्भ"),
         (30.0, 30, "trimsamsa", "वृषभ"),
         (0.0, 60, "shashtiamsa", "मेष"),
-        (30.0, 60, "shashtiamsa", "तुला"),
+        (30.0, 60, "shashtiamsa", "वृश्चिक"),
     ],
 )
 def test_additional_varga_start_signs_and_trimsamsa_boundaries(
