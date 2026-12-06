@@ -26,6 +26,26 @@ def test_sidereal_conversion_applies_same_ayanamsa_and_adds_mean_nodes():
     assert all(0 <= value < 360 for value in result.values())
 
 
+@pytest.mark.parametrize("bad_value", [float("nan"), float("inf"), float("-inf"), True, "120.0", None])
+def test_sidereal_conversion_rejects_invalid_tropical_longitudes(bad_value):
+    moment = datetime(2026, 11, 21, tzinfo=timezone.utc)
+    with pytest.raises(ValueError, match="finite number"):
+        to_sidereal_longitudes({"Moon": bad_value}, moment)
+
+
+def test_sidereal_conversion_rejects_empty_or_invalid_mapping():
+    moment = datetime(2026, 11, 21, tzinfo=timezone.utc)
+    with pytest.raises(ValueError, match="non-empty mapping"):
+        to_sidereal_longitudes({}, moment)
+    with pytest.raises(ValueError, match="body names"):
+        to_sidereal_longitudes({"": 120.0}, moment)
+
+
+def test_sidereal_conversion_rejects_naive_datetime():
+    with pytest.raises(ValueError, match="timezone-aware"):
+        to_sidereal_longitudes({"Moon": 120.0}, datetime(2026, 11, 21))
+
+
 def test_ephemeris_rejects_naive_datetime_before_loading_file(tmp_path):
     with pytest.raises(ValueError, match="timezone-aware"):
         calculate_tropical_longitudes(datetime(2026, 11, 21), tmp_path / "de440s.bsp")
