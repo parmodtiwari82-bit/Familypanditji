@@ -68,3 +68,30 @@ def test_varga_functions_reject_invalid_longitude(bad):
         navamsa_sign(bad)
     with pytest.raises(ValueError, match="finite number"):
         divisional_sign(bad, 3, "drekkana")
+
+
+@pytest.mark.parametrize("method,wrong_division", [
+    ("hora", 3),
+    ("drekkana", 2),
+    ("saptamsa", 10),
+    ("dashamsa", 7),
+    ("dwadasamsa", 11),
+])
+def test_varga_method_rejects_mismatched_division(method, wrong_division):
+    from advanced_jyotish import divisional_sign
+
+    with pytest.raises(ValueError, match="requires division"):
+        divisional_sign(12.5, wrong_division, method)
+
+
+@pytest.mark.parametrize("method,division", [
+    ("hora", 2),
+    ("drekkana", 3),
+    ("saptamsa", 7),
+    ("dashamsa", 10),
+    ("dwadasamsa", 12),
+])
+def test_varga_method_accepts_its_canonical_division(method, division):
+    from advanced_jyotish import divisional_sign
+
+    assert divisional_sign(12.5, division, method)
