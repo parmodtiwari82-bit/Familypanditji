@@ -38,7 +38,11 @@ def navamsa_sign(longitude: float) -> str:
     from decimal import Decimal
     within_sign = Decimal(str(value)) - Decimal(rashi * 30)
     pada_position = within_sign * Decimal(9) / Decimal(30)
-    pada = min(8, int(pada_position))
+    # A boundary such as 30/9 is not exactly representable as a float;
+    # its decimal string can therefore land infinitesimally below an exact
+    # pada. Correct only that representation-scale error (1e-14 of a pada),
+    # far smaller than any meaningful longitude precision.
+    pada = min(8, int(pada_position + Decimal("1e-14")))
     if rashi % 3 == 0:       # movable: begin from same sign
         start = rashi
     elif rashi % 3 == 1:     # fixed: begin from ninth sign
