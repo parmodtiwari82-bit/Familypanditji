@@ -59,3 +59,14 @@ def test_additional_varga_start_signs_and_trimsamsa_boundaries(
 def test_divisional_sign_rejects_divisions_above_supported_limit():
     with pytest.raises(ValueError, match="between 1 and 60"):
         divisional_sign(10.0, 61, "shashtiamsa")
+
+
+@pytest.mark.parametrize(
+    ("longitude", "expected"),
+    [
+        (5.0, "कुम्भ"), (10.0, "धनु"), (18.0, "मिथुन"), (25.0, "तुला"),
+        (35.0, "कन्या"), (42.0, "मीन"), (50.0, "मकर"), (55.0, "वृश्चिक"),
+    ],
+)
+def test_trimsamsa_uses_next_lord_at_each_unequal_segment_boundary(longitude, expected):
+    assert divisional_sign(longitude, 30, "trimsamsa") == expected
