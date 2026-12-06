@@ -236,7 +236,7 @@ def test_jpl_ascendant_requires_timezone_aware_datetime(tmp_path, bad_moment):
 
 
 @pytest.mark.parametrize("latitude,longitude", [
-    (91, 80.33), (-91, 80.33), (26.45, 181), (26.45, -181),
+    (91, 80.33), (-91, 80.33), (90, 80.33), (-90, 80.33), (26.45, 181), (26.45, -181),
     (True, 80.33), (26.45, False), (float("nan"), 80.33),
     (26.45, float("inf")), ("26.45", 80.33), (26.45, "80.33"),
 ])
@@ -354,6 +354,7 @@ def test_ascendant_spherical_transform_is_periodic_in_sidereal_angle():
 @pytest.mark.parametrize(
     "sidereal,latitude,obliquity",
     [(float("nan"), 26.45, 23.4), (0.0, 91.0, 23.4),
+     (0.0, 90.0, 23.4), (0.0, -90.0, 23.4),
      (0.0, 26.45, -0.1), (True, 0.0, 23.4),
      (0.0, False, 23.4), (0.0, 0.0, float("inf"))],
 )
