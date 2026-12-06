@@ -62,8 +62,8 @@ def calculate_tropical_longitudes(moment: datetime, ephemeris_path: str | Path) 
     Skyfield is an optional dependency. The ephemeris file is never downloaded
     implicitly by this function; install it explicitly with scripts/download_ephemeris.py.
     """
-    if moment.tzinfo is None or moment.utcoffset() is None:
-        raise ValueError("moment must be timezone-aware")
+    if not isinstance(moment, datetime) or moment.tzinfo is None or moment.utcoffset() is None:
+        raise ValueError("moment must be a timezone-aware datetime")
     if not EPHEMERIS_START_YEAR <= moment.year <= EPHEMERIS_END_YEAR:
         raise ValueError(
             f"DE440s supports dates from {EPHEMERIS_START_YEAR} through {EPHEMERIS_END_YEAR}"
