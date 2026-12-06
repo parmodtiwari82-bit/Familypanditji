@@ -53,3 +53,39 @@ def test_advanced_jyotish_accepts_valid_minimal_moon_override():
     )
     assert result["lagna_sidereal_longitude_degrees"] == 15.0
     assert result["vimshottari"]["birth_nakshatra"]
+
+
+def test_advanced_jyotish_uses_same_sidereal_lagna_for_d9_and_vargas():
+    from vedic_calc import ayanamsa_lahiri_approx
+    from advanced_jyotish import navamsa_sign, divisional_sign
+
+    tropical = {"Sun": 280.0, "Moon": 100.0, "Mars": 210.0}
+    tropical_ascendant = 100.0
+    sidereal_ascendant = (tropical_ascendant - ayanamsa_lahiri_approx(BIRTH)) % 360.0
+    result = calculate_advanced_jyotish(
+        BIRTH, 26.45, 80.33,
+        tropical_override=tropical,
+        ascendant_sidereal_override=sidereal_ascendant,
+    )
+
+    lagna_d9 = result["navamsa_d9"]["Lagna"]
+    assert lagna_d9["longitude_degrees"] == pytest.approx(
+        sidereal_ascendant, abs=0.000051
+    )
+    assert lagna_d9["rashi"] == navamsa_sign(sidereal_ascendant)
+    assert result["divisional_charts"]["d9_navamsa"]["Lagna"]["rashi"] == navamsa_sign(
+        sidereal_ascendant
+    )
+    assert result["divisional_charts"]["d9_navamsa"]["Moon"]["rashi"] == divisional_sign(
+        (tropical["Moon"] - ayanamsa_lahiri_approx(BIRTH)) % 360.0, 9, "navamsa"
+    )
+    assert result["vimshottari"]["birth_nakshatra"]
+
+
+def test_advanced_jyotish_rejects_naive_birth_datetime():
+    naive_birth = datetime(1982, 1, 1, 0, 30)
+    with pytest.raises(ValueError, match="timezone-aware"):
+        calculate_advanced_jyotish(
+            naive_birth, 26.45, 80.33,
+            tropical_override={"Moon": 100.0},
+        )
