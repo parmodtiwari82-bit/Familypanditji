@@ -144,3 +144,14 @@ def test_shashtiamsa_maps_all_sixty_parts_forward_from_occupied_sign(sign_index)
     ]
     expected = [SIGNS[(sign_index + part) % 12] for part in range(60)]
     assert actual == expected
+
+
+@pytest.mark.parametrize("sign_index", range(12))
+def test_shashtiamsa_each_half_degree_boundary_enters_next_varga(sign_index):
+    sign_start = sign_index * 30.0
+    for part in range(1, 60):
+        boundary = sign_start + part * 0.5
+        previous_sign = SIGNS[(sign_index + part - 1) % 12]
+        next_sign = SIGNS[(sign_index + part) % 12]
+        assert divisional_sign(boundary - 1e-8, 60, "shashtiamsa") == previous_sign
+        assert divisional_sign(boundary, 60, "shashtiamsa") == next_sign
