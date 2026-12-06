@@ -329,3 +329,37 @@ def test_approximate_lahiri_matches_published_swiss_ephemeris_mean_reference_val
     # Reference values are for 12:00 TT; UTC is within about 70 seconds here,
     # far below the precision of this linear approximation.
     assert ayanamsa_lahiri_approx(moment) == pytest.approx(expected_degrees, abs=0.00002)
+
+@pytest.mark.parametrize(
+    "sidereal,latitude,obliquity",
+    [(0.0, 0.0, 23.439291), (90.0, 26.45, 23.4),
+     (180.0, -33.9, 23.44), (359.9, 51.5, 23.44),
+     (720.0, 89.0, 23.44), (-45.0, -89.0, 23.44)],
+)
+def test_ascendant_spherical_transform_is_finite_and_normalized(
+    sidereal, latitude, obliquity
+):
+    from precision_ephemeris import ascendant_from_local_sidereal_time
+    value = ascendant_from_local_sidereal_time(sidereal, latitude, obliquity)
+    assert 0.0 <= value < 360.0
+
+
+def test_ascendant_spherical_transform_is_periodic_in_sidereal_angle():
+    from precision_ephemeris import ascendant_from_local_sidereal_time
+    first = ascendant_from_local_sidereal_time(123.456, 26.45, 23.439291)
+    wrapped = ascendant_from_local_sidereal_time(483.456, 26.45, 23.439291)
+    assert wrapped == pytest.approx(first, abs=1e-12)
+
+
+@pytest.mark.parametrize(
+    "sidereal,latitude,obliquity",
+    [(float("nan"), 26.45, 23.4), (0.0, 91.0, 23.4),
+     (0.0, 26.45, -0.1), (True, 0.0, 23.4),
+     (0.0, False, 23.4), (0.0, 0.0, float("inf"))],
+)
+def test_ascendant_spherical_transform_rejects_invalid_inputs(
+    sidereal, latitude, obliquity
+):
+    from precision_ephemeris import ascendant_from_local_sidereal_time
+    with pytest.raises(ValueError):
+        ascendant_from_local_sidereal_time(sidereal, latitude, obliquity)
