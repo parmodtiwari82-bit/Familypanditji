@@ -1132,6 +1132,19 @@ def calculate_advanced_birth_chart(payload: BirthChartRequest):
         result["lagna"] = kundli["lagna"]
         result["house_system"] = kundli["house_system"]
         result["ascendant_calculation"] = kundli["ascendant_calculation"]
+        if engine_info.get("id") == "jpl_de440s_skyfield":
+            try:
+                motion = calculate_tropical_longitude_speeds(local_dt, JPL_EPHEMERIS_PATH)
+            except (FileNotFoundError, RuntimeError, ValueError) as exc:
+                raise HTTPException(status_code=503, detail=f"JPL motion calculation unavailable: {exc}") from exc
+            result["planetary_motion"] = {
+                name: {
+                    "longitude_speed_degrees_per_day": round(speed, 6),
+                    "motion": longitude_motion_state(speed),
+                }
+                for name, speed in motion.items()
+            }
+            result["motion_calculation"] = "centered_24_hour_apparent_geocentric_longitude_difference"
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     result["timezone"] = payload.timezone
