@@ -48,3 +48,26 @@ def test_ephemeris_longitudes_reject_date_outside_documented_coverage():
     moment = datetime(1848, 12, 31, tzinfo=timezone.utc)
     with pytest.raises(ValueError, match="1849 through 2150"):
         calculate_tropical_longitudes(moment, "missing.bsp")
+
+
+@pytest.mark.parametrize("latitude,longitude", [
+    (91, 80.33),
+    (-91, 80.33),
+    (26.45, 181),
+    (26.45, -181),
+])
+def test_tropical_ascendant_rejects_out_of_range_coordinates(latitude, longitude):
+    moment = datetime(2000, 1, 1, tzinfo=timezone.utc)
+    with pytest.raises(ValueError, match="latitude/longitude"):
+        calculate_tropical_ascendant(moment, latitude, longitude, "missing.bsp")
+
+
+@pytest.mark.parametrize("calculator,args", [
+    (calculate_tropical_ascendant, (26.45, 80.33)),
+    (calculate_sunrise_sunset, (26.45, 80.33)),
+    (calculate_panchang_limb_transitions, ()),
+])
+def test_ephemeris_helpers_reject_dates_outside_documented_coverage(calculator, args):
+    moment = datetime(2151, 1, 1, tzinfo=timezone.utc)
+    with pytest.raises(ValueError, match="1849 through 2150"):
+        calculator(moment, *args, "missing.bsp")
