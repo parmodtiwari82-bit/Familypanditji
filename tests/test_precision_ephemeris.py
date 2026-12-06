@@ -204,6 +204,12 @@ def test_de440s_body_targets_use_supported_kernel_names():
     assert BODY_KEYS["Saturn"] == "saturn barycenter"
 
 
+@pytest.mark.parametrize("bad_moment", [None, "2026-11-21T00:00:00Z", datetime(2026, 11, 21)])
+def test_jpl_longitudes_reject_invalid_moments_before_file_access(tmp_path, bad_moment):
+    with pytest.raises(ValueError, match="timezone-aware datetime"):
+        calculate_tropical_longitudes(bad_moment, tmp_path / "missing.bsp")
+
+
 @pytest.mark.parametrize("bad_datetime", [
     datetime(2000, 1, 1),
     None,
