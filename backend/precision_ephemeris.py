@@ -245,10 +245,17 @@ def calculate_tropical_ascendant(moment: datetime, latitude: float, longitude: f
     still uses the project's compact polynomial approximation, so this is an
     improved ascendant input, not a certified high-precision house calculation.
     """
-    if moment.tzinfo is None or moment.utcoffset() is None:
+    if not isinstance(moment, datetime) or moment.tzinfo is None or moment.utcoffset() is None:
         raise ValueError("moment must be timezone-aware")
-    if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
-        raise ValueError("latitude/longitude are outside valid ranges")
+    for label, coordinate, lower, upper in (
+        ("latitude", latitude, -90.0, 90.0),
+        ("longitude", longitude, -180.0, 180.0),
+    ):
+        if (isinstance(coordinate, bool) or not isinstance(coordinate, (int, float))
+                or not isfinite(coordinate)):
+            raise ValueError(f"{label} must be a finite number")
+        if not lower <= coordinate <= upper:
+            raise ValueError(f"{label} is outside valid range")
     if not EPHEMERIS_START_YEAR <= moment.year <= EPHEMERIS_END_YEAR:
         raise ValueError(
             f"DE440s supports dates from {EPHEMERIS_START_YEAR} through {EPHEMERIS_END_YEAR}"
