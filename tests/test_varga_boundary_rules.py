@@ -74,7 +74,7 @@ def test_navamsa_first_segment_uses_movable_fixed_dual_start_rule(sign_index, ex
     (0, ["मेष", "कर्क", "तुला", "मकर"]),
     (1, ["सिंह", "वृश्चिक", "कुम्भ", "वृषभ"]),
     (2, ["धनु", "मीन", "मिथुन", "कन्या"]),
-    (3, ["कर्क", "कन्या", "धनु", "मीन"]),
+    (3, ["कर्क", "तुला", "मकर", "मेष"]),
 ])
 def test_chaturthamsa_uses_movable_fixed_dual_start_rule(sign_index, expected):
     start = sign_index * 30.0
