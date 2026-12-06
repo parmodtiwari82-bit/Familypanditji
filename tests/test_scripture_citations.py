@@ -168,3 +168,21 @@ def test_itrans_romanized_sanskrit_query_matches_devanagari_verse():
 def test_literal_english_search_is_not_replaced_by_transliteration():
     r, m, c = fixture()
     assert MODULE.resolve_passages("what is the Bhagavad Gita", r, m, c)
+
+
+def test_duplicate_source_identifiers_fail_closed():
+    r, m, c = fixture()
+    r["sources"].append(dict(r["sources"][0], work_title="Conflicting source"))
+    assert MODULE.resolve_passages("कर्म फल", r, m, c) == []
+
+
+def test_duplicate_edition_identifiers_fail_closed():
+    r, m, c = fixture()
+    r["editions"].append(dict(r["editions"][0], edition_label="Conflicting edition"))
+    assert MODULE.resolve_passages("कर्म फल", r, m, c) == []
+
+
+def test_duplicate_artifact_identifiers_fail_closed():
+    r, m, c = fixture()
+    m["artifacts"].append(dict(m["artifacts"][0], sha256="b" * 64))
+    assert MODULE.resolve_passages("कर्म फल", r, m, c) == []
