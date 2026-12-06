@@ -180,8 +180,8 @@ def divisional_sign(longitude: float, division: int, method: str) -> str:
             segments = ((5, 1), (12, 5), (20, 11), (25, 9), (30, 7))
         target = next(sign for upper, sign in segments if degree < upper)
     elif method == "shashtiamsa":
-        # D60: count from Aries in odd signs and from Libra in even signs.
-        target = ((0 if rashi % 2 == 0 else 6) + part) % 12
+        # D60: odd signs count from themselves; even signs count from the 7th.
+        target = (rashi + (0 if rashi % 2 == 0 else 6) + part) % 12
     else:
         raise ValueError("unsupported varga method")
     return SIGNS[target]
