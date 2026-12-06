@@ -98,3 +98,43 @@ def test_calculate_divisional_charts_includes_d4():
     assert "d4_chaturthamsa" in charts
     assert charts["d4_chaturthamsa"]["Sun"]["rashi"] == "मेष"
     assert charts["d4_chaturthamsa"]["Moon"]["rashi"] == "वृश्चिक"
+
+
+@pytest.mark.parametrize(
+    "sign_start,expected",
+    [
+        (0.0, ["मेष", "कुम्भ", "धनु", "मिथुन", "तुला"]),
+        (30.0, ["वृषभ", "कन्या", "मीन", "मकर", "वृश्चिक"]),
+    ],
+)
+def test_trimsamsa_all_five_unequal_segments_for_both_sign_parities(sign_start, expected):
+    boundaries = (0.0, 5.0, 10.0, 18.0, 25.0)
+    actual = [
+        divisional_sign(sign_start + lower + (upper - lower) / 2, 30, "trimsamsa")
+        for lower, upper in zip(boundaries, (5.0, 10.0, 18.0, 25.0, 30.0))
+    ]
+    assert actual == expected
+
+
+@pytest.mark.parametrize(
+    "sign_start,expected_at_boundary",
+    [
+        (0.0, ["कुम्भ", "धनु", "मिथुन", "तुला"]),
+        (30.0, ["कन्या", "मीन", "मकर", "वृश्चिक"]),
+    ],
+)
+def test_trimsamsa_exact_boundaries_enter_the_next_unequal_segment(
+    sign_start, expected_at_boundary
+):
+    for degree, expected in zip((5.0, 10.0, 18.0, 25.0), expected_at_boundary):
+        assert divisional_sign(sign_start + degree, 30, "trimsamsa") == expected
+
+
+@pytest.mark.parametrize(
+    "sign_index,expected_start",
+    [(0, "मेष"), (1, "तुला"), (2, "मिथुन"), (3, "धनु"),
+     (4, "सिंह"), (5, "कुम्भ"), (6, "तुला"), (7, "मेष"),
+     (8, "धनु"), (9, "मिथुन"), (10, "कुम्भ"), (11, "सिंह")],
+)
+def test_shashtiamsa_first_part_uses_odd_even_start_rule(sign_index, expected_start):
+    assert divisional_sign(sign_index * 30.0 + 1e-6, 60, "shashtiamsa") == expected_start
