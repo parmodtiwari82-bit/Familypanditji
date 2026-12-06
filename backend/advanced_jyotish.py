@@ -138,6 +138,8 @@ def divisional_sign(longitude: float, division: int, method: str) -> str:
     value = _validated_longitude(longitude)
     rashi = int(value // 30)
     part = min(division - 1, int((value % 30) / (30.0 / division)))
+    if method == "navamsa":
+        return navamsa_sign(value)
     if method == "hora":
         # Parashara Hora: odd signs alternate Leo/Cancer; even signs Cancer/Leo.
         target = (4 if part == 0 else 3) if rashi % 2 == 0 else (3 if part == 0 else 4)
@@ -171,6 +173,7 @@ def calculate_divisional_charts(sidereal: dict[str, float]) -> dict:
         "d2_hora": (2, "hora"),
         "d3_drekkana": (3, "drekkana"),
         "d4_chaturthamsa": (4, "chaturthamsa"),
+        "d9_navamsa": (9, "navamsa"),
         "d7_saptamsa": (7, "saptamsa"),
         "d10_dashamsa": (10, "dashamsa"),
         "d12_dwadasamsa": (12, "dwadasamsa"),
