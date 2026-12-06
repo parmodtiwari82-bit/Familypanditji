@@ -155,6 +155,24 @@ def test_vimshottari_nakshatra_boundary_changes_lord_on_exact_boundary():
 
 
 
+@pytest.mark.parametrize("boundary_index", range(27))
+def test_every_nakshatra_boundary_switches_only_at_the_boundary(boundary_index):
+    """Check the prior, exact-boundary and following Nakshatra for all 27 spans."""
+    from advanced_jyotish import NAKSHATRAS, NAKSHATRA_SPAN
+
+    birth = datetime(2000, 1, 1, 0, 0)
+    boundary = boundary_index * NAKSHATRA_SPAN
+    previous_index = (boundary_index - 1) % 27
+
+    before = calculate_vimshottari(birth, boundary - 1e-7)
+    at = calculate_vimshottari(birth, boundary)
+    after = calculate_vimshottari(birth, boundary + 1e-7)
+
+    assert before["birth_nakshatra"] == NAKSHATRAS[previous_index]
+    assert at["birth_nakshatra"] == NAKSHATRAS[boundary_index]
+    assert after["birth_nakshatra"] == NAKSHATRAS[boundary_index]
+
+
 def test_vimshottari_lord_sequence_for_all_27_nakshatra_boundaries():
     from advanced_jyotish import DASHA_LORDS, NAKSHATRA_SPAN
     birth = datetime(2000, 1, 1, 0, 0)
