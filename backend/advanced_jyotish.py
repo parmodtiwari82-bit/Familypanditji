@@ -171,7 +171,6 @@ def calculate_divisional_charts(sidereal: dict[str, float]) -> dict:
         "d2_hora": (2, "hora"),
         "d3_drekkana": (3, "drekkana"),
         "d4_chaturthamsa": (4, "chaturthamsa"),
-        "d4_chaturthamsa": (4, "chaturthamsa"),
         "d7_saptamsa": (7, "saptamsa"),
         "d10_dashamsa": (10, "dashamsa"),
         "d12_dwadasamsa": (12, "dwadasamsa"),
