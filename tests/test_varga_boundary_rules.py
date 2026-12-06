@@ -2,11 +2,7 @@
 import pytest
 
 from advanced_jyotish import divisional_sign, navamsa_sign
-
-
-# Sign names follow Aries=0 through Pisces=11 in the engine.
-SIGNS = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-         "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"]
+from vedic_calc import SIGNS
 
 
 @pytest.mark.parametrize("longitude,expected", [
