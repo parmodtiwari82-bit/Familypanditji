@@ -36,7 +36,8 @@ def navamsa_sign(longitude: float) -> str:
     # rounding moving a longitude just below a 3°20′ boundary into the next
     # Navamsa. No blanket epsilon: values on either side stay distinguishable.
     from decimal import Decimal
-    pada_position = Decimal(str(value % 30.0)) * Decimal(9) / Decimal(30)
+    within_sign = Decimal(str(value)) - Decimal(rashi * 30)
+    pada_position = within_sign * Decimal(9) / Decimal(30)
     pada = min(8, int(pada_position))
     if rashi % 3 == 0:       # movable: begin from same sign
         start = rashi
