@@ -132,9 +132,9 @@ def test_trimsamsa_exact_boundaries_enter_the_next_unequal_segment(
 
 @pytest.mark.parametrize(
     "sign_index,expected_start",
-    [(0, "मेष"), (1, "तुला"), (2, "मिथुन"), (3, "धनु"),
-     (4, "सिंह"), (5, "कुम्भ"), (6, "तुला"), (7, "मेष"),
-     (8, "धनु"), (9, "मिथुन"), (10, "कुम्भ"), (11, "सिंह")],
+    [(0, "मेष"), (1, "वृश्चिक"), (2, "मिथुन"), (3, "मकर"),
+     (4, "सिंह"), (5, "मीन"), (6, "तुला"), (7, "वृषभ"),
+     (8, "धनु"), (9, "कर्क"), (10, "कुम्भ"), (11, "कन्या")],
 )
 def test_shashtiamsa_first_part_uses_odd_even_start_rule(sign_index, expected_start):
     assert divisional_sign(sign_index * 30.0 + 1e-6, 60, "shashtiamsa") == expected_start
