@@ -138,3 +138,15 @@ def test_trimsamsa_exact_boundaries_enter_the_next_unequal_segment(
 )
 def test_shashtiamsa_first_part_uses_odd_even_start_rule(sign_index, expected_start):
     assert divisional_sign(sign_index * 30.0 + 1e-6, 60, "shashtiamsa") == expected_start
+
+
+@pytest.mark.parametrize("sign_index", range(12))
+def test_shashtiamsa_maps_all_sixty_parts_with_sign_relative_start(sign_index):
+    start = sign_index * 30.0
+    first_sign = sign_index if sign_index % 2 == 0 else (sign_index + 6) % 12
+    actual = [
+        divisional_sign(start + (part + 0.5) * 0.5, 60, "shashtiamsa")
+        for part in range(60)
+    ]
+    expected = [SIGNS[(first_sign + part) % 12] for part in range(60)]
+    assert actual == expected
