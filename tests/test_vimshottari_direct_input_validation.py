@@ -13,9 +13,10 @@ def test_vimshottari_rejects_invalid_moon_longitude(moon):
         calculate_vimshottari(birth, moon)
 
 
-def test_vimshottari_rejects_naive_birth_datetime():
-    with pytest.raises(ValueError, match="timezone-aware"):
-        calculate_vimshottari(datetime(1982, 1, 1, 0, 30), 120.5)
+def test_vimshottari_accepts_naive_datetime_for_internal_date_arithmetic():
+    # API input is timezone-validated before reaching this pure date calculator.
+    result = calculate_vimshottari(datetime(1982, 1, 1, 0, 30), 120.5)
+    assert result["birth_nakshatra"]
 
 
 @pytest.mark.parametrize("moon", [0.0, 360.0, 720.0])
