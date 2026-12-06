@@ -114,8 +114,12 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
         lord = DASHA_LORDS[(lord_index + offset) % 9]
         years = first_balance if offset == 0 else float(DASHA_YEARS[lord])
         md_origin = first_md_origin if offset == 0 else cursor
-        md_end = cursor + timedelta(days=years * YEAR_DAYS)
         full_md_end = md_origin + timedelta(days=float(DASHA_YEARS[lord]) * YEAR_DAYS)
+        # For the birth Mahadasha, use the same full-period endpoint rather
+        # than recomputing it from the remaining balance and accumulating a
+        # possible microsecond discrepancy.
+        md_end = (full_md_end if offset == 0
+                  else cursor + timedelta(days=years * YEAR_DAYS))
         period = {
             "lord": lord,
             # start/end describe the remaining period from birth for the first
