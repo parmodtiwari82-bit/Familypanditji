@@ -47,7 +47,7 @@ def test_divisional_charts_preserve_valid_source_body_set():
         (5.0, 30, "trimsamsa", "कुम्भ"),
         (30.0, 30, "trimsamsa", "वृषभ"),
         (0.0, 60, "shashtiamsa", "मेष"),
-        (30.0, 60, "shashtiamsa", "वृश्चिक"),
+        (30.0, 60, "shashtiamsa", "वृषभ"),
     ],
 )
 def test_additional_varga_start_signs_and_trimsamsa_boundaries(
@@ -76,9 +76,9 @@ def test_shashtiamsa_maps_all_sixty_parts_in_odd_and_even_signs():
     from vedic_calc import SIGNS
 
     # D60 divides each rashi into sixty equal half-degree parts.
-    # Odd signs count from Aries; even signs count from Libra.
+    # Both odd and even signs count forward from the occupied natal sign.
     for part in range(60):
         odd_boundary = part * 0.5
         even_boundary = 30.0 + part * 0.5
         assert divisional_sign(odd_boundary, 60, "shashtiamsa") == SIGNS[part % 12]
-        assert divisional_sign(even_boundary, 60, "shashtiamsa") == SIGNS[(7 + part) % 12]
+        assert divisional_sign(even_boundary, 60, "shashtiamsa") == SIGNS[(1 + part) % 12]
