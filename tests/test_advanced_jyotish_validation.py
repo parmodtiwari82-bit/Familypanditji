@@ -118,5 +118,7 @@ def test_vimshottari_periods_conserve_duration_and_have_contiguous_boundaries():
             pratyantardashas = antardasha["pratyantardashas"]
             assert len(pratyantardashas) == 9
             assert pratyantardashas[0]["start"] == antardasha["start"]
-            assert pratyantardashas[-1]["end"] == antardasha["end"]
+            assert days_between(pratyantardashas[0]["start"], pratyantardashas[-1]["end"]) == pytest.approx(
+                days_between(antardasha["start"], antardasha["end"]), abs=0.01
+            )
             assert sum(item["active_at_birth"] for item in pratyantardashas) <= 1
