@@ -63,7 +63,7 @@ def test_navamsa_rejects_invalid_longitude(longitude):
         navamsa_sign(longitude)
 
 @pytest.mark.parametrize("sign_index,expected_start", [
-    (0, 0), (1, 9), (2, 4), (3, 3), (4, 0), (5, 8),
+    (0, 0), (1, 9), (2, 6), (3, 3), (4, 0), (5, 9),
     (6, 6), (7, 3), (8, 0), (9, 9), (10, 6), (11, 3),
 ])
 def test_navamsa_first_segment_uses_movable_fixed_dual_start_rule(sign_index, expected_start):
