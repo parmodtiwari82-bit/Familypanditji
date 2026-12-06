@@ -6,20 +6,20 @@ from vedic_calc import SIGNS
 
 
 @pytest.mark.parametrize("longitude,expected", [
-    (0.0, "Aries"), (3.333333333333333, "Aries"),
-    (3.333333333333334, "Taurus"), (30.0, "Taurus"),
-    (30.0 + 3.333333333333334, "Capricorn"),
-    (359.999999, "Pisces"),
+    (0.0, "मेष"), (3.333333333333333, "मेष"),
+    (3.333333333333334, "वृषभ"), (30.0, "वृषभ"),
+    (30.0 + 3.333333333333334, "मकर"),
+    (359.999999, "मीन"),
 ])
 def test_navamsa_sign_segment_boundaries(longitude, expected):
     assert navamsa_sign(longitude) == expected
 
 
 @pytest.mark.parametrize("sign_index,expected_first,expected_second", [
-    (0, "Leo", "Cancer"),   # Aries: odd sign
-    (1, "Cancer", "Leo"),   # Taurus: even sign
-    (2, "Leo", "Cancer"),
-    (11, "Cancer", "Leo"),
+    (0, "सिंह", "कर्क"),   # Aries: odd sign
+    (1, "कर्क", "सिंह"),   # Taurus: even sign
+    (2, "सिंह", "कर्क"),
+    (11, "कर्क", "सिंह"),
 ])
 def test_hora_uses_odd_even_sign_rule(sign_index, expected_first, expected_second):
     start = sign_index * 30.0
@@ -28,12 +28,12 @@ def test_hora_uses_odd_even_sign_rule(sign_index, expected_first, expected_secon
 
 
 @pytest.mark.parametrize("method,division,sign_index,expected", [
-    ("drekkana", 3, 0, ["Aries", "Leo", "Sagittarius"]),
-    ("drekkana", 3, 1, ["Taurus", "Virgo", "Capricorn"]),
-    ("saptamsa", 7, 0, ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra"]),
-    ("saptamsa", 7, 1, ["Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces", "Aries", "Taurus"]),
-    ("dashamsa", 10, 0, ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn"]),
-    ("dashamsa", 10, 1, ["Capricorn", "Aquarius", "Pisces", "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra"]),
+    ("drekkana", 3, 0, ["मेष", "सिंह", "धनु"]),
+    ("drekkana", 3, 1, ["वृषभ", "कन्या", "मकर"]),
+    ("saptamsa", 7, 0, ["मेष", "वृषभ", "मिथुन", "कर्क", "सिंह", "कन्या", "तुला"]),
+    ("saptamsa", 7, 1, ["वृश्चिक", "धनु", "मकर", "कुम्भ", "मीन", "मेष", "वृषभ"]),
+    ("dashamsa", 10, 0, ["मेष", "वृषभ", "मिथुन", "कर्क", "सिंह", "कन्या", "तुला", "वृश्चिक", "धनु", "मकर"]),
+    ("dashamsa", 10, 1, ["मकर", "कुम्भ", "मीन", "मेष", "वृषभ", "मिथुन", "कर्क", "सिंह", "कन्या", "तुला"]),
     ("dwadasamsa", 12, 0, SIGNS),
     ("dwadasamsa", 12, 1, SIGNS[1:] + SIGNS[:1]),
 ])
