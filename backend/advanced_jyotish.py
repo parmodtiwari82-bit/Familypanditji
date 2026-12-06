@@ -232,6 +232,8 @@ def calculate_advanced_jyotish(local_birth: datetime, latitude: float, longitude
     """
     if not isinstance(local_birth, datetime):
         raise ValueError("local_birth must be a datetime")
+    if local_birth.tzinfo is None or local_birth.utcoffset() is None:
+        raise ValueError("local_birth must be timezone-aware")
     for label, coordinate, lower, upper in (
         ("latitude", latitude, -90.0, 90.0),
         ("longitude", longitude, -180.0, 180.0),
