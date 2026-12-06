@@ -93,13 +93,10 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
             or not isfinite(moon_sidereal_longitude)):
         raise ValueError("moon_sidereal_longitude must be a finite number")
     moon = norm(float(moon_sidereal_longitude))
-    # Decimal arithmetic on the normalized input's shortest round-trip string
-    # keeps exact represented boundaries distinct from values immediately before
-    # them; a broad epsilon could incorrectly advance a near-boundary Moon.
-    from decimal import Decimal
-    moon_decimal = Decimal(str(moon))
-    nakshatra_span_decimal = Decimal(360) / Decimal(27)
-    nak_position = moon_decimal / nakshatra_span_decimal
+    # A sub-pic degree tolerance absorbs representational differences between
+    # equivalent float expressions at exact classical boundaries (e.g. 280/3
+    # versus 7 * (360/27)); it is far smaller than meaningful birth-Moon precision.
+    nak_position = (moon + 1e-12) / NAKSHATRA_SPAN
     nak_index = min(26, int(nak_position))
     lord_index = nak_index % 9
     progress = float(
