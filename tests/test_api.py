@@ -923,7 +923,7 @@ def test_advanced_jyotish_returns_supported_divisional_charts():
     assert response.status_code == 200
     payload = response.json()
     charts = payload["divisional_charts"]
-    assert set(charts) == {"d2_hora", "d3_drekkana", "d7_saptamsa", "d10_dashamsa", "d12_dwadasamsa"}
+    assert set(charts) == {"d2_hora", "d3_drekkana", "d4_chaturthamsa", "d7_saptamsa", "d9_navamsa", "d10_dashamsa", "d12_dwadasamsa", "d16_shodashamsa", "d20_vimshamsa", "d24_chaturvimshamsa", "d27_bhamsa", "d30_trimsamsa", "d60_shashtiamsa"}
     for chart in charts.values():
         assert len(chart) == 10  # nine grahas plus Lagna
         assert all(item["rashi"] for item in chart.values())
