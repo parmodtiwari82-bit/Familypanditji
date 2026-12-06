@@ -1583,6 +1583,11 @@ def test_jpl_kundli_and_advanced_endpoints_wire_ephemeris_and_ascendant(monkeypa
     assert advanced["lagna"] == chart["lagna"]
     assert {"Sun", "Moon", "Rahu", "Ketu"} <= set(advanced["navamsa_d9"])
     assert advanced["vimshottari"]["mahadasha_periods"]
+    assert advanced["planetary_motion"]["Sun"]["motion"] == "direct"
+    assert advanced["planetary_motion"]["Moon"]["motion"] == "direct"
+    assert advanced["planetary_motion"]["Rahu"]["motion"] == "retrograde"
+    assert advanced["planetary_motion"]["Ketu"]["motion"] == "retrograde"
+    assert advanced["motion_calculation"] == "centered_24_hour_apparent_geocentric_longitude_difference"
     assert advanced["data_retention"] == "not_stored_by_this_endpoint"
 
 
