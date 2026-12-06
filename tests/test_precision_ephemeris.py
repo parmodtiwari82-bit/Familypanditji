@@ -2,6 +2,8 @@ from datetime import datetime, timezone
 
 import pytest
 
+from vedic_calc import calculate_kundli
+
 from precision_ephemeris import (
     calculate_tropical_longitudes,
     mean_node_longitudes,
@@ -44,6 +46,44 @@ def test_sidereal_conversion_rejects_empty_or_invalid_mapping():
 def test_sidereal_conversion_rejects_naive_datetime():
     with pytest.raises(ValueError, match="timezone-aware"):
         to_sidereal_longitudes({"Moon": 120.0}, datetime(2026, 11, 21))
+
+
+@pytest.mark.parametrize("bad_value", [float("nan"), float("inf"), float("-inf"), True, "26.4"])
+def test_kundli_rejects_invalid_latitude(bad_value):
+    moment = datetime(1982, 1, 1, 0, 30, tzinfo=timezone.utc)
+    with pytest.raises(ValueError, match="latitude"):
+        calculate_kundli(moment, bad_value, 80.33)
+
+
+@pytest.mark.parametrize("bad_value", [float("nan"), float("inf"), float("-inf"), True, "80.3"])
+def test_kundli_rejects_invalid_longitude(bad_value):
+    moment = datetime(1982, 1, 1, 0, 30, tzinfo=timezone.utc)
+    with pytest.raises(ValueError, match="longitude"):
+        calculate_kundli(moment, 26.45, bad_value)
+
+
+def test_kundli_rejects_naive_birth_datetime():
+    with pytest.raises(ValueError, match="timezone-aware"):
+        calculate_kundli(datetime(1982, 1, 1, 0, 30), 26.45, 80.33)
+
+
+@pytest.mark.parametrize("bad_value", [float("nan"), float("inf"), float("-inf"), True, "120.0", None])
+def test_kundli_rejects_invalid_planetary_override(bad_value):
+    moment = datetime(1982, 1, 1, 0, 30, tzinfo=timezone.utc)
+    with pytest.raises(ValueError, match="finite number"):
+        calculate_kundli(moment, 26.45, 80.33, {"Moon": bad_value})
+
+
+def test_kundli_rejects_empty_planetary_override():
+    moment = datetime(1982, 1, 1, 0, 30, tzinfo=timezone.utc)
+    with pytest.raises(ValueError, match="non-empty mapping"):
+        calculate_kundli(moment, 26.45, 80.33, {})
+
+
+def test_kundli_rejects_invalid_tropical_ascendant_override():
+    moment = datetime(1982, 1, 1, 0, 30, tzinfo=timezone.utc)
+    with pytest.raises(ValueError, match="ascendant tropical longitude"):
+        calculate_kundli(moment, 26.45, 80.33, ascendant_tropical_override=float("nan"))
 
 
 def test_ephemeris_rejects_naive_datetime_before_loading_file(tmp_path):
