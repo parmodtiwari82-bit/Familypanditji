@@ -193,8 +193,14 @@ def test_vimshottari_birth_balance_and_full_cycle_dates_are_contiguous():
         for previous, following in zip(periods, periods[1:]):
             assert datetime.fromisoformat(previous["end"]) == datetime.fromisoformat(following["start"])
         for md in periods:
-            total_ad = sum(x["duration_years_approx"] for x in md["antardashas"])
+            antardashas = md["antardashas"]
+            assert antardashas[0]["start"] == md["full_start"]
+            assert antardashas[-1]["end"] == md["full_end"]
+            total_ad = sum(x["duration_years_approx"] for x in antardashas)
             assert abs(total_ad - md["full_duration_years_approx"]) < 0.0001
-            for ad in md["antardashas"]:
-                total_pd = sum(x["duration_years_approx"] for x in ad["pratyantardashas"])
+            for ad in antardashas:
+                pratyantardashas = ad["pratyantardashas"]
+                assert pratyantardashas[0]["start"] == ad["start"]
+                assert pratyantardashas[-1]["end"] == ad["end"]
+                total_pd = sum(x["duration_years_approx"] for x in pratyantardashas)
                 assert abs(total_pd - ad["duration_years_approx"]) < 0.0001
