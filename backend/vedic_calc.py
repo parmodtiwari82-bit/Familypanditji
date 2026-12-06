@@ -7,7 +7,7 @@ against a trusted regional Panchang/Acharya before ritual or life decisions.
 from __future__ import annotations
 
 from datetime import date, datetime, time, timedelta, timezone
-from math import atan, atan2, cos, degrees, floor, radians, sin, sqrt, tan
+from math import atan, atan2, cos, degrees, floor, isfinite, radians, sin, sqrt, tan
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 SIGNS = ["मेष", "वृषभ", "मिथुन", "कर्क", "सिंह", "कन्या", "तुला", "वृश्चिक", "धनु", "मकर", "कुम्भ", "मीन"]
@@ -214,6 +214,30 @@ def calculate_panchang(local_dt: datetime, latitude: float, longitude: float,
 def calculate_kundli(local_dt: datetime, latitude: float, longitude: float,
                      tropical_override: dict[str, float] | None = None,
                      ascendant_tropical_override: float | None = None) -> dict:
+    """Build a whole-sign chart after validating all external astronomy inputs."""
+    if not isinstance(local_dt, datetime) or local_dt.tzinfo is None or local_dt.utcoffset() is None:
+        raise ValueError("local_dt must be timezone-aware")
+    for label, coordinate, lower, upper in (
+        ("latitude", latitude, -90.0, 90.0),
+        ("longitude", longitude, -180.0, 180.0),
+    ):
+        if isinstance(coordinate, bool) or not isinstance(coordinate, (int, float)) or not isfinite(coordinate):
+            raise ValueError(f"{label} must be a finite number")
+        if not lower <= coordinate <= upper:
+            raise ValueError(f"{label} is outside valid range")
+    if tropical_override is not None:
+        if not isinstance(tropical_override, dict) or not tropical_override:
+            raise ValueError("tropical_override must be a non-empty mapping")
+        for body, value in tropical_override.items():
+            if not isinstance(body, str) or not body.strip():
+                raise ValueError("tropical_override body names must be non-empty strings")
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
+                raise ValueError(f"tropical longitude for {body} must be a finite number")
+    if ascendant_tropical_override is not None:
+        if (isinstance(ascendant_tropical_override, bool)
+                or not isinstance(ascendant_tropical_override, (int, float))
+                or not isfinite(ascendant_tropical_override)):
+            raise ValueError("ascendant tropical longitude must be a finite number")
     longs = dict(tropical_override) if tropical_override is not None else tropical_longitudes(local_dt)
     if tropical_override is not None:
         # DE440s supplies the Sun and planets; Rahu/Ketu are mean-node calculations.
