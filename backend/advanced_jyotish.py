@@ -184,7 +184,32 @@ def calculate_divisional_charts(sidereal: dict[str, float]) -> dict:
 def calculate_advanced_jyotish(local_birth: datetime, latitude: float, longitude: float,
                                tropical_override: dict[str, float] | None = None,
                                ascendant_sidereal_override: float | None = None) -> dict:
-    """Return selected varga charts and a birth-anchored Vimshottari sequence."""
+    """Return selected varga charts and a birth-anchored Vimshottari sequence.
+
+    Validate the complete input boundary here as this function is also called
+    directly by integrations that may bypass the HTTP request schema.
+    """
+    if not isinstance(local_birth, datetime):
+        raise ValueError("local_birth must be a datetime")
+    for label, coordinate, lower, upper in (
+        ("latitude", latitude, -90.0, 90.0),
+        ("longitude", longitude, -180.0, 180.0),
+    ):
+        if (isinstance(coordinate, bool) or not isinstance(coordinate, (int, float))
+                or not isfinite(coordinate)):
+            raise ValueError(f"{label} must be a finite number")
+        if not lower <= coordinate <= upper:
+            raise ValueError(f"{label} is outside valid range")
+    if tropical_override is not None:
+        if not isinstance(tropical_override, dict) or not tropical_override:
+            raise ValueError("tropical_override must be a non-empty mapping")
+        for body, value in tropical_override.items():
+            if not isinstance(body, str) or not body.strip():
+                raise ValueError("tropical body names must be non-empty strings")
+            _validated_longitude(value)
+    if ascendant_sidereal_override is not None:
+        ascendant_sidereal_override = _validated_longitude(ascendant_sidereal_override)
+
     uses_supplied_ephemeris = tropical_override is not None
     tropical = dict(tropical_override) if uses_supplied_ephemeris else tropical_longitudes(local_birth)
     if uses_supplied_ephemeris:
@@ -192,10 +217,12 @@ def calculate_advanced_jyotish(local_birth: datetime, latitude: float, longitude
         rahu, ketu = mean_node_longitudes(local_birth)
         tropical.setdefault("Rahu", rahu)
         tropical.setdefault("Ketu", ketu)
+    if "Moon" not in tropical:
+        raise ValueError("tropical positions must include Moon for Vimshottari calculation")
     ayan = ayanamsa_lahiri_approx(local_birth)
     sidereal = {name: norm(value - ayan) for name, value in tropical.items()}
     if ascendant_sidereal_override is not None:
-        sidereal["Lagna"] = norm(ascendant_sidereal_override)
+        sidereal["Lagna"] = ascendant_sidereal_override
     navamsa = {
         name: {
             "longitude_degrees": round(value, 4),
