@@ -69,3 +69,32 @@ def test_navamsa_rejects_invalid_longitude(longitude):
 def test_navamsa_first_segment_uses_movable_fixed_dual_start_rule(sign_index, expected_start):
     longitude = sign_index * 30.0 + 1e-6
     assert navamsa_sign(longitude) == SIGNS[expected_start]
+
+@pytest.mark.parametrize("sign_index,expected", [
+    (0, ["मेष", "कर्क", "तुला", "मकर"]),
+    (1, ["सिंह", "वृश्चिक", "कुम्भ", "वृषभ"]),
+    (2, ["तुला", "मकर", "मेष", "कर्क"]),
+    (3, ["कर्क", "तुला", "मकर", "मेष"]),
+])
+def test_chaturthamsa_uses_movable_fixed_dual_start_rule(sign_index, expected):
+    start = sign_index * 30.0
+    actual = [
+        divisional_sign(start + (part + 0.5) * 7.5, 4, "chaturthamsa")
+        for part in range(4)
+    ]
+    assert actual == expected
+
+
+def test_chaturthamsa_exact_boundary_enters_next_quarter():
+    boundary = 7.5
+    assert divisional_sign(boundary - 1e-8, 4, "chaturthamsa") == "मेष"
+    assert divisional_sign(boundary, 4, "chaturthamsa") == "कर्क"
+
+
+def test_calculate_divisional_charts_includes_d4():
+    from advanced_jyotish import calculate_divisional_charts
+
+    charts = calculate_divisional_charts({"Sun": 1.0, "Moon": 121.0})
+    assert "d4_chaturthamsa" in charts
+    assert charts["d4_chaturthamsa"]["Sun"]["rashi"] == "मेष"
+    assert charts["d4_chaturthamsa"]["Moon"]["rashi"] == "सिंह"
