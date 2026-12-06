@@ -71,8 +71,14 @@ def _subperiods(start: datetime, parent_lord: str, parent_years: float,
 
 
 def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float) -> dict:
-    """Build Mahadasha, Antardasha and Pratyantardasha dates from the birth Moon."""
-    moon = norm(moon_sidereal_longitude)
+    """Build Mahadasha, Antardasha and Pratyantardasha dates from a validated birth Moon."""
+    if not isinstance(local_birth, datetime) or local_birth.tzinfo is None or local_birth.utcoffset() is None:
+        raise ValueError("local_birth must be timezone-aware")
+    if (isinstance(moon_sidereal_longitude, bool)
+            or not isinstance(moon_sidereal_longitude, (int, float))
+            or not isfinite(moon_sidereal_longitude)):
+        raise ValueError("moon_sidereal_longitude must be a finite number")
+    moon = norm(float(moon_sidereal_longitude))
     # Add a tiny degree-scale tolerance so mathematically exact nakshatra boundaries
     # are assigned to the new nakshatra despite binary floating-point rounding.
     nak_index = min(26, int((moon * 27.0 + 1e-10) // 360.0))
