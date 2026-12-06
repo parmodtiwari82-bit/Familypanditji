@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://familypanditji.example/schemas/jyotish-golden-reference.schema.json",
+  "title": "Independent Jyotish Golden Reference Fixture",
+  "description": "A provenance-first fixture for comparing Family Pandit Ji calculations with an independently generated reference. Schema validity does not establish astronomical or tradition-specific correctness.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["fixture_id", "validation_status", "birth", "reference", "expected"],
+  "properties": {
+    "fixture_id": {"type": "string", "minLength": 1},
+    "validation_status": {"enum": ["draft", "independently_reviewed", "approved_for_regression"]},
+    "birth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["local_datetime", "timezone", "latitude_degrees", "longitude_degrees", "utc_instant"],
+      "properties": {
+        "local_datetime": {"type": "string", "format": "date-time"},
+        "timezone": {"type": "string", "minLength": 1},
+        "latitude_degrees": {"type": "number", "minimum": -90, "maximum": 90},
+        "longitude_degrees": {"type": "number", "minimum": -180, "maximum": 180},
+        "utc_instant": {"type": "string", "format": "date-time"},
+        "place_label": {"type": "string"}
+      }
+    },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["software", "version", "ephemeris", "zodiac", "ayanamsa", "house_system", "generated_at", "source_url"],
+      "properties": {
+        "software": {"type": "string", "minLength": 1},
+        "version": {"type": "string", "minLength": 1},
+        "ephemeris": {"type": "string", "minLength": 1},
+        "zodiac": {"enum": ["sidereal", "tropical"]},
+        "ayanamsa": {"type": "string", "minLength": 1},
+        "house_system": {"type": "string", "minLength": 1},
+        "generated_at": {"type": "string", "format": "date-time"},
+        "source_url": {"type": "string", "format": "uri"},
+        "reviewer": {"type": "string"}
+      }
+    },
+    "expected": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["planetary_positions", "ascendant_longitude_degrees", "moon_nakshatra", "moon_pada"],
+      "properties": {
+        "planetary_positions": {
+          "type": "array",
+          "minItems": 7,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["body", "longitude_degrees"],
+            "properties": {
+              "body": {"enum": ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Rahu", "Ketu"]},
+              "longitude_degrees": {"type": "number", "minimum": 0, "exclusiveMaximum": 360}
+            }
+          }
+        },
+        "ascendant_longitude_degrees": {"type": "number", "minimum": 0, "exclusiveMaximum": 360},
+        "moon_nakshatra": {"type": "string", "minLength": 1},
+        "moon_pada": {"type": "integer", "minimum": 1, "maximum": 4},
+        "d9_placements": {"type": "array", "items": {"type": "object"}},
+        "tolerances": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["planetary_longitude_arcseconds", "ascendant_arcseconds"],
+          "properties": {
+            "planetary_longitude_arcseconds": {"type": "number", "minimum": 0},
+            "ascendant_arcseconds": {"type": "number", "minimum": 0}
+          }
+        }
+      }
+    },
+    "notes": {"type": "string"}
+  }
+}
