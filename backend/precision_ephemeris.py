@@ -97,6 +97,76 @@ def calculate_tropical_longitudes(moment: datetime, ephemeris_path: str | Path) 
             close()
 
 
+def signed_angular_difference(end_degrees: float, start_degrees: float) -> float:
+    """Return the shortest signed angular change in degrees in (-180, 180]."""
+    if any(isinstance(value, bool) or not isinstance(value, (int, float))
+           or not isfinite(value) for value in (end_degrees, start_degrees)):
+        raise ValueError("longitudes must be finite numbers")
+    return (float(end_degrees) - float(start_degrees) + 180.0) % 360.0 - 180.0
+
+
+def longitude_motion_state(degrees_per_day: float, stationary_threshold: float = 0.0001) -> str:
+    """Classify apparent geocentric longitude motion; this is not a full vakri rule."""
+    if (isinstance(degrees_per_day, bool) or not isinstance(degrees_per_day, (int, float))
+            or not isfinite(degrees_per_day)):
+        raise ValueError("degrees_per_day must be a finite number")
+    if (isinstance(stationary_threshold, bool) or not isinstance(stationary_threshold, (int, float))
+            or not isfinite(stationary_threshold) or stationary_threshold < 0):
+        raise ValueError("stationary_threshold must be a finite non-negative number")
+    if degrees_per_day < -stationary_threshold:
+        return "retrograde"
+    if degrees_per_day > stationary_threshold:
+        return "direct"
+    return "stationary"
+
+
+def calculate_tropical_longitude_speeds(moment: datetime, ephemeris_path: str | Path) -> dict[str, float]:
+    """Estimate apparent geocentric daily longitude motion from a centered 24-hour interval.
+
+    Positive values are direct, negative values retrograde. Values near zero are
+    stationary. This finite-difference estimate is suitable for chart display;
+    it does not replace tradition-specific vakri classifications or station-time searches.
+    """
+    if not isinstance(moment, datetime) or moment.tzinfo is None or moment.utcoffset() is None:
+        raise ValueError("moment must be a timezone-aware datetime")
+    if not EPHEMERIS_START_YEAR <= moment.year <= EPHEMERIS_END_YEAR:
+        raise ValueError(
+            f"DE440s supports dates from {EPHEMERIS_START_YEAR} through {EPHEMERIS_END_YEAR}"
+        )
+    path = Path(ephemeris_path).expanduser()
+    if not path.is_file():
+        raise FileNotFoundError(f"JPL ephemeris file not found: {path}")
+    try:
+        from skyfield.api import load, load_file
+        from skyfield.framelib import ecliptic_frame
+    except ImportError as exc:
+        raise RuntimeError(
+            "Optional astronomy dependencies are missing; install backend/requirements-astronomy.txt"
+        ) from exc
+
+    kernel = load_file(str(path))
+    try:
+        timescale = load.timescale(builtin=True)
+        utc = moment.astimezone(timezone.utc)
+        before = timescale.from_datetime(utc - timedelta(hours=12))
+        after = timescale.from_datetime(utc + timedelta(hours=12))
+        earth = kernel["earth"]
+        speeds = {}
+        for display_name, body_name in BODY_KEYS.items():
+            body = kernel[body_name]
+            before_apparent = earth.at(before).observe(body).apparent()
+            after_apparent = earth.at(after).observe(body).apparent()
+            _lat0, lon0, _dist0 = before_apparent.frame_latlon(ecliptic_frame)
+            _lat1, lon1, _dist1 = after_apparent.frame_latlon(ecliptic_frame)
+            change = signed_angular_difference(float(lon1.degrees), float(lon0.degrees))
+            speeds[display_name] = change
+        return speeds
+    finally:
+        close = getattr(kernel, "close", None)
+        if callable(close):
+            close()
+
+
 def calculate_sunrise_sunset(moment: datetime, latitude: float, longitude: float,
                              ephemeris_path: str | Path) -> dict[str, str | None]:
     """Find standard apparent sunrise/sunset events for the local civil day.
