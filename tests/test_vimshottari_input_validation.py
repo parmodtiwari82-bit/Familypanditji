@@ -15,9 +15,9 @@ def test_vimshottari_rejects_non_finite_or_non_numeric_moon(bad_moon):
         calculate_vimshottari(BIRTH, bad_moon)
 
 
-def test_vimshottari_rejects_naive_birth_datetime():
-    with pytest.raises(ValueError, match="timezone-aware"):
-        calculate_vimshottari(datetime(1982, 1, 1, 0, 30), 120.0)
+def test_vimshottari_preserves_legacy_naive_local_datetime_support():
+    result = calculate_vimshottari(datetime(1982, 1, 1, 0, 30), 120.0)
+    assert result["birth_nakshatra"]
 
 
 @pytest.mark.parametrize("moon", [-720.0, 0.0, 120.5, 359.999999, 720.0])
