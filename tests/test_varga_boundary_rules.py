@@ -155,3 +155,19 @@ def test_shashtiamsa_each_half_degree_boundary_enters_next_varga(sign_index):
         next_sign = SIGNS[(sign_index + part) % 12]
         assert divisional_sign(boundary - 1e-8, 60, "shashtiamsa") == previous_sign
         assert divisional_sign(boundary, 60, "shashtiamsa") == next_sign
+
+
+@pytest.mark.parametrize("sign_index", range(12))
+def test_navamsa_each_3_degree_20_minute_boundary_enters_next_part(sign_index):
+    sign_start = sign_index * 30.0
+    if sign_index % 3 == 0:
+        start_sign = sign_index
+    elif sign_index % 3 == 1:
+        start_sign = (sign_index + 8) % 12
+    else:
+        start_sign = (sign_index + 4) % 12
+    navamsa_span = 30.0 / 9.0
+    for pada in range(1, 9):
+        boundary = sign_start + pada * navamsa_span
+        assert navamsa_sign(boundary - 1e-8) == SIGNS[(start_sign + pada - 1) % 12]
+        assert navamsa_sign(boundary) == SIGNS[(start_sign + pada) % 12]
