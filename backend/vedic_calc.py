@@ -7,7 +7,7 @@ against a trusted regional Panchang/Acharya before ritual or life decisions.
 from __future__ import annotations
 
 from datetime import date, datetime, time, timedelta, timezone
-from math import atan, atan2, cos, degrees, floor, radians, sin, sqrt, tan
+from math import atan, atan2, cos, degrees, floor, isfinite, radians, sin, sqrt, tan
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 SIGNS = ["मेष", "वृषभ", "मिथुन", "कर्क", "सिंह", "कन्या", "तुला", "वृश्चिक", "धनु", "मकर", "कुम्भ", "मीन"]
@@ -27,6 +27,9 @@ def norm(x: float) -> float:
     return x % 360.0
 
 def jd(dt: datetime) -> float:
+    """Convert an explicit timezone-aware instant to Julian Date (UTC)."""
+    if not isinstance(dt, datetime) or dt.tzinfo is None or dt.utcoffset() is None:
+        raise ValueError("datetime must be timezone-aware")
     utc = dt.astimezone(timezone.utc)
     return utc.timestamp() / 86400.0 + 2440587.5
 
@@ -80,9 +83,8 @@ def tropical_longitudes(dt: datetime) -> dict[str, float]:
         result[planet] = norm(degrees(atan2(p[1]-earth[1],p[0]-earth[0])))
     result["Sun"] = norm(degrees(atan2(-earth[1],-earth[0])))
     result["Moon"] = moon_longitude(d)
-    # Mean ascending lunar node (Rahu); Ketu is exactly opposite.
-    result["Rahu"] = norm(125.04452 - 0.0529538083*d)
-    result["Ketu"] = norm(result["Rahu"]+180)
+    # Keep the mean-node epoch and rate identical across both chart engines.
+    result["Rahu"], result["Ketu"] = mean_node_longitudes(dt)
     return result
 
 def mean_node_longitudes(dt: datetime) -> tuple[float, float]:
@@ -93,8 +95,15 @@ def mean_node_longitudes(dt: datetime) -> tuple[float, float]:
 
 
 def ayanamsa_lahiri_approx(dt: datetime) -> float:
-    years = (jd(dt)-2451545.0)/365.2425
-    return 23.85675 + years*(50.290966/3600)
+    """Return a mean-Lahiri approximation anchored to the Swiss Ephemeris J2000 value.
+
+    J2000 anchor: 23°51′25.5324″. The linear precession rate is
+    50.290966 arcseconds/year. This deliberately remains a linear approximation;
+    it is not a full Swiss Ephemeris implementation of true ayanamsa/nutation.
+    """
+    years = (jd(dt) - 2451545.0) / 365.2425
+    j2000_degrees = 23.0 + 51.0 / 60.0 + 25.5324 / 3600.0
+    return j2000_degrees + years * (50.290966 / 3600.0)
 
 def sign_name(lon: float) -> str:
     return SIGNS[int(norm(lon)//30)]
@@ -214,6 +223,30 @@ def calculate_panchang(local_dt: datetime, latitude: float, longitude: float,
 def calculate_kundli(local_dt: datetime, latitude: float, longitude: float,
                      tropical_override: dict[str, float] | None = None,
                      ascendant_tropical_override: float | None = None) -> dict:
+    """Build a whole-sign chart after validating all external astronomy inputs."""
+    if not isinstance(local_dt, datetime) or local_dt.tzinfo is None or local_dt.utcoffset() is None:
+        raise ValueError("local_dt must be timezone-aware")
+    for label, coordinate, lower, upper in (
+        ("latitude", latitude, -90.0, 90.0),
+        ("longitude", longitude, -180.0, 180.0),
+    ):
+        if isinstance(coordinate, bool) or not isinstance(coordinate, (int, float)) or not isfinite(coordinate):
+            raise ValueError(f"{label} must be a finite number")
+        if not lower <= coordinate <= upper:
+            raise ValueError(f"{label} is outside valid range")
+    if tropical_override is not None:
+        if not isinstance(tropical_override, dict) or not tropical_override:
+            raise ValueError("tropical_override must be a non-empty mapping")
+        for body, value in tropical_override.items():
+            if not isinstance(body, str) or not body.strip():
+                raise ValueError("tropical_override body names must be non-empty strings")
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
+                raise ValueError(f"tropical longitude for {body} must be a finite number")
+    if ascendant_tropical_override is not None:
+        if (isinstance(ascendant_tropical_override, bool)
+                or not isinstance(ascendant_tropical_override, (int, float))
+                or not isfinite(ascendant_tropical_override)):
+            raise ValueError("ascendant tropical longitude must be a finite number")
     longs = dict(tropical_override) if tropical_override is not None else tropical_longitudes(local_dt)
     if tropical_override is not None:
         # DE440s supplies the Sun and planets; Rahu/Ketu are mean-node calculations.

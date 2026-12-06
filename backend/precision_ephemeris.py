@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from math import atan2, cos, degrees, radians, sin, tan
+from math import atan2, cos, degrees, isfinite, radians, sin, tan
 
 from vedic_calc import ayanamsa_lahiri_approx, jd, norm
 
@@ -34,9 +34,22 @@ def mean_node_longitudes(moment: datetime) -> tuple[float, float]:
 
 
 def to_sidereal_longitudes(tropical: dict[str, float], moment: datetime) -> dict[str, float]:
-    """Apply the existing approximate Lahiri ayanamsa consistently to all bodies."""
+    """Apply the existing approximate Lahiri ayanamsa to validated tropical longitudes.
+
+    Reject malformed coordinates rather than allowing NaN/Infinity to silently
+    propagate into signs, nakshatras, houses, and divisional charts.
+    """
+    if moment.tzinfo is None or moment.utcoffset() is None:
+        raise ValueError("moment must be timezone-aware")
+    if not isinstance(tropical, dict) or not tropical:
+        raise ValueError("tropical longitudes must be a non-empty mapping")
+    for name, value in tropical.items():
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("body names must be non-empty strings")
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
+            raise ValueError(f"longitude for {name} must be a finite number")
     ayanamsa = ayanamsa_lahiri_approx(moment)
-    result = {name: norm(value - ayanamsa) for name, value in tropical.items()}
+    result = {name: norm(float(value) - ayanamsa) for name, value in tropical.items()}
     rahu, ketu = mean_node_longitudes(moment)
     result["Rahu"] = norm(rahu - ayanamsa)
     result["Ketu"] = norm(ketu - ayanamsa)
@@ -49,8 +62,8 @@ def calculate_tropical_longitudes(moment: datetime, ephemeris_path: str | Path) 
     Skyfield is an optional dependency. The ephemeris file is never downloaded
     implicitly by this function; install it explicitly with scripts/download_ephemeris.py.
     """
-    if moment.tzinfo is None or moment.utcoffset() is None:
-        raise ValueError("moment must be timezone-aware")
+    if not isinstance(moment, datetime) or moment.tzinfo is None or moment.utcoffset() is None:
+        raise ValueError("moment must be a timezone-aware datetime")
     if not EPHEMERIS_START_YEAR <= moment.year <= EPHEMERIS_END_YEAR:
         raise ValueError(
             f"DE440s supports dates from {EPHEMERIS_START_YEAR} through {EPHEMERIS_END_YEAR}"
@@ -84,6 +97,84 @@ def calculate_tropical_longitudes(moment: datetime, ephemeris_path: str | Path) 
             close()
 
 
+def signed_angular_difference(end_degrees: float, start_degrees: float) -> float:
+    """Return the shortest signed angular change in degrees in (-180, 180]."""
+    if any(isinstance(value, bool) or not isinstance(value, (int, float))
+           or not isfinite(value) for value in (end_degrees, start_degrees)):
+        raise ValueError("longitudes must be finite numbers")
+    return (float(end_degrees) - float(start_degrees) + 180.0) % 360.0 - 180.0
+
+
+def longitude_motion_state(degrees_per_day: float, stationary_threshold: float = 0.0001) -> str:
+    """Classify apparent geocentric longitude motion; this is not a full vakri rule."""
+    if (isinstance(degrees_per_day, bool) or not isinstance(degrees_per_day, (int, float))
+            or not isfinite(degrees_per_day)):
+        raise ValueError("degrees_per_day must be a finite number")
+    if (isinstance(stationary_threshold, bool) or not isinstance(stationary_threshold, (int, float))
+            or not isfinite(stationary_threshold) or stationary_threshold < 0):
+        raise ValueError("stationary_threshold must be a finite non-negative number")
+    if degrees_per_day < -stationary_threshold:
+        return "retrograde"
+    if degrees_per_day > stationary_threshold:
+        return "direct"
+    return "stationary"
+
+
+def calculate_tropical_longitude_speeds(moment: datetime, ephemeris_path: str | Path) -> dict[str, float]:
+    """Estimate apparent geocentric daily longitude motion from a centered 24-hour interval.
+
+    Positive values are direct, negative values retrograde. Values near zero are
+    stationary. This finite-difference estimate is suitable for chart display;
+    it does not replace tradition-specific vakri classifications or station-time searches.
+    """
+    if not isinstance(moment, datetime) or moment.tzinfo is None or moment.utcoffset() is None:
+        raise ValueError("moment must be a timezone-aware datetime")
+    if not EPHEMERIS_START_YEAR <= moment.year <= EPHEMERIS_END_YEAR:
+        raise ValueError(
+            f"DE440s supports dates from {EPHEMERIS_START_YEAR} through {EPHEMERIS_END_YEAR}"
+        )
+    path = Path(ephemeris_path).expanduser()
+    if not path.is_file():
+        raise FileNotFoundError(f"JPL ephemeris file not found: {path}")
+    try:
+        from skyfield.api import load, load_file
+        from skyfield.framelib import ecliptic_frame
+    except ImportError as exc:
+        raise RuntimeError(
+            "Optional astronomy dependencies are missing; install backend/requirements-astronomy.txt"
+        ) from exc
+
+    kernel = load_file(str(path))
+    try:
+        timescale = load.timescale(builtin=True)
+        utc = moment.astimezone(timezone.utc)
+        before = timescale.from_datetime(utc - timedelta(hours=12))
+        after = timescale.from_datetime(utc + timedelta(hours=12))
+        earth = kernel["earth"]
+        speeds = {}
+        for display_name, body_name in BODY_KEYS.items():
+            body = kernel[body_name]
+            before_apparent = earth.at(before).observe(body).apparent()
+            after_apparent = earth.at(after).observe(body).apparent()
+            _lat0, lon0, _dist0 = before_apparent.frame_latlon(ecliptic_frame)
+            _lat1, lon1, _dist1 = after_apparent.frame_latlon(ecliptic_frame)
+            change = signed_angular_difference(float(lon1.degrees), float(lon0.degrees))
+            speeds[display_name] = change
+
+        # Rahu/Ketu are mean lunar nodes in this engine, not physical DE440s
+        # bodies. Derive their matching centered daily rates from the same
+        # mean-node model used by the chart positions.
+        rahu_before, ketu_before = mean_node_longitudes(utc - timedelta(hours=12))
+        rahu_after, ketu_after = mean_node_longitudes(utc + timedelta(hours=12))
+        speeds["Rahu"] = signed_angular_difference(rahu_after, rahu_before)
+        speeds["Ketu"] = signed_angular_difference(ketu_after, ketu_before)
+        return speeds
+    finally:
+        close = getattr(kernel, "close", None)
+        if callable(close):
+            close()
+
+
 def calculate_sunrise_sunset(moment: datetime, latitude: float, longitude: float,
                              ephemeris_path: str | Path) -> dict[str, str | None]:
     """Find standard apparent sunrise/sunset events for the local civil day.
@@ -94,8 +185,15 @@ def calculate_sunrise_sunset(moment: datetime, latitude: float, longitude: float
     """
     if moment.tzinfo is None or moment.utcoffset() is None:
         raise ValueError("moment must be timezone-aware")
-    if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
-        raise ValueError("latitude/longitude are outside valid ranges")
+    for label, coordinate, lower, upper in (
+        ("latitude", latitude, -90.0, 90.0),
+        ("longitude", longitude, -180.0, 180.0),
+    ):
+        if (isinstance(coordinate, bool) or not isinstance(coordinate, (int, float))
+                or not isfinite(coordinate)):
+            raise ValueError(f"{label} must be a finite number")
+        if not lower <= coordinate <= upper:
+            raise ValueError(f"{label} is outside valid range")
     if not EPHEMERIS_START_YEAR <= moment.year <= EPHEMERIS_END_YEAR:
         raise ValueError(
             f"DE440s supports dates from {EPHEMERIS_START_YEAR} through {EPHEMERIS_END_YEAR}"
@@ -217,6 +315,36 @@ def calculate_panchang_limb_transitions(moment: datetime, ephemeris_path: str | 
             close()
 
 
+def ascendant_from_local_sidereal_time(local_sidereal_degrees: float,
+                                         latitude: float,
+                                         obliquity_degrees: float) -> float:
+    """Convert local apparent sidereal time and geographic latitude to tropical ascendant.
+
+    Inputs are degrees. This isolates the spherical astronomy transform so its
+    angular and coordinate invariants can be tested without loading an ephemeris.
+    """
+    for label, value, lower, upper in (
+        ("local sidereal angle", local_sidereal_degrees, -1e300, 1e300),
+        ("latitude", latitude, -90.0, 90.0),
+        ("obliquity", obliquity_degrees, 0.0, 90.0),
+    ):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
+            raise ValueError(f"{label} must be a finite number")
+        if not lower <= value <= upper:
+            raise ValueError(f"{label} is outside valid range")
+    if abs(float(latitude)) == 90.0:
+        raise ValueError("latitude at either geographic pole has no conventional ascendant")
+    theta = radians(norm(float(local_sidereal_degrees)))
+    phi = radians(float(latitude))
+    epsilon = radians(float(obliquity_degrees))
+    result = norm(degrees(atan2(
+        -cos(theta), sin(theta) * cos(epsilon) + tan(phi) * sin(epsilon)
+    )))
+    # Floating-point modulo can round a tiny negative angle to exactly 360.0.
+    # Keep the public longitude in the canonical half-open interval [0, 360).
+    return 0.0 if result >= 360.0 else result
+
+
 def calculate_tropical_ascendant(moment: datetime, latitude: float, longitude: float,
                                  ephemeris_path: str | Path) -> float:
     """Calculate tropical ascendant using Skyfield apparent Greenwich sidereal time.
@@ -225,10 +353,19 @@ def calculate_tropical_ascendant(moment: datetime, latitude: float, longitude: f
     still uses the project's compact polynomial approximation, so this is an
     improved ascendant input, not a certified high-precision house calculation.
     """
-    if moment.tzinfo is None or moment.utcoffset() is None:
+    if not isinstance(moment, datetime) or moment.tzinfo is None or moment.utcoffset() is None:
         raise ValueError("moment must be timezone-aware")
-    if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
-        raise ValueError("latitude/longitude are outside valid ranges")
+    for label, coordinate, lower, upper in (
+        ("latitude", latitude, -90.0, 90.0),
+        ("longitude", longitude, -180.0, 180.0),
+    ):
+        if (isinstance(coordinate, bool) or not isinstance(coordinate, (int, float))
+                or not isfinite(coordinate)):
+            raise ValueError(f"{label} must be a finite number")
+        if not lower <= coordinate <= upper:
+            raise ValueError(f"{label} is outside valid range")
+    if abs(float(latitude)) == 90.0:
+        raise ValueError("latitude at either geographic pole has no conventional ascendant")
     if not EPHEMERIS_START_YEAR <= moment.year <= EPHEMERIS_END_YEAR:
         raise ValueError(
             f"DE440s supports dates from {EPHEMERIS_START_YEAR} through {EPHEMERIS_END_YEAR}"
@@ -250,14 +387,9 @@ def calculate_tropical_ascendant(moment: datetime, latitude: float, longitude: f
         local_sidereal_degrees = norm(float(instant.gast) * 15.0 + longitude)
         centuries = (jd(moment) - 2451545.0) / 36525.0
         obliquity = radians(23.439291 - 0.0130042 * centuries)
-        local_sidereal = radians(local_sidereal_degrees)
-        geographic_latitude = radians(latitude)
-        ascendant = degrees(atan2(
-            -cos(local_sidereal),
-            sin(local_sidereal) * cos(obliquity)
-            + tan(geographic_latitude) * sin(obliquity),
-        ))
-        return norm(ascendant)
+        return ascendant_from_local_sidereal_time(
+            local_sidereal_degrees, latitude, degrees(obliquity)
+        )
     finally:
         close = getattr(kernel, "close", None)
         if callable(close):
