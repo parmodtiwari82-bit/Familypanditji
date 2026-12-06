@@ -95,8 +95,15 @@ def mean_node_longitudes(dt: datetime) -> tuple[float, float]:
 
 
 def ayanamsa_lahiri_approx(dt: datetime) -> float:
-    years = (jd(dt)-2451545.0)/365.2425
-    return 23.85675 + years*(50.290966/3600)
+    """Return a mean-Lahiri approximation anchored to the Swiss Ephemeris J2000 value.
+
+    J2000 anchor: 23°51′25.5324″. The linear precession rate is
+    50.290966 arcseconds/year. This deliberately remains a linear approximation;
+    it is not a full Swiss Ephemeris implementation of true ayanamsa/nutation.
+    """
+    years = (jd(dt) - 2451545.0) / 365.2425
+    j2000_degrees = 23.0 + 51.0 / 60.0 + 25.5324 / 3600.0
+    return j2000_degrees + years * (50.290966 / 3600.0)
 
 def sign_name(lon: float) -> str:
     return SIGNS[int(norm(lon)//30)]
