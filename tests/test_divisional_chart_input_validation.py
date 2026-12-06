@@ -70,3 +70,15 @@ def test_divisional_sign_rejects_divisions_above_supported_limit():
 )
 def test_trimsamsa_uses_next_lord_at_each_unequal_segment_boundary(longitude, expected):
     assert divisional_sign(longitude, 30, "trimsamsa") == expected
+
+
+def test_shashtiamsa_maps_all_sixty_parts_in_odd_and_even_signs():
+    from vedic_calc import SIGNS
+
+    # D60 divides each rashi into sixty equal half-degree parts.
+    # Odd signs count from Aries; even signs count from Libra.
+    for part in range(60):
+        odd_boundary = part * 0.5
+        even_boundary = 30.0 + part * 0.5
+        assert divisional_sign(odd_boundary, 60, "shashtiamsa") == SIGNS[part % 12]
+        assert divisional_sign(even_boundary, 60, "shashtiamsa") == SIGNS[(7 + part) % 12]
