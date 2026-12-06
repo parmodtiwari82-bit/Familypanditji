@@ -190,6 +190,7 @@ def test_vimshottari_birth_balance_and_full_cycle_dates_are_contiguous():
     for moon in (0.1, 13.3333333333, 42.5, 179.999, 359.9):
         periods = calculate_vimshottari(birth, moon)["mahadasha_periods"]
         assert datetime.fromisoformat(periods[0]["start"]) == birth
+        assert periods[0]["end"] == periods[0]["full_end"]
         for previous, following in zip(periods, periods[1:]):
             assert datetime.fromisoformat(previous["end"]) == datetime.fromisoformat(following["start"])
         for md in periods:
