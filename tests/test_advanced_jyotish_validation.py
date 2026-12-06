@@ -1,12 +1,12 @@
 """Direct-call validation for advanced Jyotish calculations."""
-from datetime import datetime
+from datetime import datetime, timezone
 
 import pytest
 
 from advanced_jyotish import calculate_advanced_jyotish
 
 
-BIRTH = datetime(1982, 1, 1, 0, 30)
+BIRTH = datetime(1982, 1, 1, 0, 30, tzinfo=timezone.utc)
 
 
 @pytest.mark.parametrize("latitude", [True, float("nan"), float("inf"), "26.4", None, -90.1, 90.1])
