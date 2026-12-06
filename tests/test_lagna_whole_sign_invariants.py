@@ -53,7 +53,7 @@ def test_same_instant_with_different_timezone_representation_has_same_lagna():
     )
 
 
-@pytest.mark.parametrize("bad_ascendant", [float("nan"), float("inf"), True, "123.4", None])
+@pytest.mark.parametrize("bad_ascendant", [float("nan"), float("inf"), True, "123.4"])
 def test_invalid_tropical_ascendant_is_rejected_when_supplied(bad_ascendant):
     if bad_ascendant is None:
         return
