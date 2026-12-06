@@ -269,7 +269,7 @@ def parse_local_datetime(day: str, clock: str, timezone_name: str) -> datetime:
         raise ValueError("Use valid ISO date, local time and IANA timezone (e.g. Asia/Kolkata).") from exc
     # Reject wall-clock times that do not identify exactly one real instant.
     # A UTC round-trip detects nonexistent local times (DST spring-forward gaps).
-    candidate = datetime.combine(parsed_day, parsed_time, tzinfo=zone, fold=0)
+    candidate = datetime.combine(parsed_day, parsed_time).replace(tzinfo=zone, fold=0)
     round_trip = candidate.astimezone(timezone.utc).astimezone(zone).replace(tzinfo=None)
     if round_trip != candidate.replace(tzinfo=None):
         raise ValueError("Local birth time does not exist in the selected timezone.")
