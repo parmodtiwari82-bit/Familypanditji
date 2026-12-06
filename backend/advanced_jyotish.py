@@ -141,7 +141,8 @@ def divisional_sign(longitude: float, division: int, method: str) -> str:
         raise ValueError("division must be an integer between 1 and 60")
     value = _validated_longitude(longitude)
     rashi = int(value // 30)
-    part = min(division - 1, int((value % 30) / (30.0 / division)))
+    part_position = (value % 30.0) * division / 30.0
+    part = min(division - 1, int(part_position + 1e-10))
     if method == "navamsa":
         return navamsa_sign(value)
     if method == "hora":
