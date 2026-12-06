@@ -64,6 +64,8 @@ def calculate_tropical_longitudes(moment: datetime, ephemeris_path: str | Path) 
     """
     if not isinstance(moment, datetime) or moment.tzinfo is None or moment.utcoffset() is None:
         raise ValueError("moment must be a timezone-aware datetime")
+    if abs(float(latitude)) == 90.0:
+        raise ValueError("latitude at either geographic pole has no conventional ascendant")
     if not EPHEMERIS_START_YEAR <= moment.year <= EPHEMERIS_END_YEAR:
         raise ValueError(
             f"DE440s supports dates from {EPHEMERIS_START_YEAR} through {EPHEMERIS_END_YEAR}"
@@ -332,6 +334,8 @@ def ascendant_from_local_sidereal_time(local_sidereal_degrees: float,
             raise ValueError(f"{label} must be a finite number")
         if not lower <= value <= upper:
             raise ValueError(f"{label} is outside valid range")
+    if abs(float(latitude)) == 90.0:
+        raise ValueError("latitude at either geographic pole has no conventional ascendant")
     theta = radians(norm(float(local_sidereal_degrees)))
     phi = radians(float(latitude))
     epsilon = radians(float(obliquity_degrees))
