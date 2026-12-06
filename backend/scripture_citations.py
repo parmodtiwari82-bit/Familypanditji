@@ -53,12 +53,23 @@ def resolve_passages(query: str, registry: dict[str, Any],
     normalized_query = normalize_text(query)
     if not normalized_query:
         return []
-    source_by_id = {x.get("source_id"): x for x in registry.get("sources", [])
-                    if isinstance(x, dict)}
-    edition_by_id = {x.get("edition_id"): x for x in registry.get("editions", [])
-                     if isinstance(x, dict)}
-    artifact_by_id = {x.get("artifact_id"): x for x in manifest.get("artifacts", [])
-                      if isinstance(x, dict)}
+    source_records = [x for x in registry.get("sources", []) if isinstance(x, dict)]
+    edition_records = [x for x in registry.get("editions", []) if isinstance(x, dict)]
+    artifact_records = [x for x in manifest.get("artifacts", []) if isinstance(x, dict)]
+    # Ambiguous identifiers must never be resolved by silently taking the last
+    # record in a dictionary comprehension: that could attach a citation to the
+    # wrong source, edition, or acquired artifact.
+    for records, key in (
+        (source_records, "source_id"),
+        (edition_records, "edition_id"),
+        (artifact_records, "artifact_id"),
+    ):
+        identifiers = [record.get(key) for record in records if record.get(key)]
+        if len(identifiers) != len(set(identifiers)):
+            return []
+    source_by_id = {x.get("source_id"): x for x in source_records}
+    edition_by_id = {x.get("edition_id"): x for x in edition_records}
+    artifact_by_id = {x.get("artifact_id"): x for x in artifact_records}
     # Remove common question words before matching so natural-language questions
     # can retrieve a verse without requiring every grammatical word to occur in it.
     stop_words = {
