@@ -122,3 +122,16 @@ def test_vimshottari_periods_conserve_duration_and_have_contiguous_boundaries():
                 days_between(antardasha["start"], antardasha["end"]), abs=0.01
             )
             assert sum(item["active_at_birth"] for item in pratyantardashas) <= 1
+
+
+def test_vimshottari_assigns_all_exact_nakshatra_boundaries_to_new_lord():
+    from advanced_jyotish import calculate_vimshottari, DASHA_LORDS
+    from vedic_calc import NAKSHATRAS
+
+    span = 360.0 / 27.0
+    for index in range(27):
+        boundary = index * span
+        result = calculate_vimshottari(BIRTH, boundary)
+        assert result["birth_nakshatra"] == NAKSHATRAS[index]
+        assert result["birth_nakshatra_lord"] == DASHA_LORDS[index % 9]
+        assert result["nakshatra_progress_fraction"] == pytest.approx(0.0, abs=1e-8)
