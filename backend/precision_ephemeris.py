@@ -315,6 +315,31 @@ def calculate_panchang_limb_transitions(moment: datetime, ephemeris_path: str | 
             close()
 
 
+def ascendant_from_local_sidereal_time(local_sidereal_degrees: float,
+                                         latitude: float,
+                                         obliquity_degrees: float) -> float:
+    """Convert local apparent sidereal time and geographic latitude to tropical ascendant.
+
+    Inputs are degrees. This isolates the spherical astronomy transform so its
+    angular and coordinate invariants can be tested without loading an ephemeris.
+    """
+    for label, value, lower, upper in (
+        ("local sidereal angle", local_sidereal_degrees, -1e300, 1e300),
+        ("latitude", latitude, -90.0, 90.0),
+        ("obliquity", obliquity_degrees, 0.0, 90.0),
+    ):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
+            raise ValueError(f"{label} must be a finite number")
+        if not lower <= value <= upper:
+            raise ValueError(f"{label} is outside valid range")
+    theta = radians(norm(float(local_sidereal_degrees)))
+    phi = radians(float(latitude))
+    epsilon = radians(float(obliquity_degrees))
+    return norm(degrees(atan2(
+        -cos(theta), sin(theta) * cos(epsilon) + tan(phi) * sin(epsilon)
+    )))
+
+
 def calculate_tropical_ascendant(moment: datetime, latitude: float, longitude: float,
                                  ephemeris_path: str | Path) -> float:
     """Calculate tropical ascendant using Skyfield apparent Greenwich sidereal time.
@@ -355,14 +380,9 @@ def calculate_tropical_ascendant(moment: datetime, latitude: float, longitude: f
         local_sidereal_degrees = norm(float(instant.gast) * 15.0 + longitude)
         centuries = (jd(moment) - 2451545.0) / 36525.0
         obliquity = radians(23.439291 - 0.0130042 * centuries)
-        local_sidereal = radians(local_sidereal_degrees)
-        geographic_latitude = radians(latitude)
-        ascendant = degrees(atan2(
-            -cos(local_sidereal),
-            sin(local_sidereal) * cos(obliquity)
-            + tan(geographic_latitude) * sin(obliquity),
-        ))
-        return norm(ascendant)
+        return ascendant_from_local_sidereal_time(
+            local_sidereal_degrees, latitude, degrees(obliquity)
+        )
     finally:
         close = getattr(kernel, "close", None)
         if callable(close):
