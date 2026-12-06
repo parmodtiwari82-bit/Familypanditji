@@ -364,3 +364,35 @@ def test_ascendant_spherical_transform_rejects_invalid_inputs(
     from precision_ephemeris import ascendant_from_local_sidereal_time
     with pytest.raises(ValueError):
         ascendant_from_local_sidereal_time(sidereal, latitude, obliquity)
+
+
+
+def test_kundli_sidereal_planets_and_lagna_share_one_ayanamsa_transform():
+    moment = datetime(1982, 1, 1, 0, 30, tzinfo=timezone.utc)
+    tropical = {"Sun": 280.0, "Moon": 15.0, "Mars": 210.0}
+    expected = to_sidereal_longitudes(tropical, moment)
+    chart = calculate_kundli(
+        moment, 26.45, 80.33,
+        tropical_override=tropical,
+        ascendant_tropical_override=100.0,
+    )
+
+    # All D1 planetary longitudes, including the mean nodes, must use the
+    # same Lahiri offset as the shared astronomy adapter.
+    for body, longitude in expected.items():
+        assert chart["planets"][body]["longitude_degrees"] == pytest.approx(
+            longitude, abs=0.000051
+        )
+
+    expected_lagna = (100.0 - ayanamsa_lahiri_approx(moment)) % 360.0
+    assert chart["lagna"]["longitude_degrees"] == pytest.approx(
+        expected_lagna, abs=0.000051
+    )
+
+    # Every planet must appear in exactly the whole-sign house implied by
+    # its sidereal sign relative to the sidereal lagna sign.
+    lagna_sign = int(expected_lagna // 30)
+    for body, longitude in expected.items():
+        expected_house = ((int(longitude // 30) - lagna_sign) % 12) + 1
+        assert chart["planets"][body]["house"] == expected_house
+        assert body in chart["houses"][expected_house - 1]["planets"]
