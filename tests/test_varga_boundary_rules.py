@@ -171,3 +171,15 @@ def test_navamsa_each_3_degree_20_minute_boundary_enters_next_part(sign_index):
         boundary = sign_start + pada * navamsa_span
         assert navamsa_sign(boundary - 1e-8) == SIGNS[(start_sign + pada - 1) % 12]
         assert navamsa_sign(boundary) == SIGNS[(start_sign + pada) % 12]
+
+
+@pytest.mark.parametrize("sign_index", range(12))
+def test_saptamsa_each_segment_boundary_enters_next_part(sign_index):
+    sign_start = sign_index * 30.0
+    for part in range(1, 7):
+        boundary = sign_start + part * (30.0 / 7.0)
+        offset = 0 if sign_index % 2 == 0 else 6
+        before_expected = SIGNS[(sign_index + offset + part - 1) % 12]
+        at_expected = SIGNS[(sign_index + offset + part) % 12]
+        assert divisional_sign(boundary - 1e-8, 7, "saptamsa") == before_expected
+        assert divisional_sign(boundary, 7, "saptamsa") == at_expected
