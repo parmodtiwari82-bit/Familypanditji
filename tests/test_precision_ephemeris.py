@@ -314,3 +314,18 @@ def test_mean_rahu_ketu_daily_motion_is_retrograde_and_equal():
 
     assert rahu_speed == pytest.approx(-0.0529538083, abs=1e-8)
     assert ketu_speed == pytest.approx(rahu_speed, abs=1e-10)
+
+@pytest.mark.parametrize(
+    "moment,expected_degrees",
+    [
+        # Published Swiss Ephemeris Lahiri mean-ayanamsa reference values.
+        (datetime(2019, 1, 1, 12, 0, tzinfo=timezone.utc), 24 + 7 / 60 + 21.1353 / 3600),
+        (datetime(2020, 1, 1, 12, 0, tzinfo=timezone.utc), 24 + 8 / 60 + 11.3962 / 3600),
+    ],
+)
+def test_approximate_lahiri_matches_published_swiss_ephemeris_mean_reference_values(
+    moment, expected_degrees
+):
+    # Reference values are for 12:00 TT; UTC is within about 70 seconds here,
+    # far below the precision of this linear approximation.
+    assert ayanamsa_lahiri_approx(moment) == pytest.approx(expected_degrees, abs=0.00002)
