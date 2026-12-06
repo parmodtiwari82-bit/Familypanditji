@@ -83,9 +83,8 @@ def tropical_longitudes(dt: datetime) -> dict[str, float]:
         result[planet] = norm(degrees(atan2(p[1]-earth[1],p[0]-earth[0])))
     result["Sun"] = norm(degrees(atan2(-earth[1],-earth[0])))
     result["Moon"] = moon_longitude(d)
-    # Mean ascending lunar node (Rahu); Ketu is exactly opposite.
-    result["Rahu"] = norm(125.04452 - 0.0529538083*d)
-    result["Ketu"] = norm(result["Rahu"]+180)
+    # Keep the mean-node epoch and rate identical across both chart engines.
+    result["Rahu"], result["Ketu"] = mean_node_longitudes(dt)
     return result
 
 def mean_node_longitudes(dt: datetime) -> tuple[float, float]:
