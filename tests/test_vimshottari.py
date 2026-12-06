@@ -1,5 +1,7 @@
 from datetime import datetime
 
+import pytest
+
 from advanced_jyotish import calculate_vimshottari
 
 
@@ -153,3 +155,9 @@ def test_vimshottari_nakshatra_boundary_changes_lord_on_exact_boundary():
     assert at["birth_nakshatra"] == "भरणी"
     assert at["birth_nakshatra_lord"] == "Venus"
 
+
+
+@pytest.mark.parametrize("moon_longitude", [float("nan"), float("inf"), float("-inf"), "42.5", True, None])
+def test_vimshottari_rejects_invalid_moon_longitude(moon_longitude):
+    with pytest.raises(ValueError, match="longitude must be a finite number"):
+        calculate_vimshottari(datetime(2000, 1, 1), moon_longitude)
