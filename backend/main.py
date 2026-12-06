@@ -190,8 +190,8 @@ class AcharyaReviewSubmission(BaseModel):
 class BirthChartRequest(BaseModel):
     birth_date: str = Field(min_length=10, max_length=10)
     birth_time: str = Field(min_length=4, max_length=8)
-    latitude: float = Field(ge=-90, le=90)
-    longitude: float = Field(ge=-180, le=180)
+    latitude: float = Field(ge=-90, le=90, allow_inf_nan=False)
+    longitude: float = Field(ge=-180, le=180, allow_inf_nan=False)
     timezone: str = Field(default="Asia/Kolkata", min_length=3, max_length=64)
     engine: str = Field(default="auto", pattern="^(auto|approximate|jpl)$")
 
