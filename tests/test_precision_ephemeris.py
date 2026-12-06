@@ -153,10 +153,15 @@ def test_jpl_panchang_transitions_validate_scan_horizon(tmp_path):
         calculate_panchang_limb_transitions(datetime(2026, 11, 21, tzinfo=timezone.utc), tmp_path / "missing.bsp", max_hours=0)
 
 
-def test_jpl_ascendant_requires_timezone_aware_datetime(tmp_path):
+@pytest.mark.parametrize("bad_moment", [
+    datetime(2026, 11, 21),
+    None,
+    "2026-11-21T00:00:00Z",
+])
+def test_jpl_ascendant_requires_timezone_aware_datetime(tmp_path, bad_moment):
     from precision_ephemeris import calculate_tropical_ascendant
     with pytest.raises(ValueError, match="timezone-aware"):
-        calculate_tropical_ascendant(datetime(2026, 11, 21), 26.45, 80.33, tmp_path / "missing.bsp")
+        calculate_tropical_ascendant(bad_moment, 26.45, 80.33, tmp_path / "missing.bsp")
 
 
 @pytest.mark.parametrize("latitude,longitude", [
