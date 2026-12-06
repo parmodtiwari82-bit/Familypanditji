@@ -32,11 +32,12 @@ def navamsa_sign(longitude: float) -> str:
     from vedic_calc import SIGNS
     value = _validated_longitude(longitude)
     rashi = int(value // 30)
-    # Scale to an integer ninth-part index before flooring. The tiny
-    # epsilon compensates for binary floating-point values at exact 3°20′
-    # boundaries without shifting meaningfully pre-boundary longitudes.
-    pada_position = ((value % 30.0) * 9.0 / 30.0)
-    pada = min(8, int(pada_position + 1e-10))
+    # Use the decimal representation of the input to avoid binary-float
+    # rounding moving a longitude just below a 3°20′ boundary into the next
+    # Navamsa. No blanket epsilon: values on either side stay distinguishable.
+    from decimal import Decimal
+    pada_position = Decimal(str(value % 30.0)) * Decimal(9) / Decimal(30)
+    pada = min(8, int(pada_position))
     if rashi % 3 == 0:       # movable: begin from same sign
         start = rashi
     elif rashi % 3 == 1:     # fixed: begin from ninth sign
