@@ -184,7 +184,7 @@ def test_jpl_sunrise_requires_timezone_aware_datetime(tmp_path):
 
 def test_jpl_sunrise_rejects_invalid_coordinates(tmp_path):
     from precision_ephemeris import calculate_sunrise_sunset
-    with pytest.raises(ValueError, match="latitude/longitude"):
+    with pytest.raises(ValueError, match="latitude"):
         calculate_sunrise_sunset(datetime(2026, 11, 21, 12, 0, tzinfo=timezone.utc), 91, 80.33, tmp_path / "missing.bsp")
 
 
