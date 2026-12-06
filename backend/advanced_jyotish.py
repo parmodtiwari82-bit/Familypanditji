@@ -133,8 +133,8 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
 def divisional_sign(longitude: float, division: int, method: str) -> str:
     """Map a sidereal longitude to a classical varga sign for supported methods."""
     from vedic_calc import SIGNS
-    if isinstance(division, bool) or not isinstance(division, int) or division < 1 or division > 30:
-        raise ValueError("division must be an integer between 1 and 30")
+    if isinstance(division, bool) or not isinstance(division, int) or division < 1 or division > 60:
+        raise ValueError("division must be an integer between 1 and 60")
     value = _validated_longitude(longitude)
     rashi = int(value // 30)
     part = min(division - 1, int((value % 30) / (30.0 / division)))
@@ -156,6 +156,32 @@ def divisional_sign(longitude: float, division: int, method: str) -> str:
         target = (rashi + part) % 12 if rashi % 2 == 0 else (rashi + 8 + part) % 12
     elif method == "dwadasamsa":
         target = (rashi + part) % 12
+    elif method == "shodashamsa":
+        # D16: movable signs start from Aries, fixed from Leo, dual from Sagittarius.
+        starts = (0, 4, 8)
+        target = (starts[rashi % 3] + part) % 12
+    elif method == "vimshamsa":
+        # D20: movable signs start from Aries, fixed from Sagittarius, dual from Leo.
+        starts = (0, 8, 4)
+        target = (starts[rashi % 3] + part) % 12
+    elif method == "chaturvimshamsa":
+        # D24: odd signs start from Leo; even signs start from Cancer.
+        target = ((4 if rashi % 2 == 0 else 3) + part) % 12
+    elif method == "bhamsa":
+        # D27: movable signs start from Aries, fixed from Cancer, dual from Libra.
+        starts = (0, 3, 6)
+        target = (starts[rashi % 3] + part) % 12
+    elif method == "trimsamsa":
+        # Parashari unequal 5-part D30 scheme; return the sign owned by the segment lord.
+        degree = value % 30
+        if rashi % 2 == 0:  # odd rashi (Aries, Gemini, ...)
+            segments = ((5, 0), (10, 10), (18, 8), (25, 2), (30, 6))
+        else:               # even rashi (Taurus, Cancer, ...)
+            segments = ((5, 1), (12, 5), (20, 11), (25, 9), (30, 7))
+        target = next(sign for upper, sign in segments if degree < upper)
+    elif method == "shashtiamsa":
+        # D60: count from Aries in odd signs and from Libra in even signs.
+        target = ((0 if rashi % 2 == 0 else 6) + part) % 12
     else:
         raise ValueError("unsupported varga method")
     return SIGNS[target]
@@ -177,6 +203,12 @@ def calculate_divisional_charts(sidereal: dict[str, float]) -> dict:
         "d7_saptamsa": (7, "saptamsa"),
         "d10_dashamsa": (10, "dashamsa"),
         "d12_dwadasamsa": (12, "dwadasamsa"),
+        "d16_shodashamsa": (16, "shodashamsa"),
+        "d20_vimshamsa": (20, "vimshamsa"),
+        "d24_chaturvimshamsa": (24, "chaturvimshamsa"),
+        "d27_bhamsa": (27, "bhamsa"),
+        "d30_trimsamsa": (30, "trimsamsa"),
+        "d60_shashtiamsa": (60, "shashtiamsa"),
     }
     charts = {}
     for chart_id, (division, method) in specs.items():
