@@ -117,16 +117,16 @@ def test_trimsamsa_all_five_unequal_segments_for_both_sign_parities(sign_start, 
 
 
 @pytest.mark.parametrize(
-    "sign_start,expected_at_boundary",
+    "sign_start,boundaries,expected_at_boundary",
     [
-        (0.0, ["कुम्भ", "धनु", "मिथुन", "तुला"]),
-        (30.0, ["कन्या", "मीन", "मकर", "वृश्चिक"]),
+        (0.0, (5.0, 10.0, 18.0, 25.0), ["कुम्भ", "धनु", "मिथुन", "तुला"]),
+        (30.0, (5.0, 12.0, 20.0, 25.0), ["कन्या", "मीन", "मकर", "वृश्चिक"]),
     ],
 )
 def test_trimsamsa_exact_boundaries_enter_the_next_unequal_segment(
-    sign_start, expected_at_boundary
+    sign_start, boundaries, expected_at_boundary
 ):
-    for degree, expected in zip((5.0, 10.0, 18.0, 25.0), expected_at_boundary):
+    for degree, expected in zip(boundaries, expected_at_boundary):
         assert divisional_sign(sign_start + degree, 30, "trimsamsa") == expected
 
 
