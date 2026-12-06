@@ -212,13 +212,14 @@ def calculate_advanced_jyotish(local_birth: datetime, latitude: float, longitude
 
     uses_supplied_ephemeris = tropical_override is not None
     tropical = dict(tropical_override) if uses_supplied_ephemeris else tropical_longitudes(local_birth)
-    if uses_supplied_ephemeris:
-        # The JPL kernel provides planetary positions; lunar nodes use the documented mean-node model.
+    if "Moon" not in tropical:
+        raise ValueError("tropical positions must include Moon for Vimshottari calculation")
+    if uses_supplied_ephemeris and ("Rahu" not in tropical or "Ketu" not in tropical):
+        # JPL supplies planetary positions; calculate missing mean lunar nodes only
+        # when required. Avoid needless time conversion when both nodes are supplied.
         rahu, ketu = mean_node_longitudes(local_birth)
         tropical.setdefault("Rahu", rahu)
         tropical.setdefault("Ketu", ketu)
-    if "Moon" not in tropical:
-        raise ValueError("tropical positions must include Moon for Vimshottari calculation")
     ayan = ayanamsa_lahiri_approx(local_birth)
     sidereal = {name: norm(value - ayan) for name, value in tropical.items()}
     if ascendant_sidereal_override is not None:
