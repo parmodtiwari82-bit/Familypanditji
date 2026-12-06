@@ -2,7 +2,8 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from vedic_calc import (calculate_kundli, jd, ayanamsa_lahiri_approx,\n                        tropical_longitudes as low_precision_tropical_longitudes)
+from vedic_calc import (calculate_kundli, jd, ayanamsa_lahiri_approx,
+                        tropical_longitudes as low_precision_tropical_longitudes)
 
 from precision_ephemeris import (
     calculate_tropical_longitudes,
