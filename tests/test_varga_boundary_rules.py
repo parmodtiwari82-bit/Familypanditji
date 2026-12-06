@@ -7,8 +7,8 @@ from vedic_calc import SIGNS
 
 @pytest.mark.parametrize("longitude,expected", [
     (0.0, "मेष"), (3.333333333333333, "मेष"),
-    (3.333333333333334, "वृषभ"), (30.0, "वृषभ"),
-    (30.0 + 3.333333333333334, "मकर"),
+    (3.333333333333334, "वृषभ"), (30.0, "मकर"),
+    (30.0 + 3.333333333333334, "कुम्भ"),
     (359.999999, "मीन"),
 ])
 def test_navamsa_sign_segment_boundaries(longitude, expected):
