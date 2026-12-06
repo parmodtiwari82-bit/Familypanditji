@@ -64,11 +64,16 @@ def _subperiods(start: datetime, parent_lord: str, parent_years: float,
     """Return mathematically proportional Antardasha (depth 1) or Pratyantardasha (depth 2)."""
     first_index = DASHA_LORDS.index(parent_lord)
     cursor = start
+    parent_end = start + timedelta(days=parent_years * YEAR_DAYS)
     result = []
     for offset in range(9):
         lord = DASHA_LORDS[(first_index + offset) % 9]
         years = parent_years * DASHA_YEARS[lord] / DASHA_TOTAL
-        end = cursor + timedelta(days=years * YEAR_DAYS)
+        # Pin the final subperiod to the exact parent endpoint. Repeated
+        # floating-point day additions can otherwise accumulate microsecond
+        # drift and leave the last child slightly short of its parent.
+        end = (parent_end if offset == 8
+               else cursor + timedelta(days=years * YEAR_DAYS))
         item = _period_record(lord, cursor, end, years, birth)
         if depth == 1:
             item["pratyantardashas"] = _subperiods(cursor, lord, years, birth, 2)
