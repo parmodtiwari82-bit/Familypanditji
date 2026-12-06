@@ -76,6 +76,42 @@ def test_kundli_rejects_naive_birth_datetime():
         calculate_kundli(datetime(1982, 1, 1, 0, 30), 26.45, 80.33)
 
 
+def test_kundli_whole_sign_houses_are_complete_and_consistent():
+    moment = datetime(1982, 1, 1, 0, 30, tzinfo=timezone.utc)
+    chart = calculate_kundli(
+        moment, 26.45, 80.33,
+        tropical_override={"Sun": 280.0, "Moon": 15.0, "Mars": 210.0},
+        ascendant_tropical_override=100.0,
+    )
+    assert len(chart["houses"]) == 12
+    assert [house["number"] for house in chart["houses"]] == list(range(1, 13))
+    assert len({house["rashi"] for house in chart["houses"]}) == 12
+    assert set(chart["planets"]) == {"Sun", "Moon", "Mars", "Rahu", "Ketu"}
+    for name, planet in chart["planets"].items():
+        assert 0.0 <= planet["longitude_degrees"] < 360.0
+        assert 1 <= planet["house"] <= 12
+        assert name in chart["houses"][planet["house"] - 1]["planets"]
+    for house in chart["houses"]:
+        for name in house["planets"]:
+            assert chart["planets"][name]["house"] == house["number"]
+
+
+def test_kundli_normalizes_wrapped_tropical_and_ascendant_longitudes():
+    moment = datetime(1982, 1, 1, 0, 30, tzinfo=timezone.utc)
+    normal = calculate_kundli(
+        moment, 26.45, 80.33,
+        tropical_override={"Sun": 10.0},
+        ascendant_tropical_override=20.0,
+    )
+    wrapped = calculate_kundli(
+        moment, 26.45, 80.33,
+        tropical_override={"Sun": 370.0},
+        ascendant_tropical_override=380.0,
+    )
+    assert wrapped["lagna"] == normal["lagna"]
+    assert wrapped["planets"]["Sun"] == normal["planets"]["Sun"]
+
+
 @pytest.mark.parametrize("bad_value", [float("nan"), float("inf"), float("-inf"), True, "120.0", None])
 def test_kundli_rejects_invalid_planetary_override(bad_value):
     moment = datetime(1982, 1, 1, 0, 30, tzinfo=timezone.utc)
