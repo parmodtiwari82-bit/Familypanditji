@@ -1025,6 +1025,7 @@ def test_jpl_mode_uses_injected_ephemeris_positions_and_labels_remaining_approxi
         "Mars": 50.0, "Jupiter": 60.0, "Saturn": 70.0,
     })
     monkeypatch.setattr(main, "calculate_tropical_ascendant", lambda moment, lat, lon, path: 123.4)
+    monkeypatch.setattr(main, "calculate_tropical_longitude_speeds", lambda moment, path: {"Sun": 1.0, "Moon": 13.0, "Mercury": 1.2, "Venus": 1.0, "Mars": 0.5, "Jupiter": 0.1, "Saturn": 0.05, "Rahu": -0.052954, "Ketu": -0.052954})
     response = client.post("/api/kundli/calculate", json={
         "birth_date": "1990-12-10", "birth_time": "00:40",
         "latitude": 26.45, "longitude": 80.33, "timezone": "Asia/Kolkata",
@@ -1552,6 +1553,7 @@ def test_jpl_kundli_and_advanced_endpoints_wire_ephemeris_and_ascendant(monkeypa
         backend_main, "resolve_ascendant",
         lambda moment, latitude, longitude, info: 45.0,
     )
+    monkeypatch.setattr(backend_main, "calculate_tropical_longitude_speeds", lambda moment, path: {"Sun": 1.0, "Moon": 13.0, "Mercury": 1.2, "Venus": 1.0, "Mars": 0.5, "Jupiter": 0.1, "Saturn": 0.05, "Rahu": -0.052954, "Ketu": -0.052954})
     payload = {
         "birth_date": "2001-04-15",
         "birth_time": "06:20",
