@@ -7,10 +7,36 @@ from vedic_calc import (calculate_kundli, jd, ayanamsa_lahiri_approx,
 
 from precision_ephemeris import (
     calculate_tropical_longitudes,
+    signed_angular_difference,
+    longitude_motion_state,
     mean_node_longitudes,
     to_sidereal_longitudes,
     BODY_KEYS,
 )
+
+
+@pytest.mark.parametrize(
+    "start,end,expected",
+    [(359.0, 1.0, 2.0), (1.0, 359.0, -2.0), (10.0, 15.5, 5.5),
+     (15.5, 10.0, -5.5), (0.0, 180.0, -180.0)],
+)
+def test_signed_angular_difference_handles_wraparound(start, end, expected):
+    assert signed_angular_difference(end, start) == pytest.approx(expected)
+
+
+@pytest.mark.parametrize(
+    "speed,state",
+    [(0.25, "direct"), (0.0, "stationary"), (0.00005, "stationary"),
+     (-0.00005, "stationary"), (-0.25, "retrograde")],
+)
+def test_longitude_motion_state_classification(speed, state):
+    assert longitude_motion_state(speed) == state
+
+
+@pytest.mark.parametrize("bad_speed", [float("nan"), float("inf"), True, "0.2"])
+def test_longitude_motion_state_rejects_invalid_speed(bad_speed):
+    with pytest.raises(ValueError, match="finite number"):
+        longitude_motion_state(bad_speed)
 
 
 def test_mean_lunar_nodes_are_opposite_and_normalized():
