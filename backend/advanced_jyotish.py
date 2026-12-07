@@ -102,7 +102,13 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
     # Derive the fractional position from the same boundary-adjusted value
     # used to select nak_index. This avoids undefined Decimal intermediates and
     # keeps exact-boundary classification consistent with the chosen nakshatra.
-    progress = max(0.0, min(1.0, nak_position - nak_index))
+    # Keep the tiny boundary tolerance out of the elapsed fraction: otherwise
+    # an exact-boundary Moon is treated as slightly progressed and shifts the
+    # full Mahadasha origin by a few microseconds before birth.
+    progress = max(
+        0.0,
+        min(1.0, (moon - nak_index * NAKSHATRA_SPAN) / NAKSHATRA_SPAN),
+    )
     first_lord = DASHA_LORDS[lord_index]
     first_balance = DASHA_YEARS[first_lord] * (1.0 - progress)
     elapsed_first_years = DASHA_YEARS[first_lord] - first_balance
