@@ -205,3 +205,14 @@ def test_vimshottari_birth_balance_and_full_cycle_dates_are_contiguous():
                 assert pratyantardashas[-1]["end"] == ad["end"]
                 total_pd = sum(x["duration_years_approx"] for x in pratyantardashas)
                 assert abs(total_pd - ad["duration_years_approx"]) < 0.0001
+
+def test_vimshottari_progress_is_defined_and_consistent_for_all_nakshatras():
+    """Regression: every valid Moon longitude must calculate without NameError."""
+    from advanced_jyotish import NAKSHATRA_SPAN
+
+    birth = datetime(2000, 1, 1, 0, 0)
+    for index in range(27):
+        start = index * NAKSHATRA_SPAN
+        result = calculate_vimshottari(birth, start + NAKSHATRA_SPAN * 0.25)
+        assert result["birth_nakshatra_lord"]
+        assert result["nakshatra_progress_fraction"] == 0.25
