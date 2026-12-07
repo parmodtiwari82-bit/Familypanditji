@@ -99,11 +99,10 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
     nak_position = (moon + 1e-12) / NAKSHATRA_SPAN
     nak_index = min(26, int(nak_position))
     lord_index = nak_index % 9
-    progress = float(
-        (moon_decimal - Decimal(nak_index) * nakshatra_span_decimal)
-        / nakshatra_span_decimal
-    )
-    progress = max(0.0, min(1.0, progress))
+    # Derive the fractional position from the same boundary-adjusted value
+    # used to select nak_index. This avoids undefined Decimal intermediates and
+    # keeps exact-boundary classification consistent with the chosen nakshatra.
+    progress = max(0.0, min(1.0, nak_position - nak_index))
     first_lord = DASHA_LORDS[lord_index]
     first_balance = DASHA_YEARS[first_lord] * (1.0 - progress)
     elapsed_first_years = DASHA_YEARS[first_lord] - first_balance
