@@ -176,13 +176,21 @@ def test_every_nakshatra_boundary_switches_only_at_the_boundary(boundary_index):
 
 
 def test_vimshottari_lord_sequence_for_all_27_nakshatra_boundaries():
-    from advanced_jyotish import DASHA_LORDS, NAKSHATRA_SPAN
+    from advanced_jyotish import DASHA_LORDS, DASHA_YEARS, NAKSHATRA_SPAN
     birth = datetime(2000, 1, 1, 0, 0)
     for index in range(27):
         longitude = index * NAKSHATRA_SPAN
         result = calculate_vimshottari(birth, longitude)
-        assert result["birth_nakshatra_lord"] == DASHA_LORDS[index % 9]
-        assert result["mahadasha_periods"][0]["lord"] == DASHA_LORDS[index % 9]
+        first = result["mahadasha_periods"][0]
+        expected_lord = DASHA_LORDS[index % 9]
+        assert result["birth_nakshatra_lord"] == expected_lord
+        assert first["lord"] == expected_lord
+        # An exact Nakshatra boundary means zero elapsed progress: the full
+        # birth Mahadasha must begin at birth, with no floating-point time drift.
+        assert first["full_start"] == birth.isoformat()
+        assert first["start"] == birth.isoformat()
+        assert first["duration_years_approx"] == DASHA_YEARS[expected_lord]
+        assert first["antardashas"][0]["start"] == birth.isoformat()
 
 
 def test_vimshottari_birth_balance_and_full_cycle_dates_are_contiguous():
