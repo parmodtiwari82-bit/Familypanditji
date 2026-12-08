@@ -9,6 +9,7 @@ from vedic_calc import (calculate_kundli, jd, ayanamsa_lahiri_approx,
 
 from precision_ephemeris import (
     calculate_tropical_longitudes,
+    ascendant_from_local_sidereal_time,
     signed_angular_difference,
     longitude_motion_state,
     mean_node_longitudes,
@@ -466,3 +467,28 @@ def test_nakshatra_transition_immediately_before_and_at_boundary(boundary_index)
 def test_nakshatra_name_rejects_invalid_longitude(bad_longitude):
     with pytest.raises(ValueError, match="finite number"):
         nakshatra_name(bad_longitude)
+
+
+@pytest.mark.parametrize("sidereal_angle,expected", [
+    (0.0, 270.0), (90.0, 0.0), (180.0, 90.0), (270.0, 180.0),
+])
+def test_ascendant_spherical_transform_zero_obliquity_reference(sidereal_angle, expected):
+    # With zero obliquity the transform reduces exactly to LST - 90 degrees,
+    # independent of latitude. This is a mathematical invariant, not an
+    # ephemeris-based real-sky accuracy claim.
+    for latitude in (-66.0, -23.5, 0.0, 26.45, 66.0):
+        assert ascendant_from_local_sidereal_time(
+            sidereal_angle, latitude, 0.0
+        ) == pytest.approx(expected)
+
+
+def test_ascendant_transform_is_invariant_under_full_sidereal_turn():
+    base = ascendant_from_local_sidereal_time(123.456, 26.45, 23.4)
+    shifted = ascendant_from_local_sidereal_time(483.456, 26.45, 23.4)
+    assert shifted == pytest.approx(base, abs=1e-10)
+
+
+@pytest.mark.parametrize("latitude", [-90.0, 90.0])
+def test_ascendant_transform_rejects_geographic_poles(latitude):
+    with pytest.raises(ValueError, match="geographic pole"):
+        ascendant_from_local_sidereal_time(120.0, latitude, 23.4)
