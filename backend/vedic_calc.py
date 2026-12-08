@@ -115,8 +115,16 @@ def nakshatra_pada(lon: float) -> int:
     """Return the quarter (1–4) of the 27-fold nakshatra division."""
     if isinstance(lon, bool) or not isinstance(lon, (int, float)) or not isfinite(lon):
         raise ValueError("longitude must be a finite number")
+    value = norm(float(lon))
     pada_span = 360.0 / 108.0
-    return min(4, int(norm(float(lon)) / pada_span) % 4 + 1)
+    # Compare the input against explicit representable boundaries. Dividing
+    # by a repeating binary float can round the immediately preceding value
+    # up to the next pada at some boundaries.
+    completed_boundaries = sum(
+        1 for boundary_index in range(1, 108)
+        if value >= boundary_index * pada_span
+    )
+    return completed_boundaries % 4 + 1
 
 def solar_event(day: date, latitude: float, longitude: float, sunrise: bool) -> str | None:
     # NOAA simplified sunrise/sunset calculation; UTC result converted by caller.
