@@ -10,6 +10,7 @@ from vedic_calc import (calculate_kundli, jd, ayanamsa_lahiri_approx,
 from precision_ephemeris import (
     calculate_tropical_longitudes,
     ascendant_from_local_sidereal_time,
+    midheaven_from_local_sidereal_time,
     signed_angular_difference,
     longitude_motion_state,
     mean_node_longitudes,
@@ -690,3 +691,30 @@ def test_whole_sign_house_assignment_rejects_invalid_longitudes(planet, lagna):
 
     with pytest.raises(ValueError):
         whole_sign_house_number(planet, lagna)
+
+
+
+@pytest.mark.parametrize("lst,expected", [
+    (0.0, 0.0), (90.0, 90.0), (180.0, 180.0), (270.0, 270.0),
+    (360.0, 0.0), (-90.0, 270.0),
+])
+def test_midheaven_zero_obliquity_tracks_local_sidereal_angle(lst, expected):
+    assert midheaven_from_local_sidereal_time(lst, 0.0) == pytest.approx(expected)
+
+
+def test_midheaven_is_normalized_and_changes_with_obliquity():
+    value = midheaven_from_local_sidereal_time(45.0, 23.4)
+    assert 0.0 <= value < 360.0
+    assert value != pytest.approx(45.0)
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), True, "20", None])
+def test_midheaven_rejects_invalid_sidereal_angle(bad):
+    with pytest.raises(ValueError, match="finite number"):
+        midheaven_from_local_sidereal_time(bad, 23.4)
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), True, "23", None])
+def test_midheaven_rejects_invalid_obliquity(bad):
+    with pytest.raises(ValueError, match="finite number"):
+        midheaven_from_local_sidereal_time(45.0, bad)
