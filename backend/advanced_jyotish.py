@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from math import floor, isfinite
 
-from vedic_calc import NAKSHATRAS, norm, nakshatra_name, tropical_longitudes, ayanamsa_lahiri_approx, mean_node_longitudes
+from vedic_calc import NAKSHATRAS, norm, nakshatra_name, nakshatra_pada, tropical_longitudes, ayanamsa_lahiri_approx, mean_node_longitudes
 
 DASHA_LORDS = ["Ketu", "Venus", "Sun", "Moon", "Mars", "Rahu", "Jupiter", "Saturn", "Mercury"]
 DASHA_YEARS = {"Ketu": 7, "Venus": 20, "Sun": 6, "Moon": 10, "Mars": 7,
@@ -267,6 +267,8 @@ def calculate_divisional_charts(sidereal: dict[str, float]) -> dict:
             planet: {
                 "rashi": sign_name(longitude),
                 "source_longitude_degrees": round(norm(longitude), 4),
+                "nakshatra": nakshatra_name(norm(longitude)),
+                "nakshatra_pada": nakshatra_pada(norm(longitude)),
             }
             for planet, longitude in sidereal.items()
         }
@@ -332,6 +334,7 @@ def calculate_advanced_jyotish(local_birth: datetime, latitude: float, longitude
             "longitude_degrees": round(value, 4),
             "rashi": navamsa_sign(value),
             "nakshatra": nakshatra_name(value),
+            "nakshatra_pada": nakshatra_pada(value),
         }
         for name, value in sidereal.items()
     }
