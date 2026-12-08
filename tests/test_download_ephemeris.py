@@ -35,8 +35,8 @@ def test_ephemeris_downloader_uses_skyfield_loader_directory(monkeypatch, tmp_pa
 
     namespace = _load_script()
     payload = b"x" * 1_000_001
-    namespace["EXPECTED_BYTES"] = len(payload)
-    namespace["EXPECTED_SHA256"] = hashlib.sha256(payload).hexdigest()
+    namespace["main"].__globals__["EXPECTED_BYTES"] = len(payload)
+    namespace["main"].__globals__["EXPECTED_SHA256"] = hashlib.sha256(payload).hexdigest()
     assert namespace["main"]() == 0
     assert calls == {"directory": str(tmp_path.resolve()), "filename": "de440s.bsp"}
     assert (tmp_path / "de440s.bsp").read_bytes() == payload
@@ -71,8 +71,8 @@ def test_ephemeris_downloader_rejects_and_removes_corrupt_download(monkeypatch, 
     monkeypatch.setitem(sys.modules, "skyfield.api", api)
     monkeypatch.setattr(sys, "argv", ["download_ephemeris.py", "--directory", str(tmp_path)])
     namespace = _load_script()
-    namespace["EXPECTED_BYTES"] = 20
-    namespace["EXPECTED_SHA256"] = hashlib.sha256(b"valid kernel payload").hexdigest()
+    namespace["main"].__globals__["EXPECTED_BYTES"] = 20
+    namespace["main"].__globals__["EXPECTED_SHA256"] = hashlib.sha256(b"valid kernel payload").hexdigest()
 
     try:
         namespace["main"]()
