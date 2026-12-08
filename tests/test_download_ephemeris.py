@@ -47,8 +47,8 @@ def test_ephemeris_downloader_skips_only_checksum_verified_existing_file(monkeyp
     payload = b"verified kernel bytes"
     path.write_bytes(payload)
     namespace = _load_script()
-    namespace["EXPECTED_BYTES"] = len(payload)
-    namespace["EXPECTED_SHA256"] = hashlib.sha256(payload).hexdigest()
+    namespace["main"].__globals__["EXPECTED_BYTES"] = len(payload)
+    namespace["main"].__globals__["EXPECTED_SHA256"] = hashlib.sha256(payload).hexdigest()
     monkeypatch.setattr(sys, "argv", ["download_ephemeris.py", "--directory", str(tmp_path)])
     assert namespace["main"]() == 0
     assert path.read_bytes() == payload
