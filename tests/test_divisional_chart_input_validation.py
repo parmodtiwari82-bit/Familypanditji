@@ -25,7 +25,7 @@ def test_divisional_charts_reject_invalid_source_longitudes(longitude):
 
 def test_divisional_charts_preserve_valid_source_body_set():
     result = calculate_divisional_charts({"Sun": 0.0, "Moon": 359.9999})
-    assert set(result) == {"d2_hora", "d3_drekkana", "d4_chaturthamsa", "d7_saptamsa", "d9_navamsa", "d10_dashamsa", "d12_dwadasamsa", "d16_shodashamsa", "d20_vimshamsa", "d24_chaturvimshamsa", "d27_bhamsa", "d30_trimsamsa", "d60_shashtiamsa"}
+    assert set(result) == {"d1_rashi", "d2_hora", "d3_drekkana", "d4_chaturthamsa", "d7_saptamsa", "d9_navamsa", "d10_dashamsa", "d12_dwadasamsa", "d16_shodashamsa", "d20_vimshamsa", "d24_chaturvimshamsa", "d27_bhamsa", "d30_trimsamsa", "d40_khavedamsa", "d45_akshavedamsa", "d60_shashtiamsa"}
     assert all(set(chart) == {"Sun", "Moon"} for chart in result.values())
 
 
@@ -47,7 +47,7 @@ def test_divisional_charts_preserve_valid_source_body_set():
         (5.0, 30, "trimsamsa", "कुम्भ"),
         (30.0, 30, "trimsamsa", "वृषभ"),
         (0.0, 60, "shashtiamsa", "मेष"),
-        (30.0, 60, "shashtiamsa", "वृषभ"),
+        (30.0, 60, "shashtiamsa", "तुला"),
     ],
 )
 def test_additional_varga_start_signs_and_trimsamsa_boundaries(
@@ -75,10 +75,11 @@ def test_trimsamsa_uses_next_lord_at_each_unequal_segment_boundary(longitude, ex
 def test_shashtiamsa_maps_all_sixty_parts_in_all_twelve_signs():
     from vedic_calc import SIGNS
 
-    # Exhaustively verify all 720 sign/part combinations. Every 0.5-degree
-    # segment advances one sign from its occupied natal sign, regardless of parity.
+    # Exhaustively verify all 720 sign/part combinations using the
+    # Parashari odd/even starting signs: Aries for odd, Libra for even.
     for natal_sign in range(12):
+        first_sign = 0 if natal_sign % 2 == 0 else 6
         for part in range(60):
             longitude = natal_sign * 30.0 + part * 0.5
-            expected = SIGNS[(natal_sign + part) % 12]
+            expected = SIGNS[(first_sign + part) % 12]
             assert divisional_sign(longitude, 60, "shashtiamsa") == expected

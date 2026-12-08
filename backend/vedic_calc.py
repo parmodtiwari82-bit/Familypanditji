@@ -26,6 +26,25 @@ PLANET_ELEMENTS = {
 def norm(x: float) -> float:
     return x % 360.0
 
+
+def whole_sign_house_number(planet_sidereal_longitude: float,
+                            lagna_sidereal_longitude: float) -> int:
+    """Return the classical whole-sign house number for a sidereal longitude.
+
+    This is deliberately not Bhava Chalit: every 30-degree sign is one house,
+    with the Lagna sign as the first house.
+    """
+    for label, value in (
+        ("planet sidereal longitude", planet_sidereal_longitude),
+        ("Lagna sidereal longitude", lagna_sidereal_longitude),
+    ):
+        if (isinstance(value, bool) or not isinstance(value, (int, float))
+                or not isfinite(value)):
+            raise ValueError(f"{label} must be a finite number")
+    planet_sign = int(norm(float(planet_sidereal_longitude)) // 30)
+    lagna_sign = int(norm(float(lagna_sidereal_longitude)) // 30)
+    return ((planet_sign - lagna_sign) % 12) + 1
+
 def jd(dt: datetime) -> float:
     """Convert an explicit timezone-aware instant to Julian Date (UTC)."""
     if not isinstance(dt, datetime) or dt.tzinfo is None or dt.utcoffset() is None:
@@ -108,8 +127,34 @@ def ayanamsa_lahiri_approx(dt: datetime) -> float:
 def sign_name(lon: float) -> str:
     return SIGNS[int(norm(lon)//30)]
 
+def nakshatra_index(lon: float) -> int:
+    """Return the 0-based nakshatra index using explicit angular boundaries."""
+    if isinstance(lon, bool) or not isinstance(lon, (int, float)) or not isfinite(lon):
+        raise ValueError("longitude must be a finite number")
+    value = norm(float(lon))
+    return min(26, sum(
+        1 for boundary_index in range(1, 27)
+        if value >= boundary_index * 40.0 / 3.0
+    ))
+
+
 def nakshatra_name(lon: float) -> str:
-    return NAKSHATRAS[int(norm(lon)/(360/27))]
+    return NAKSHATRAS[nakshatra_index(lon)]
+
+def nakshatra_pada(lon: float) -> int:
+    """Return the quarter (1–4) of the 27-fold nakshatra division."""
+    if isinstance(lon, bool) or not isinstance(lon, (int, float)) or not isfinite(lon):
+        raise ValueError("longitude must be a finite number")
+    value = norm(float(lon))
+    pada_span = 360.0 / 108.0
+    # Compare the input against explicit representable boundaries. Dividing
+    # by a repeating binary float can round the immediately preceding value
+    # up to the next pada at some boundaries.
+    completed_boundaries = sum(
+        1 for boundary_index in range(1, 108)
+        if value >= boundary_index * pada_span
+    )
+    return completed_boundaries % 4 + 1
 
 def solar_event(day: date, latitude: float, longitude: float, sunrise: bool) -> str | None:
     # NOAA simplified sunrise/sunset calculation; UTC result converted by caller.
@@ -140,16 +185,29 @@ def acos_safe(x: float) -> float:
     from math import acos
     return acos(max(-1,min(1,x)))
 
+def _angular_segment_index(angle: float, segment_count: int) -> int:
+    """Classify a normalized angle using explicit half-open segment boundaries."""
+    if isinstance(segment_count, bool) or not isinstance(segment_count, int) or segment_count < 1:
+        raise ValueError("segment_count must be a positive integer")
+    if isinstance(angle, bool) or not isinstance(angle, (int, float)) or not isfinite(angle):
+        raise ValueError("angle must be a finite number")
+    value = norm(float(angle))
+    return min(segment_count - 1, sum(
+        1 for boundary_index in range(1, segment_count)
+        if value >= boundary_index * (360.0 / segment_count)
+    ))
+
+
 def _panchang_indices(moment: datetime, tropical_override: dict[str, float] | None = None) -> dict[str, int]:
     """Return the four moving Panchang limb indices at a timezone-aware instant."""
     longs = tropical_override or tropical_longitudes(moment)
     ayan = ayanamsa_lahiri_approx(moment)
     moon_sun = norm(longs["Moon"] - longs["Sun"])
     return {
-        "tithi": min(29, int(moon_sun / 12.0)),
-        "nakshatra": int(norm(longs["Moon"] - ayan) / (360.0 / 27.0)),
-        "yoga": int(norm(longs["Sun"] + longs["Moon"] - 2.0 * ayan) / (360.0 / 27.0)),
-        "karana": min(59, int(moon_sun / 6.0)),
+        "tithi": _angular_segment_index(moon_sun, 30),
+        "nakshatra": nakshatra_index(norm(longs["Moon"] - ayan)),
+        "yoga": nakshatra_index(norm(longs["Sun"] + longs["Moon"] - 2.0 * ayan)),
+        "karana": _angular_segment_index(moon_sun, 60),
     }
 
 
@@ -187,9 +245,10 @@ def calculate_panchang(local_dt: datetime, latitude: float, longitude: float,
                        tropical_override: dict[str, float] | None = None) -> dict:
     longs = tropical_override or tropical_longitudes(local_dt)
     moon_sun = norm(longs["Moon"]-longs["Sun"])
-    tithi_index = min(29, int(moon_sun/12))
-    yoga_index = int(norm(longs["Sun"]+longs["Moon"]-2*ayanamsa_lahiri_approx(local_dt))/(360/27))
-    karana_index = int(moon_sun/6)
+    ayan = ayanamsa_lahiri_approx(local_dt)
+    tithi_index = _angular_segment_index(moon_sun, 30)
+    yoga_index = nakshatra_index(norm(longs["Sun"] + longs["Moon"] - 2 * ayan))
+    karana_index = _angular_segment_index(moon_sun, 60)
     if karana_index == 0:
         karana = "किंस्तुघ्न"
     elif karana_index >= 57:
@@ -203,10 +262,11 @@ def calculate_panchang(local_dt: datetime, latitude: float, longitude: float,
     return {
         "date": local_dt.date().isoformat(), "weekday": weekday,
         "tithi": TITHIS[tithi_index], "tithi_number": tithi_index+1,
-        "nakshatra": nakshatra_name(norm(longs["Moon"]-ayanamsa_lahiri_approx(local_dt))),
+        "nakshatra": nakshatra_name(norm(longs["Moon"] - ayan)),
+        "nakshatra_pada": nakshatra_pada(norm(longs["Moon"] - ayan)),
         "yoga": YOGAS[yoga_index], "karana": karana,
-        "moon_sign": sign_name(norm(longs["Moon"]-ayanamsa_lahiri_approx(local_dt))),
-        "sun_sign": sign_name(norm(longs["Sun"]-ayanamsa_lahiri_approx(local_dt))),
+        "moon_sign": sign_name(norm(longs["Moon"] - ayan)),
+        "sun_sign": sign_name(norm(longs["Sun"] - ayan)),
         "sunrise": datetime.fromisoformat(sunrise_utc).astimezone(tz).isoformat() if sunrise_utc else None,
         "sunset": datetime.fromisoformat(sunset_utc).astimezone(tz).isoformat() if sunset_utc else None,
         "limb_ends_at": ({
@@ -263,7 +323,7 @@ def calculate_kundli(local_dt: datetime, latitude: float, longitude: float,
     eps = radians(23.439291 - .0130042*T)
     lat = radians(latitude)
     asc = (norm(ascendant_tropical_override) if ascendant_tropical_override is not None
-           else norm(degrees(atan2(-cos(lst), sin(lst)*cos(eps)+tan(lat)*sin(eps)))))
+           else norm(degrees(atan2(-cos(lst), sin(lst)*cos(eps)+tan(lat)*sin(eps))) + 180.0))
     asc_sidereal = norm(asc-ayan)
     lagna_sign_index = int(asc_sidereal // 30)
     planets = {}
@@ -272,12 +332,12 @@ def calculate_kundli(local_dt: datetime, latitude: float, longitude: float,
         for house_number in range(1, 13)
     ]
     for name, value in sidereal.items():
-        planet_sign_index = int(norm(value) // 30)
-        house_number = ((planet_sign_index - lagna_sign_index) % 12) + 1
+        house_number = whole_sign_house_number(value, asc_sidereal)
         planets[name] = {
             "longitude_degrees": round(value, 4),
             "rashi": sign_name(value),
             "nakshatra": nakshatra_name(value),
+            "nakshatra_pada": nakshatra_pada(value),
             "house": house_number,
         }
         houses[house_number - 1]["planets"].append(name)
@@ -287,17 +347,42 @@ def calculate_kundli(local_dt: datetime, latitude: float, longitude: float,
         "lagna": {"longitude_degrees": round(asc_sidereal,4), "rashi": sign_name(asc_sidereal)},
         "planets": planets,
         "houses": houses,
-        "house_system": ("whole_sign_from_skyfield_apparent_sidereal_time_approximate_obliquity" if ascendant_tropical_override is not None else "whole_sign_from_approximate_ascendant"),
-        "ascendant_calculation": ("Skyfield_apparent_GMST_plus_approximate_obliquity" if ascendant_tropical_override is not None else "approximate_GMST_and_obliquity"),
+        "house_system": ("whole_sign_from_skyfield_apparent_sidereal_time_approximate_obliquity_rising_ascendant" if ascendant_tropical_override is not None else "whole_sign_from_approximate_GMST_and_obliquity_rising_ascendant"),
+        "ascendant_calculation": ("Skyfield_apparent_GAST_plus_approximate_obliquity_eastern_horizon_rising_intersection" if ascendant_tropical_override is not None else "approximate_GMST_and_obliquity_eastern_horizon_rising_intersection"),
         "calculation": ("JPL_DE440s_planetary_positions_with_Skyfield_sidereal_time_and_approximate_Vedic_conventions" if tropical_override is not None else "free_low_precision_orbital_approximation"),
         "accuracy_note_hi": ("ग्रहों की स्थिति JPL DE440s और लग्न का sidereal time Skyfield से लिया गया है; अयनांश व obliquity अभी अनुमानित हैं। जन्म समय में कुछ मिनट का अंतर लग्न बदल सकता है। इसे प्रमाणित कुंडली न मानें; योग्य ज्योतिषाचार्य से सत्यापन आवश्यक है।" if tropical_override is not None else "यह निःशुल्क प्रारंभिक जन्मकुंडली गणना है, प्रमाणित ज्योतिषीय पंचांग/Swiss Ephemeris स्तर की सटीकता का दावा नहीं। जन्म समय में कुछ मिनट का अंतर लग्न बदल सकता है। दशा, वर्ग कुंडली, वक्री/अस्त स्थिति और मुहूर्त के लिए अलग सत्यापित गणना व आचार्य समीक्षा आवश्यक है।"),
     }
 
 def parse_local_datetime(day: str, clock: str, timezone_name: str) -> datetime:
+    """Parse a local wall-clock birth time without silently guessing at DST changes."""
     try:
         zone = ZoneInfo(timezone_name)
         parsed_day = date.fromisoformat(day)
         parsed_time = time.fromisoformat(clock)
+        if parsed_time.tzinfo is not None:
+            raise ValueError("clock must be a local wall-clock time without a UTC offset")
     except (ValueError, ZoneInfoNotFoundError) as exc:
         raise ValueError("Use valid ISO date, local time and IANA timezone (e.g. Asia/Kolkata).") from exc
-    return datetime.combine(parsed_day, parsed_time, tzinfo=zone)
+
+    naive = datetime.combine(parsed_day, parsed_time)
+    # A wall time is valid only if converting each fold candidate through UTC
+    # and back reproduces the exact original local wall time.
+    candidates = []
+    for fold in (0, 1):
+        candidate = naive.replace(tzinfo=zone, fold=fold)
+        round_trip = candidate.astimezone(timezone.utc).astimezone(zone)
+        if round_trip.replace(tzinfo=None) == naive:
+            candidates.append(candidate)
+
+    distinct_instants = {candidate.astimezone(timezone.utc) for candidate in candidates}
+    if not distinct_instants:
+        raise ValueError(
+            "Local time does not exist in this timezone because of a clock change; "
+            "provide a valid local birth time."
+        )
+    if len(distinct_instants) > 1:
+        raise ValueError(
+            "Local time is ambiguous in this timezone because the clock repeats; "
+            "provide an unambiguous birth time or confirm the correct timezone."
+        )
+    return candidates[0]

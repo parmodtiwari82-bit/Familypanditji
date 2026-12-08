@@ -11,7 +11,7 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from math import atan2, cos, degrees, isfinite, radians, sin, tan
 
-from vedic_calc import ayanamsa_lahiri_approx, jd, norm
+from vedic_calc import ayanamsa_lahiri_approx, jd, norm, nakshatra_index
 
 EPHEMERIS_START_YEAR = 1849
 EPHEMERIS_END_YEAR = 2150
@@ -270,8 +270,8 @@ def calculate_panchang_limb_transitions(moment: datetime, ephemeris_path: str | 
         separation = norm(tropical_moon - tropical_sun)
         return {
             "tithi": min(29, int(separation / 12.0)),
-            "nakshatra": int(norm(tropical_moon - ayan) / (360.0 / 27.0)),
-            "yoga": int(norm(tropical_sun + tropical_moon - 2.0 * ayan) / (360.0 / 27.0)),
+            "nakshatra": nakshatra_index(norm(tropical_moon - ayan)),
+            "yoga": nakshatra_index(norm(tropical_sun + tropical_moon - 2.0 * ayan)),
             "karana": min(59, int(separation / 6.0)),
         }
 
@@ -337,9 +337,11 @@ def ascendant_from_local_sidereal_time(local_sidereal_degrees: float,
     theta = radians(norm(float(local_sidereal_degrees)))
     phi = radians(float(latitude))
     epsilon = radians(float(obliquity_degrees))
+    # atan2 above identifies the descending horizon intersection. The
+    # ascendant is the opposite (east/rising) intersection, 180 degrees away.
     result = norm(degrees(atan2(
         -cos(theta), sin(theta) * cos(epsilon) + tan(phi) * sin(epsilon)
-    )))
+    )) + 180.0)
     # Floating-point modulo can round a tiny negative angle to exactly 360.0.
     # Keep the public longitude in the canonical half-open interval [0, 360).
     return 0.0 if result >= 360.0 else result
@@ -394,3 +396,25 @@ def calculate_tropical_ascendant(moment: datetime, latitude: float, longitude: f
         close = getattr(kernel, "close", None)
         if callable(close):
             close()
+
+
+def midheaven_from_local_sidereal_time(local_sidereal_degrees: float,
+                                        obliquity_degrees: float) -> float:
+    """Return tropical ecliptic longitude of the upper meridian (Midheaven).
+
+    The formula is the ecliptic/equatorial coordinate transform of the local
+    meridian. Inputs are local apparent sidereal angle and true obliquity,
+    both in degrees.
+    """
+    for label, value, lower, upper in (
+        ("local sidereal angle", local_sidereal_degrees, -1e300, 1e300),
+        ("obliquity", obliquity_degrees, 0.0, 90.0),
+    ):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
+            raise ValueError(f"{label} must be a finite number")
+        if not lower <= value <= upper:
+            raise ValueError(f"{label} is outside valid range")
+    theta = radians(norm(float(local_sidereal_degrees)))
+    epsilon = radians(float(obliquity_degrees))
+    result = norm(degrees(atan2(sin(theta), cos(theta) * cos(epsilon))))
+    return 0.0 if result >= 360.0 else result

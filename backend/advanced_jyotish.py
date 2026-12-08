@@ -7,9 +7,9 @@ Both paths still rely on approximate Lahiri ayanamsa and need expert validation.
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from math import floor, isfinite
+from math import floor, isfinite, nextafter
 
-from vedic_calc import NAKSHATRAS, norm, nakshatra_name, tropical_longitudes, ayanamsa_lahiri_approx, mean_node_longitudes
+from vedic_calc import NAKSHATRAS, norm, nakshatra_name, nakshatra_index, nakshatra_pada, tropical_longitudes, ayanamsa_lahiri_approx, mean_node_longitudes
 
 DASHA_LORDS = ["Ketu", "Venus", "Sun", "Moon", "Mars", "Rahu", "Jupiter", "Saturn", "Mercury"]
 DASHA_YEARS = {"Ketu": 7, "Venus": 20, "Sun": 6, "Moon": 10, "Mars": 7,
@@ -93,17 +93,25 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
             or not isfinite(moon_sidereal_longitude)):
         raise ValueError("moon_sidereal_longitude must be a finite number")
     moon = norm(float(moon_sidereal_longitude))
-    # A sub-pic degree tolerance absorbs representational differences between
-    # equivalent float expressions at exact classical boundaries (e.g. 280/3
-    # versus 7 * (360/27)); it is far smaller than meaningful birth-Moon precision.
-    nak_position = (moon + 1e-12) / NAKSHATRA_SPAN
-    nak_index = min(26, int(nak_position))
+    # Use the shared explicit boundary classifier so a genuine longitude
+    # immediately before a nakshatra transition is never advanced by epsilon.
+    nak_index = nakshatra_index(moon)
     lord_index = nak_index % 9
-    progress = float(
-        (moon_decimal - Decimal(nak_index) * nakshatra_span_decimal)
-        / nakshatra_span_decimal
-    )
-    progress = max(0.0, min(1.0, progress))
+    # Derive the fractional position from the same boundary-adjusted value
+    # used to select nak_index. This avoids undefined Decimal intermediates and
+    # keeps exact-boundary classification consistent with the chosen nakshatra.
+    # Keep the tiny boundary tolerance out of the elapsed fraction: otherwise
+    # an exact-boundary Moon is treated as slightly progressed and shifts the
+    # full Mahadasha origin by a few microseconds before birth.
+    nakshatra_start = nak_index * 40.0 / 3.0
+    nakshatra_end = (nak_index + 1) * 40.0 / 3.0
+    nakshatra_width = nakshatra_end - nakshatra_start
+    elapsed_within_nakshatra = moon - nakshatra_start
+    progress = min(1.0, max(0.0, elapsed_within_nakshatra / nakshatra_width))
+    # Adjacent floating-point longitudes can subtract to a value that rounds
+    # to the full span. Preserve the strict-before-boundary ordering.
+    if moon < nakshatra_end and progress >= 1.0:
+        progress = nextafter(1.0, 0.0)
     first_lord = DASHA_LORDS[lord_index]
     first_balance = DASHA_YEARS[first_lord] * (1.0 - progress)
     elapsed_first_years = DASHA_YEARS[first_lord] - first_balance
@@ -143,7 +151,7 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
         "system": "Vimshottari Mahadasha / Antardasha / Pratyantardasha",
         "birth_nakshatra": NAKSHATRAS[nak_index],
         "birth_nakshatra_lord": first_lord,
-        "nakshatra_progress_fraction": round(progress, 6),
+        "nakshatra_progress_fraction": progress,
         "mahadasha_periods": periods,
         "birth_period": birth_md["lord"],
         "birth_antardasha": birth_ad["lord"],
@@ -159,8 +167,16 @@ def divisional_sign(longitude: float, division: int, method: str) -> str:
         raise ValueError("division must be an integer between 1 and 60")
     value = _validated_longitude(longitude)
     rashi = int(value // 30)
-    part_position = (value % 30.0) * division / 30.0
-    part = min(division - 1, int(part_position + 1e-10))
+    # Compare against the same representable segment boundaries rather than
+    # adding a broad epsilon to the scaled position. A fixed epsilon can move
+    # a genuine just-before-boundary longitude into the next varga segment.
+    sign_start = rashi * 30.0
+    segment_width = 30.0 / division
+    part = sum(
+        1 for boundary_index in range(1, division)
+        if value >= sign_start + boundary_index * segment_width
+    )
+    part = min(division - 1, part)
     if method == "navamsa":
         return navamsa_sign(value)
     if method == "hora":
@@ -202,19 +218,27 @@ def divisional_sign(longitude: float, division: int, method: str) -> str:
         else:               # even rashi (Taurus, Cancer, ...)
             segments = ((5, 1), (12, 5), (20, 11), (25, 9), (30, 7))
         target = next(sign for upper, sign in segments if degree < upper)
+    elif method == "khavedamsa":
+        # D40: odd signs begin from Aries; even signs begin from Libra.
+        start = 0 if rashi % 2 == 0 else 6
+        target = (start + part) % 12
+    elif method == "akshavedamsa":
+        # D45: movable signs begin from Aries, fixed from Leo, dual from Sagittarius.
+        starts = (0, 4, 8)
+        target = (starts[rashi % 3] + part) % 12
     elif method == "shashtiamsa":
-        # D60 sign mapping counts each half-degree part forward from the
-        # occupied natal sign for both odd and even signs. BPHS reverses the
-        # sequence of the sixty amsha names in even signs; that name sequence
-        # is distinct from the divisional-sign mapping returned by this API.
-        target = (rashi + part) % 12
+        # Parashari D60: odd natal signs count from Aries; even natal signs
+        # count from Libra. The 60-amsha name sequence is a separate attribute
+        # and is not exposed by this sign-only chart API.
+        start = 0 if rashi % 2 == 0 else 6
+        target = (start + part) % 12
     else:
         raise ValueError("unsupported varga method")
     return SIGNS[target]
 
 
 def calculate_divisional_charts(sidereal: dict[str, float]) -> dict:
-    """Calculate selected Parashari vargas from validated sidereal longitudes."""
+    """Calculate the 16 classical Shodashavarga sign charts from sidereal longitudes."""
     if not isinstance(sidereal, dict) or not sidereal:
         raise ValueError("sidereal must be a non-empty mapping")
     for body, longitude in sidereal.items():
@@ -234,14 +258,29 @@ def calculate_divisional_charts(sidereal: dict[str, float]) -> dict:
         "d24_chaturvimshamsa": (24, "chaturvimshamsa"),
         "d27_bhamsa": (27, "bhamsa"),
         "d30_trimsamsa": (30, "trimsamsa"),
+        "d40_khavedamsa": (40, "khavedamsa"),
+        "d45_akshavedamsa": (45, "akshavedamsa"),
         "d60_shashtiamsa": (60, "shashtiamsa"),
     }
-    charts = {}
+    from vedic_calc import sign_name
+    charts = {
+        "d1_rashi": {
+            planet: {
+                "rashi": sign_name(longitude),
+                "source_longitude_degrees": round(norm(longitude), 4),
+                "nakshatra": nakshatra_name(norm(longitude)),
+                "nakshatra_pada": nakshatra_pada(norm(longitude)),
+            }
+            for planet, longitude in sidereal.items()
+        }
+    }
     for chart_id, (division, method) in specs.items():
         charts[chart_id] = {
             planet: {
                 "rashi": divisional_sign(longitude, division, method),
                 "source_longitude_degrees": round(norm(longitude), 4),
+                "nakshatra": nakshatra_name(norm(longitude)),
+                "nakshatra_pada": nakshatra_pada(norm(longitude)),
             }
             for planet, longitude in sidereal.items()
         }
@@ -298,6 +337,7 @@ def calculate_advanced_jyotish(local_birth: datetime, latitude: float, longitude
             "longitude_degrees": round(value, 4),
             "rashi": navamsa_sign(value),
             "nakshatra": nakshatra_name(value),
+            "nakshatra_pada": nakshatra_pada(value),
         }
         for name, value in sidereal.items()
     }
