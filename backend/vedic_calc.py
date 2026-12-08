@@ -108,8 +108,20 @@ def ayanamsa_lahiri_approx(dt: datetime) -> float:
 def sign_name(lon: float) -> str:
     return SIGNS[int(norm(lon)//30)]
 
+def nakshatra_index(lon: float) -> int:
+    """Return the 0-based nakshatra index using explicit angular boundaries."""
+    if isinstance(lon, bool) or not isinstance(lon, (int, float)) or not isfinite(lon):
+        raise ValueError("longitude must be a finite number")
+    value = norm(float(lon))
+    span = 360.0 / 27.0
+    return min(26, sum(
+        1 for boundary_index in range(1, 27)
+        if value >= boundary_index * span
+    ))
+
+
 def nakshatra_name(lon: float) -> str:
-    return NAKSHATRAS[int(norm(lon)/(360/27))]
+    return NAKSHATRAS[nakshatra_index(lon)]
 
 def nakshatra_pada(lon: float) -> int:
     """Return the quarter (1–4) of the 27-fold nakshatra division."""
