@@ -12,6 +12,7 @@ This register separates implemented calculations from items that are not yet ind
 - Rahu/Ketu are mean-node approximations, not true nodes.
 - Sidereal conversion currently uses a linear Lahiri approximation anchored at J2000. It is not a complete implementation of the Lahiri/Chitrapaksha model, nutation, or a certified sidereal ephemeris.
 - The current divisional-chart API exposes D1 plus the implemented varga mappings. D1 is a sign chart, not a Bhava Chalit chart.
+- D60 (Shashtiamsha) sign mapping now starts from Aries for odd natal signs and Libra for even natal signs, with half-degree segment boundaries. The API currently returns the divisional sign only; it does not expose the separate sequence of the 60 amsha names. This convention still requires independent reference-chart verification.
 - Vimshottari periods are calculated from the Moon's nakshatra and are only as reliable as the supplied lunar longitude and chosen dasha conventions.
 - Local birth-time parsing now rejects nonexistent and ambiguous daylight-saving wall times rather than silently selecting an instant.
 
