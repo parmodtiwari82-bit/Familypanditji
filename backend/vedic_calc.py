@@ -323,6 +323,6 @@ def parse_local_datetime(day: str, clock: str, timezone_name: str) -> datetime:
     if len(distinct_instants) > 1:
         raise ValueError(
             "Local time is ambiguous in this timezone because the clock repeats; "
-            "provide the UTC offset or an unambiguous birth time."
+            "provide an unambiguous birth time or confirm the correct timezone."
         )
     return candidates[0]
