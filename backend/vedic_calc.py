@@ -111,6 +111,13 @@ def sign_name(lon: float) -> str:
 def nakshatra_name(lon: float) -> str:
     return NAKSHATRAS[int(norm(lon)/(360/27))]
 
+def nakshatra_pada(lon: float) -> int:
+    """Return the quarter (1–4) of the 27-fold nakshatra division."""
+    if isinstance(lon, bool) or not isinstance(lon, (int, float)) or not isfinite(lon):
+        raise ValueError("longitude must be a finite number")
+    pada_span = 360.0 / 108.0
+    return min(4, int(norm(float(lon)) / pada_span) % 4 + 1)
+
 def solar_event(day: date, latitude: float, longitude: float, sunrise: bool) -> str | None:
     # NOAA simplified sunrise/sunset calculation; UTC result converted by caller.
     n = day.timetuple().tm_yday
@@ -204,6 +211,7 @@ def calculate_panchang(local_dt: datetime, latitude: float, longitude: float,
         "date": local_dt.date().isoformat(), "weekday": weekday,
         "tithi": TITHIS[tithi_index], "tithi_number": tithi_index+1,
         "nakshatra": nakshatra_name(norm(longs["Moon"]-ayanamsa_lahiri_approx(local_dt))),
+        "nakshatra_pada": nakshatra_pada(norm(longs["Moon"]-ayanamsa_lahiri_approx(local_dt))),
         "yoga": YOGAS[yoga_index], "karana": karana,
         "moon_sign": sign_name(norm(longs["Moon"]-ayanamsa_lahiri_approx(local_dt))),
         "sun_sign": sign_name(norm(longs["Sun"]-ayanamsa_lahiri_approx(local_dt))),
@@ -278,6 +286,7 @@ def calculate_kundli(local_dt: datetime, latitude: float, longitude: float,
             "longitude_degrees": round(value, 4),
             "rashi": sign_name(value),
             "nakshatra": nakshatra_name(value),
+            "nakshatra_pada": nakshatra_pada(value),
             "house": house_number,
         }
         houses[house_number - 1]["planets"].append(name)
