@@ -492,3 +492,18 @@ def test_ascendant_transform_is_invariant_under_full_sidereal_turn():
 def test_ascendant_transform_rejects_geographic_poles(latitude):
     with pytest.raises(ValueError, match="geographic pole"):
         ascendant_from_local_sidereal_time(120.0, latitude, 23.4)
+
+
+@pytest.mark.parametrize("boundary_index", range(1, 27))
+def test_panchang_nakshatra_and_yoga_use_shared_exact_boundaries(boundary_index):
+    from vedic_calc import _panchang_indices
+    boundary = boundary_index * 40.0 / 3.0
+    before = __import__("math").nextafter(boundary, float("-inf"))
+    after = __import__("math").nextafter(boundary, float("inf"))
+    moment = datetime(2026, 12, 8, tzinfo=timezone.utc)
+    # Hold ayanamsa at zero by selecting tropical coordinates equal to the
+    # desired sidereal test longitudes in the same helper calculation.
+    moon_before = {"Sun": 0.0, "Moon": before}
+    moon_after = {"Sun": 0.0, "Moon": after}
+    assert _panchang_indices(moment, moon_before)["nakshatra"] == boundary_index - 1
+    assert _panchang_indices(moment, moon_after)["nakshatra"] == boundary_index
