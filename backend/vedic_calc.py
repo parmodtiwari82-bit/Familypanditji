@@ -304,7 +304,7 @@ def calculate_kundli(local_dt: datetime, latitude: float, longitude: float,
     eps = radians(23.439291 - .0130042*T)
     lat = radians(latitude)
     asc = (norm(ascendant_tropical_override) if ascendant_tropical_override is not None
-           else norm(degrees(atan2(-cos(lst), sin(lst)*cos(eps)+tan(lat)*sin(eps)))))
+           else norm(degrees(atan2(-cos(lst), sin(lst)*cos(eps)+tan(lat)*sin(eps))) + 180.0))
     asc_sidereal = norm(asc-ayan)
     lagna_sign_index = int(asc_sidereal // 30)
     planets = {}
@@ -330,7 +330,7 @@ def calculate_kundli(local_dt: datetime, latitude: float, longitude: float,
         "planets": planets,
         "houses": houses,
         "house_system": ("whole_sign_from_skyfield_apparent_sidereal_time_approximate_obliquity" if ascendant_tropical_override is not None else "whole_sign_from_approximate_ascendant"),
-        "ascendant_calculation": ("Skyfield_apparent_GAST_plus_approximate_obliquity" if ascendant_tropical_override is not None else "approximate_GMST_and_obliquity"),
+        "ascendant_calculation": ("Skyfield_apparent_GAST_plus_approximate_obliquity" if ascendant_tropical_override is not None else "approximate_GMST_and_obliquity_eastern_horizon_rising_intersection"),
         "calculation": ("JPL_DE440s_planetary_positions_with_Skyfield_sidereal_time_and_approximate_Vedic_conventions" if tropical_override is not None else "free_low_precision_orbital_approximation"),
         "accuracy_note_hi": ("ग्रहों की स्थिति JPL DE440s और लग्न का sidereal time Skyfield से लिया गया है; अयनांश व obliquity अभी अनुमानित हैं। जन्म समय में कुछ मिनट का अंतर लग्न बदल सकता है। इसे प्रमाणित कुंडली न मानें; योग्य ज्योतिषाचार्य से सत्यापन आवश्यक है।" if tropical_override is not None else "यह निःशुल्क प्रारंभिक जन्मकुंडली गणना है, प्रमाणित ज्योतिषीय पंचांग/Swiss Ephemeris स्तर की सटीकता का दावा नहीं। जन्म समय में कुछ मिनट का अंतर लग्न बदल सकता है। दशा, वर्ग कुंडली, वक्री/अस्त स्थिति और मुहूर्त के लिए अलग सत्यापित गणना व आचार्य समीक्षा आवश्यक है।"),
     }
