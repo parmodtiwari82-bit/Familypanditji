@@ -332,7 +332,6 @@ def calculate_kundli(local_dt: datetime, latitude: float, longitude: float,
         for house_number in range(1, 13)
     ]
     for name, value in sidereal.items():
-        planet_sign_index = int(norm(value) // 30)
         house_number = whole_sign_house_number(value, asc_sidereal)
         planets[name] = {
             "longitude_degrees": round(value, 4),
