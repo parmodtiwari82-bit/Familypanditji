@@ -457,6 +457,34 @@ def test_ascendant_spherical_transform_rejects_invalid_inputs(
 
 
 
+def test_free_mode_ascendant_uses_rising_horizon_intersection(monkeypatch):
+    import vedic_calc
+
+    moment = datetime(1982, 1, 1, 0, 30, tzinfo=timezone.utc)
+    latitude, longitude = 26.45, 80.33
+    monkeypatch.setattr(
+        vedic_calc, "tropical_longitudes",
+        lambda _moment: {"Sun": 280.0, "Moon": 15.0},
+    )
+    chart = calculate_kundli(moment, latitude, longitude)
+    centuries = (jd(moment) - 2451545.0) / 36525.0
+    gmst = (280.46061837 + 360.98564736629 * (jd(moment) - 2451545.0)
+            + 0.000387933 * centuries**2 - centuries**3 / 38710000) % 360.0
+    lst = (gmst + longitude) % 360.0
+    obliquity = 23.439291 - 0.0130042 * centuries
+    expected_tropical = ascendant_from_local_sidereal_time(
+        lst, latitude, obliquity
+    )
+    expected_sidereal = (expected_tropical - ayanamsa_lahiri_approx(moment)) % 360.0
+
+    assert chart["lagna"]["longitude_degrees"] == pytest.approx(
+        round(expected_sidereal, 4), abs=0.0001
+    )
+    assert chart["ascendant_calculation"] == (
+        "approximate_GMST_and_obliquity_eastern_horizon_rising_intersection"
+    )
+
+
 def test_kundli_sidereal_planets_and_lagna_share_one_ayanamsa_transform():
     moment = datetime(1982, 1, 1, 0, 30, tzinfo=timezone.utc)
     tropical = {"Sun": 280.0, "Moon": 15.0, "Mars": 210.0}
