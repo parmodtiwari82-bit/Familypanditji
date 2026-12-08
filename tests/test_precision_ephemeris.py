@@ -373,6 +373,73 @@ def test_ascendant_spherical_transform_is_periodic_in_sidereal_angle():
     wrapped = ascendant_from_local_sidereal_time(483.456, 26.45, 23.439291)
     assert wrapped == pytest.approx(first, abs=1e-12)
 
+@pytest.mark.parametrize(
+    "sidereal,latitude,obliquity",
+    [(17.2, 26.45, 23.439291), (123.456, -33.9, 23.44),
+     (278.0, 51.5, 23.44), (359.0, 5.0, 23.44)],
+)
+def test_ascendant_matches_independent_horizon_vector_intersection(
+    sidereal, latitude, obliquity
+):
+    """Numerically solve the rising ecliptic/horizon intersection in 3D."""
+    from math import asin, atan2, cos, pi, radians, sin
+    from precision_ephemeris import ascendant_from_local_sidereal_time
+
+    theta, phi, eps = map(radians, (sidereal, latitude, obliquity))
+
+    def altitude_sine(lam):
+        # Ecliptic unit vector rotated into equatorial coordinates.
+        x = cos(lam)
+        y = sin(lam) * cos(eps)
+        z = sin(lam) * sin(eps)
+        # Dot product with the local zenith vector; zero is the horizon.
+        return (
+            cos(phi) * cos(theta) * x
+            + cos(phi) * sin(theta) * y
+            + sin(phi) * z
+        )
+
+    roots = []
+    steps = 1440
+    previous_lam = 0.0
+    previous_value = altitude_sine(previous_lam)
+    for index in range(1, steps + 1):
+        current_lam = 2.0 * pi * index / steps
+        current_value = altitude_sine(current_lam)
+        if previous_value == 0.0 or previous_value * current_value < 0.0:
+            low, high = previous_lam, current_lam
+            low_value = previous_value
+            for _ in range(60):
+                middle = (low + high) / 2.0
+                middle_value = altitude_sine(middle)
+                if low_value * middle_value <= 0.0:
+                    high = middle
+                else:
+                    low, low_value = middle, middle_value
+            root = (low + high) / 2.0
+
+            # Determine whether this horizon crossing is rising by checking
+            # the altitude change for a small forward sidereal-time advance.
+            def altitude_at(theta_value):
+                x = cos(root)
+                y = sin(root) * cos(eps)
+                z = sin(root) * sin(eps)
+                value = (
+                    cos(phi) * cos(theta_value) * x
+                    + cos(phi) * sin(theta_value) * y
+                    + sin(phi) * z
+                )
+                return value
+
+            if altitude_at(theta + 1e-6) > altitude_at(theta - 1e-6):
+                roots.append(root)
+        previous_lam, previous_value = current_lam, current_value
+
+    assert len(roots) == 1
+    expected = (roots[0] * 180.0 / pi) % 360.0
+    actual = ascendant_from_local_sidereal_time(sidereal, latitude, obliquity)
+    assert actual == pytest.approx(expected, abs=1e-7)
+
 
 @pytest.mark.parametrize(
     "sidereal,latitude,obliquity",
