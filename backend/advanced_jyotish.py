@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from math import floor, isfinite
 
-from vedic_calc import NAKSHATRAS, norm, nakshatra_name, nakshatra_pada, tropical_longitudes, ayanamsa_lahiri_approx, mean_node_longitudes
+from vedic_calc import NAKSHATRAS, norm, nakshatra_name, nakshatra_index, nakshatra_pada, tropical_longitudes, ayanamsa_lahiri_approx, mean_node_longitudes
 
 DASHA_LORDS = ["Ketu", "Venus", "Sun", "Moon", "Mars", "Rahu", "Jupiter", "Saturn", "Mercury"]
 DASHA_YEARS = {"Ketu": 7, "Venus": 20, "Sun": 6, "Moon": 10, "Mars": 7,
@@ -93,11 +93,9 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
             or not isfinite(moon_sidereal_longitude)):
         raise ValueError("moon_sidereal_longitude must be a finite number")
     moon = norm(float(moon_sidereal_longitude))
-    # A sub-pic degree tolerance absorbs representational differences between
-    # equivalent float expressions at exact classical boundaries (e.g. 280/3
-    # versus 7 * (360/27)); it is far smaller than meaningful birth-Moon precision.
-    nak_position = (moon + 1e-12) / NAKSHATRA_SPAN
-    nak_index = min(26, int(nak_position))
+    # Use the shared explicit boundary classifier so a genuine longitude
+    # immediately before a nakshatra transition is never advanced by epsilon.
+    nak_index = nakshatra_index(moon)
     lord_index = nak_index % 9
     # Derive the fractional position from the same boundary-adjusted value
     # used to select nak_index. This avoids undefined Decimal intermediates and
@@ -106,11 +104,7 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
     # an exact-boundary Moon is treated as slightly progressed and shifts the
     # full Mahadasha origin by a few microseconds before birth.
     elapsed_within_nakshatra = moon - nak_index * NAKSHATRA_SPAN
-    progress = (
-        0.0
-        if elapsed_within_nakshatra <= 1e-12
-        else min(1.0, elapsed_within_nakshatra / NAKSHATRA_SPAN)
-    )
+    progress = min(1.0, max(0.0, elapsed_within_nakshatra / NAKSHATRA_SPAN))
     first_lord = DASHA_LORDS[lord_index]
     first_balance = DASHA_YEARS[first_lord] * (1.0 - progress)
     elapsed_first_years = DASHA_YEARS[first_lord] - first_balance
