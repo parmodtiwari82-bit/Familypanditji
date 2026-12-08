@@ -125,7 +125,7 @@ def test_vimshottari_golden_reference_nakshatra_lord_cycle():
         (80.0 / 3.0, "कृत्तिका", "Sun", 6.0),
         (40.0, "रोहिणी", "Moon", 10.0),
         (160.0 / 3.0, "मृगशिरा", "Mars", 7.0),
-        (320.0 / 3.0, "पुष्य", "Saturn", 19.0),
+        (280.0 / 3.0, "पुष्य", "Saturn", 19.0),
         (320.0, "पूर्वा भाद्रपद", "Jupiter", 16.0),
     ]
     for moon_longitude, nakshatra, lord, years in cases:
@@ -223,7 +223,7 @@ def test_vimshottari_progress_is_defined_and_consistent_for_all_nakshatras():
         start = index * NAKSHATRA_SPAN
         result = calculate_vimshottari(birth, start + NAKSHATRA_SPAN * 0.25)
         assert result["birth_nakshatra_lord"]
-        assert result["nakshatra_progress_fraction"] == 0.25
+        assert result["nakshatra_progress_fraction"] == pytest.approx(0.25, abs=1e-14)
 
 
 @pytest.mark.parametrize("boundary_index", range(1, 27))
