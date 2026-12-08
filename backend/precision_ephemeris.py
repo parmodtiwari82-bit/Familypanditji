@@ -11,7 +11,7 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from math import atan2, cos, degrees, isfinite, radians, sin, tan
 
-from vedic_calc import ayanamsa_lahiri_approx, jd, norm
+from vedic_calc import ayanamsa_lahiri_approx, jd, norm, nakshatra_index
 
 EPHEMERIS_START_YEAR = 1849
 EPHEMERIS_END_YEAR = 2150
@@ -270,8 +270,8 @@ def calculate_panchang_limb_transitions(moment: datetime, ephemeris_path: str | 
         separation = norm(tropical_moon - tropical_sun)
         return {
             "tithi": min(29, int(separation / 12.0)),
-            "nakshatra": int(norm(tropical_moon - ayan) / (360.0 / 27.0)),
-            "yoga": int(norm(tropical_sun + tropical_moon - 2.0 * ayan) / (360.0 / 27.0)),
+            "nakshatra": nakshatra_index(norm(tropical_moon - ayan)),
+            "yoga": nakshatra_index(norm(tropical_sun + tropical_moon - 2.0 * ayan)),
             "karana": min(59, int(separation / 6.0)),
         }
 
