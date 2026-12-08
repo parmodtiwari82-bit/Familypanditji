@@ -535,12 +535,18 @@ def test_panchang_tithi_and_karana_use_exact_half_open_boundaries(
         before = math.nextafter(boundary, float("-inf"))
         after = math.nextafter(boundary, float("inf"))
         assert _angular_segment_index(before, segment_count) == boundary_index - 1
+        assert _angular_segment_index(boundary, segment_count) == boundary_index
         assert _angular_segment_index(after, segment_count) == boundary_index
         before_positions = {"Sun": 0.0, "Moon": before}
+        exact_positions = {"Sun": 0.0, "Moon": boundary}
         after_positions = {"Sun": 0.0, "Moon": after}
         assert _panchang_indices(moment, before_positions)[limb] == boundary_index - 1
+        assert _panchang_indices(moment, exact_positions)[limb] == boundary_index
         assert _panchang_indices(moment, after_positions)[limb] == boundary_index
         before_result = calculate_panchang(moment, 26.45, 80.33, before_positions)
+        exact_result = calculate_panchang(moment, 26.45, 80.33, exact_positions)
         after_result = calculate_panchang(moment, 26.45, 80.33, after_positions)
         output_key = "tithi_number" if limb == "tithi" else "karana"
-        assert before_result[output_key] != after_result[output_key]
+        assert before_result[output_key] == boundary_index
+        assert exact_result[output_key] == boundary_index + 1
+        assert after_result[output_key] == boundary_index + 1
