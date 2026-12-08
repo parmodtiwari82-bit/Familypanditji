@@ -396,3 +396,25 @@ def calculate_tropical_ascendant(moment: datetime, latitude: float, longitude: f
         close = getattr(kernel, "close", None)
         if callable(close):
             close()
+
+
+def midheaven_from_local_sidereal_time(local_sidereal_degrees: float,
+                                        obliquity_degrees: float) -> float:
+    """Return tropical ecliptic longitude of the upper meridian (Midheaven).
+
+    The formula is the ecliptic/equatorial coordinate transform of the local
+    meridian. Inputs are local apparent sidereal angle and true obliquity,
+    both in degrees.
+    """
+    for label, value, lower, upper in (
+        ("local sidereal angle", local_sidereal_degrees, -1e300, 1e300),
+        ("obliquity", obliquity_degrees, 0.0, 90.0),
+    ):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
+            raise ValueError(f"{label} must be a finite number")
+        if not lower <= value <= upper:
+            raise ValueError(f"{label} is outside valid range")
+    theta = radians(norm(float(local_sidereal_degrees)))
+    epsilon = radians(float(obliquity_degrees))
+    result = norm(degrees(atan2(sin(theta), cos(theta) * cos(epsilon))))
+    return 0.0 if result >= 360.0 else result
