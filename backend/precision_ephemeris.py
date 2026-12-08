@@ -337,9 +337,11 @@ def ascendant_from_local_sidereal_time(local_sidereal_degrees: float,
     theta = radians(norm(float(local_sidereal_degrees)))
     phi = radians(float(latitude))
     epsilon = radians(float(obliquity_degrees))
+    # atan2 above identifies the descending horizon intersection. The
+    # ascendant is the opposite (east/rising) intersection, 180 degrees away.
     result = norm(degrees(atan2(
         -cos(theta), sin(theta) * cos(epsilon) + tan(phi) * sin(epsilon)
-    )))
+    )) + 180.0)
     # Floating-point modulo can round a tiny negative angle to exactly 360.0.
     # Keep the public longitude in the canonical half-open interval [0, 360).
     return 0.0 if result >= 360.0 else result
