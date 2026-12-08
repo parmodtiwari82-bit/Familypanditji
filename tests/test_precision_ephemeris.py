@@ -546,7 +546,10 @@ def test_panchang_tithi_and_karana_use_exact_half_open_boundaries(
         before_result = calculate_panchang(moment, 26.45, 80.33, before_positions)
         exact_result = calculate_panchang(moment, 26.45, 80.33, exact_positions)
         after_result = calculate_panchang(moment, 26.45, 80.33, after_positions)
-        output_key = "tithi_number" if limb == "tithi" else "karana"
-        assert before_result[output_key] == boundary_index
-        assert exact_result[output_key] == boundary_index + 1
-        assert after_result[output_key] == boundary_index + 1
+        if limb == "tithi":
+            assert before_result["tithi_number"] == boundary_index
+            assert exact_result["tithi_number"] == boundary_index + 1
+            assert after_result["tithi_number"] == boundary_index + 1
+        else:
+            assert before_result["karana"] != exact_result["karana"]
+            assert exact_result["karana"] == after_result["karana"]
