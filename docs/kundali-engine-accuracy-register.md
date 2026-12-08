@@ -19,6 +19,8 @@ This register separates implemented calculations from items that are not yet ind
 1. **Lahiri ayanamsa:** replace or independently validate the current linear approximation against a precisely specified standard (e.g. Lahiri/Chitrapaksha, with nutation convention stated) and dated golden-reference fixtures.
 2. **True/mean nodes:** select and document the node convention; compare the implementation against independent reference values.
 3. **Ascendant and houses:** independently validate sidereal time, obliquity, refraction/topocentric assumptions where relevant, and the selected house system.
+   - Current JPL-mode ascendant path uses Skyfield GAST plus east-positive observer longitude (LAST), the eastern-horizon `atan2` transform, and approximate date obliquity. The geometric formula is cross-checked against a published spherical-trigonometry form; this does not replace dated end-to-end golden charts. Whole-sign house assignment is an explicit convention, not Bhava Chalit.
+   - Formula reference: https://www.astro.com/swisseph/Table_Arctic_Placidus_readme.pdf (Ascendant formula); time-scale reference: https://aa.usno.navy.mil/downloads/reports/Kaplan2005b.pdf (LAST = GAST + longitude).
 4. **Varga conventions:** verify each implemented D-chart mapping against a documented Parashari/Jyotish reference. A mapping test only proves the encoded rule, not that the chosen tradition is universally accepted.
 5. **Dasha conventions:** validate nakshatra boundary handling, year length, and nested period boundaries against independent fixtures.
 6. **End-to-end golden charts:** add date/time/location fixtures with explicit timezone, coordinates, ephemeris, ayanamsa mode, node mode, house system, expected values, tolerance, and provenance.
