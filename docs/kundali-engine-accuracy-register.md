@@ -8,6 +8,7 @@ This register separates implemented calculations from items that are not yet ind
 
 - Tropical planetary longitudes can be supplied by the optional local NASA/JPL DE440s + Skyfield adapter. The ephemeris file is not silently downloaded at request time.
 - The DE440s adapter returns geocentric apparent tropical ecliptic longitudes for Sun, Moon, Mercury, Venus, Mars, Jupiter and Saturn.
+- The optional DE440s kernel is not bundled in the repository. `scripts/download_ephemeris.py` fetches it explicitly and now checks the exact 32,726,016-byte size and pinned SHA-256 before accepting it; a failed verification removes the invalid file. Official kernel source: https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de440s.bsp.
 - Rahu/Ketu are mean-node approximations, not true nodes.
 - Sidereal conversion currently uses a linear Lahiri approximation anchored at J2000. It is not a complete implementation of the Lahiri/Chitrapaksha model, nutation, or a certified sidereal ephemeris.
 - The current divisional-chart API exposes D1 plus the implemented varga mappings. D1 is a sign chart, not a Bhava Chalit chart.
