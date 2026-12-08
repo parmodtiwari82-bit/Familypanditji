@@ -1035,7 +1035,7 @@ def test_jpl_mode_uses_injected_ephemeris_positions_and_labels_remaining_approxi
     payload = response.json()
     assert payload["engine"]["id"] == "jpl_de440s_skyfield"
     assert payload["engine"]["ayanamsa"] == "approximate_Lahiri"
-    assert payload["ascendant_calculation"] == "Skyfield_apparent_GMST_plus_approximate_obliquity"
+    assert payload["ascendant_calculation"] == "Skyfield_apparent_GAST_plus_approximate_obliquity"
     assert payload["house_system"] == "whole_sign_from_skyfield_apparent_sidereal_time_approximate_obliquity"
     assert payload["planets"]["Sun"]["longitude_degrees"] != 10.0
     assert "lagna_and_houses" in payload["engine"]
@@ -1567,7 +1567,7 @@ def test_jpl_kundli_and_advanced_endpoints_wire_ephemeris_and_ascendant(monkeypa
     assert chart_response.status_code == 200
     chart = chart_response.json()
     assert chart["engine"]["id"] == "jpl_de440s_skyfield"
-    assert chart["ascendant_calculation"] == "Skyfield_apparent_GMST_plus_approximate_obliquity"
+    assert chart["ascendant_calculation"] == "Skyfield_apparent_GAST_plus_approximate_obliquity"
     assert chart["lagna"]["longitude_degrees"] != 45.0
     assert {"Sun", "Moon", "Rahu", "Ketu"} <= set(chart["planets"])
     assert len(chart["houses"]) == 12
