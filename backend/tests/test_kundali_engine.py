@@ -1,0 +1,160 @@
+"""Deterministic regression tests for the Family Pandit Ji kundali calculations.
+
+These tests verify mathematical invariants and API contracts, not astrological
+accuracy against an external ephemeris or a regional Panchang.
+Run from the repository root:
+    PYTHONPATH=backend python -m unittest discover -s backend/tests -v
+"""
+from __future__ import annotations
+
+import unittest
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+from vedic_calc import (
+    NAKSHATRAS, SIGNS, ayanamsa_lahiri_approx, calculate_kundli,
+    calculate_panchang, jd, mean_node_longitudes, norm, parse_local_datetime,
+    tropical_longitudes,
+)
+from advanced_jyotish import (
+    DASHA_LORDS, DASHA_YEARS, calculate_advanced_jyotish,
+    calculate_divisional_charts, calculate_vimshottari, divisional_sign,
+    navamsa_sign,
+)
+
+
+class CoreAstronomyTests(unittest.TestCase):
+    def setUp(self):
+        self.birth = datetime(1982, 1, 1, 0, 30, tzinfo=ZoneInfo("Asia/Kolkata"))
+
+    def test_julian_date_uses_utc_for_equivalent_instants(self):
+        india = datetime(2026, 12, 9, 12, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
+        utc = india.astimezone(ZoneInfo("UTC"))
+        self.assertAlmostEqual(jd(india), jd(utc), places=9)
+
+    def test_longitude_normalization_handles_negative_and_multiple_turns(self):
+        self.assertEqual(norm(-1), 359)
+        self.assertEqual(norm(721), 1)
+
+    def test_lahiri_approximation_is_finite_and_increases_slowly(self):
+        first = ayanamsa_lahiri_approx(self.birth)
+        later = ayanamsa_lahiri_approx(self.birth + timedelta(days=365.2425 * 10))
+        self.assertTrue(20 < first < 30)
+        self.assertGreater(later, first)
+        self.assertLess(later - first, 0.2)
+
+    def test_tropical_longitudes_contains_nine_classical_points(self):
+        positions = tropical_longitudes(self.birth)
+        expected = {"Sun", "Moon", "Mercury", "Venus", "Mars",
+                    "Jupiter", "Saturn", "Rahu", "Ketu"}
+        self.assertTrue(expected.issubset(positions))
+        for value in positions.values():
+            self.assertTrue(0 <= value < 360)
+
+    def test_mean_nodes_are_exactly_opposite(self):
+        rahu, ketu = mean_node_longitudes(self.birth)
+        self.assertAlmostEqual(norm(ketu - rahu), 180.0, places=8)
+
+    def test_datetime_parser_preserves_timezone_and_rejects_invalid_values(self):
+        parsed = parse_local_datetime("1982-01-01", "00:30", "Asia/Kolkata")
+        self.assertEqual(parsed.utcoffset(), timedelta(hours=5, minutes=30))
+        with self.assertRaises(ValueError):
+            parse_local_datetime("1982-02-30", "00:30", "Asia/Kolkata")
+        with self.assertRaises(ValueError):
+            parse_local_datetime("1982-01-01", "25:61", "Asia/Kolkata")
+        with self.assertRaises(ValueError):
+            parse_local_datetime("1982-01-01", "00:30", "Not/A_Timezone")
+
+
+class ChartInvariantTests(unittest.TestCase):
+    def setUp(self):
+        self.birth = datetime(1982, 1, 1, 0, 30, tzinfo=ZoneInfo("Asia/Kolkata"))
+        self.positions = tropical_longitudes(self.birth)
+
+    def test_kundli_has_twelve_ordered_whole_sign_houses(self):
+        chart = calculate_kundli(self.birth, 26.4499, 80.3319)
+        self.assertEqual(len(chart["houses"]), 12)
+        self.assertEqual([h["number"] for h in chart["houses"]], list(range(1, 13)))
+        self.assertTrue(all(h["rashi"] in SIGNS for h in chart["houses"]))
+        self.assertIn(chart["lagna"]["rashi"], SIGNS)
+        self.assertTrue(chart["accuracy_note_hi"])
+
+    def test_every_planet_house_matches_its_sign_offset_from_lagna(self):
+        chart = calculate_kundli(self.birth, 26.4499, 80.3319)
+        lagna_index = SIGNS.index(chart["lagna"]["rashi"])
+        for name, planet in chart["planets"].items():
+            expected_house = ((SIGNS.index(planet["rashi"]) - lagna_index) % 12) + 1
+            self.assertEqual(planet["house"], expected_house)
+            self.assertIn(name, chart["houses"][expected_house - 1]["planets"])
+
+    def test_panchang_fields_are_in_valid_ranges(self):
+        result = calculate_panchang(self.birth, 26.4499, 80.3319)
+        self.assertIn(result["tithi"], __import__("vedic_calc").TITHIS)
+        self.assertIn(result["nakshatra"], NAKSHATRAS)
+        self.assertIn(result["yoga"], __import__("vedic_calc").YOGAS)
+        self.assertIn(result["karana"], __import__("vedic_calc").KARANAS)
+        self.assertEqual(result["date"], "1982-01-01")
+
+
+class VargaAndDashaTests(unittest.TestCase):
+    def setUp(self):
+        self.birth = datetime(1982, 1, 1, 0, 30, tzinfo=ZoneInfo("Asia/Kolkata"))
+
+    def test_navamsa_maps_all_signs_and_nine_padas(self):
+        for sign_index in range(12):
+            for pada in range(9):
+                longitude = sign_index * 30 + pada * (30 / 9) + 0.001
+                self.assertIn(navamsa_sign(longitude), SIGNS)
+
+    def test_divisional_chart_rejects_unsupported_methods_and_bad_divisions(self):
+        with self.assertRaises(ValueError):
+            divisional_sign(10, 9, "unsupported")
+        with self.assertRaises(ValueError):
+            divisional_sign(10, 0, "hora")
+        with self.assertRaises(ValueError):
+            navamsa_sign(float("nan"))
+
+    def test_selected_vargas_return_each_input_planet(self):
+        charts = calculate_divisional_charts({"Sun": 10.0, "Moon": 220.0, "Lagna": 90.0})
+        self.assertEqual(set(charts), {"d2_hora", "d3_drekkana", "d7_saptamsa",
+                                      "d10_dashamsa", "d12_dwadasamsa"})
+        for chart in charts.values():
+            self.assertEqual(set(chart), {"Sun", "Moon", "Lagna"})
+            self.assertTrue(all(item["rashi"] in SIGNS for item in chart.values()))
+
+    def test_vimshottari_mahadasha_sequence_is_contiguous(self):
+        result = calculate_vimshottari(self.birth, 125.0)
+        periods = result["mahadasha_periods"]
+        self.assertEqual(len(periods), 9)
+        self.assertEqual(result["birth_nakshatra"], NAKSHATRAS[int(125 * 27 / 360)])
+        self.assertEqual(sum(DASHA_YEARS.values()), 120)
+        for previous, current in zip(periods, periods[1:]):
+            self.assertEqual(previous["end"], current["start"])
+        self.assertTrue(any(item["active_at_birth"] for item in periods))
+        self.assertIn(result["birth_period"], DASHA_LORDS)
+        self.assertIn(result["birth_antardasha"], DASHA_LORDS)
+        self.assertIn(result["birth_pratyantardasha"], DASHA_LORDS)
+
+    def test_vimshottari_boundary_longitudes_stay_in_valid_nakshatra_range(self):
+        for longitude in (0.0, 360 / 27, 180.0, 359.999999):
+            result = calculate_vimshottari(self.birth, longitude)
+            self.assertIn(result["birth_nakshatra"], NAKSHATRAS)
+            self.assertGreaterEqual(result["nakshatra_progress_fraction"], 0)
+            self.assertLessEqual(result["nakshatra_progress_fraction"], 1)
+
+    def test_advanced_engine_accepts_supplied_positions_and_lagna(self):
+        tropical = dict(self.positions)
+        result = calculate_advanced_jyotish(
+            self.birth, 26.4499, 80.3319,
+            tropical_override=tropical,
+            ascendant_sidereal_override=123.456,
+        )
+        self.assertAlmostEqual(result["lagna_sidereal_longitude_degrees"], 123.456, places=3)
+        self.assertIn("Moon", result["navamsa_d9"])
+        self.assertIn("d10_dashamsa", result["divisional_charts"])
+        self.assertIn("mahadasha_periods", result["vimshottari"])
+        self.assertIn("approximate", result["calculation"])
+
+
+if __name__ == "__main__":
+    unittest.main()
