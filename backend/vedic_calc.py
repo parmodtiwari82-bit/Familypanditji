@@ -113,7 +113,6 @@ def nakshatra_index(lon: float) -> int:
     if isinstance(lon, bool) or not isinstance(lon, (int, float)) or not isfinite(lon):
         raise ValueError("longitude must be a finite number")
     value = norm(float(lon))
-    span = 360.0 / 27.0
     return min(26, sum(
         1 for boundary_index in range(1, 27)
         if value >= boundary_index * 40.0 / 3.0
