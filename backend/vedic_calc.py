@@ -166,16 +166,29 @@ def acos_safe(x: float) -> float:
     from math import acos
     return acos(max(-1,min(1,x)))
 
+def _angular_segment_index(angle: float, segment_count: int) -> int:
+    """Classify a normalized angle using explicit half-open segment boundaries."""
+    if isinstance(segment_count, bool) or not isinstance(segment_count, int) or segment_count < 1:
+        raise ValueError("segment_count must be a positive integer")
+    if isinstance(angle, bool) or not isinstance(angle, (int, float)) or not isfinite(angle):
+        raise ValueError("angle must be a finite number")
+    value = norm(float(angle))
+    return min(segment_count - 1, sum(
+        1 for boundary_index in range(1, segment_count)
+        if value >= boundary_index * (360.0 / segment_count)
+    ))
+
+
 def _panchang_indices(moment: datetime, tropical_override: dict[str, float] | None = None) -> dict[str, int]:
     """Return the four moving Panchang limb indices at a timezone-aware instant."""
     longs = tropical_override or tropical_longitudes(moment)
     ayan = ayanamsa_lahiri_approx(moment)
     moon_sun = norm(longs["Moon"] - longs["Sun"])
     return {
-        "tithi": min(29, int(moon_sun / 12.0)),
+        "tithi": _angular_segment_index(moon_sun, 30),
         "nakshatra": nakshatra_index(norm(longs["Moon"] - ayan)),
         "yoga": nakshatra_index(norm(longs["Sun"] + longs["Moon"] - 2.0 * ayan)),
-        "karana": min(59, int(moon_sun / 6.0)),
+        "karana": _angular_segment_index(moon_sun, 60),
     }
 
 
@@ -213,9 +226,10 @@ def calculate_panchang(local_dt: datetime, latitude: float, longitude: float,
                        tropical_override: dict[str, float] | None = None) -> dict:
     longs = tropical_override or tropical_longitudes(local_dt)
     moon_sun = norm(longs["Moon"]-longs["Sun"])
-    tithi_index = min(29, int(moon_sun/12))
-    yoga_index = nakshatra_index(norm(longs["Sun"] + longs["Moon"] - 2 * ayanamsa_lahiri_approx(local_dt)))
-    karana_index = int(moon_sun/6)
+    ayan = ayanamsa_lahiri_approx(local_dt)
+    tithi_index = _angular_segment_index(moon_sun, 30)
+    yoga_index = nakshatra_index(norm(longs["Sun"] + longs["Moon"] - 2 * ayan))
+    karana_index = _angular_segment_index(moon_sun, 60)
     if karana_index == 0:
         karana = "किंस्तुघ्न"
     elif karana_index >= 57:
@@ -229,11 +243,11 @@ def calculate_panchang(local_dt: datetime, latitude: float, longitude: float,
     return {
         "date": local_dt.date().isoformat(), "weekday": weekday,
         "tithi": TITHIS[tithi_index], "tithi_number": tithi_index+1,
-        "nakshatra": nakshatra_name(norm(longs["Moon"]-ayanamsa_lahiri_approx(local_dt))),
-        "nakshatra_pada": nakshatra_pada(norm(longs["Moon"]-ayanamsa_lahiri_approx(local_dt))),
+        "nakshatra": nakshatra_name(norm(longs["Moon"] - ayan)),
+        "nakshatra_pada": nakshatra_pada(norm(longs["Moon"] - ayan)),
         "yoga": YOGAS[yoga_index], "karana": karana,
-        "moon_sign": sign_name(norm(longs["Moon"]-ayanamsa_lahiri_approx(local_dt))),
-        "sun_sign": sign_name(norm(longs["Sun"]-ayanamsa_lahiri_approx(local_dt))),
+        "moon_sign": sign_name(norm(longs["Moon"] - ayan)),
+        "sun_sign": sign_name(norm(longs["Sun"] - ayan)),
         "sunrise": datetime.fromisoformat(sunrise_utc).astimezone(tz).isoformat() if sunrise_utc else None,
         "sunset": datetime.fromisoformat(sunset_utc).astimezone(tz).isoformat() if sunset_utc else None,
         "limb_ends_at": ({
