@@ -151,7 +151,7 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
         "system": "Vimshottari Mahadasha / Antardasha / Pratyantardasha",
         "birth_nakshatra": NAKSHATRAS[nak_index],
         "birth_nakshatra_lord": first_lord,
-        "nakshatra_progress_fraction": round(progress, 12),
+        "nakshatra_progress_fraction": progress,
         "mahadasha_periods": periods,
         "birth_period": birth_md["lord"],
         "birth_antardasha": birth_ad["lord"],
