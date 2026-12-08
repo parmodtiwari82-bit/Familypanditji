@@ -294,10 +294,35 @@ def calculate_kundli(local_dt: datetime, latitude: float, longitude: float,
     }
 
 def parse_local_datetime(day: str, clock: str, timezone_name: str) -> datetime:
+    """Parse a local wall-clock birth time without silently guessing at DST changes."""
     try:
         zone = ZoneInfo(timezone_name)
         parsed_day = date.fromisoformat(day)
         parsed_time = time.fromisoformat(clock)
+        if parsed_time.tzinfo is not None:
+            raise ValueError("clock must be a local wall-clock time without a UTC offset")
     except (ValueError, ZoneInfoNotFoundError) as exc:
         raise ValueError("Use valid ISO date, local time and IANA timezone (e.g. Asia/Kolkata).") from exc
-    return datetime.combine(parsed_day, parsed_time, tzinfo=zone)
+
+    naive = datetime.combine(parsed_day, parsed_time)
+    # A wall time is valid only if converting each fold candidate through UTC
+    # and back reproduces the exact original local wall time.
+    candidates = []
+    for fold in (0, 1):
+        candidate = naive.replace(tzinfo=zone, fold=fold)
+        round_trip = candidate.astimezone(timezone.utc).astimezone(zone)
+        if round_trip.replace(tzinfo=None) == naive:
+            candidates.append(candidate)
+
+    distinct_instants = {candidate.astimezone(timezone.utc) for candidate in candidates}
+    if not distinct_instants:
+        raise ValueError(
+            "Local time does not exist in this timezone because of a clock change; "
+            "provide a valid local birth time."
+        )
+    if len(distinct_instants) > 1:
+        raise ValueError(
+            "Local time is ambiguous in this timezone because the clock repeats; "
+            "provide the UTC offset or an unambiguous birth time."
+        )
+    return candidates[0]
