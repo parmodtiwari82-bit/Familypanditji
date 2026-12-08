@@ -131,28 +131,31 @@ def test_trimsamsa_exact_boundaries_enter_the_next_unequal_segment(
 
 
 @pytest.mark.parametrize("sign_index", range(12))
-def test_shashtiamsa_first_part_starts_from_occupied_natal_sign(sign_index):
-    assert divisional_sign(sign_index * 30.0 + 1e-6, 60, "shashtiamsa") == SIGNS[sign_index]
+def test_shashtiamsa_first_part_starts_from_parashari_odd_even_reference(sign_index):
+    first_sign = 0 if sign_index % 2 == 0 else 6
+    assert divisional_sign(sign_index * 30.0 + 1e-6, 60, "shashtiamsa") == SIGNS[first_sign]
 
 
 @pytest.mark.parametrize("sign_index", range(12))
-def test_shashtiamsa_maps_all_sixty_parts_forward_from_occupied_sign(sign_index):
+def test_shashtiamsa_maps_all_sixty_parts_from_parashari_odd_even_start(sign_index):
     start = sign_index * 30.0
+    first_sign = 0 if sign_index % 2 == 0 else 6
     actual = [
         divisional_sign(start + (part + 0.5) * 0.5, 60, "shashtiamsa")
         for part in range(60)
     ]
-    expected = [SIGNS[(sign_index + part) % 12] for part in range(60)]
+    expected = [SIGNS[(first_sign + part) % 12] for part in range(60)]
     assert actual == expected
 
 
 @pytest.mark.parametrize("sign_index", range(12))
 def test_shashtiamsa_each_half_degree_boundary_enters_next_varga(sign_index):
     sign_start = sign_index * 30.0
+    first_sign = 0 if sign_index % 2 == 0 else 6
     for part in range(1, 60):
         boundary = sign_start + part * 0.5
-        previous_sign = SIGNS[(sign_index + part - 1) % 12]
-        next_sign = SIGNS[(sign_index + part) % 12]
+        previous_sign = SIGNS[(first_sign + part - 1) % 12]
+        next_sign = SIGNS[(first_sign + part) % 12]
         assert divisional_sign(boundary - 1e-8, 60, "shashtiamsa") == previous_sign
         assert divisional_sign(boundary, 60, "shashtiamsa") == next_sign
 
