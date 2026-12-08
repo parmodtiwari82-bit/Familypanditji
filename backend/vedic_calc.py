@@ -26,6 +26,25 @@ PLANET_ELEMENTS = {
 def norm(x: float) -> float:
     return x % 360.0
 
+
+def whole_sign_house_number(planet_sidereal_longitude: float,
+                            lagna_sidereal_longitude: float) -> int:
+    """Return the classical whole-sign house number for a sidereal longitude.
+
+    This is deliberately not Bhava Chalit: every 30-degree sign is one house,
+    with the Lagna sign as the first house.
+    """
+    for label, value in (
+        ("planet sidereal longitude", planet_sidereal_longitude),
+        ("Lagna sidereal longitude", lagna_sidereal_longitude),
+    ):
+        if (isinstance(value, bool) or not isinstance(value, (int, float))
+                or not isfinite(value)):
+            raise ValueError(f"{label} must be a finite number")
+    planet_sign = int(norm(float(planet_sidereal_longitude)) // 30)
+    lagna_sign = int(norm(float(lagna_sidereal_longitude)) // 30)
+    return ((planet_sign - lagna_sign) % 12) + 1
+
 def jd(dt: datetime) -> float:
     """Convert an explicit timezone-aware instant to Julian Date (UTC)."""
     if not isinstance(dt, datetime) or dt.tzinfo is None or dt.utcoffset() is None:
@@ -314,7 +333,7 @@ def calculate_kundli(local_dt: datetime, latitude: float, longitude: float,
     ]
     for name, value in sidereal.items():
         planet_sign_index = int(norm(value) // 30)
-        house_number = ((planet_sign_index - lagna_sign_index) % 12) + 1
+        house_number = whole_sign_house_number(value, asc_sidereal)
         planets[name] = {
             "longitude_degrees": round(value, 4),
             "rashi": sign_name(value),
