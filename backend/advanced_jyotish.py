@@ -103,11 +103,13 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
     # Keep the tiny boundary tolerance out of the elapsed fraction: otherwise
     # an exact-boundary Moon is treated as slightly progressed and shifts the
     # full Mahadasha origin by a few microseconds before birth.
-    elapsed_within_nakshatra = moon - nak_index * NAKSHATRA_SPAN
-    progress = min(1.0, max(0.0, elapsed_within_nakshatra / NAKSHATRA_SPAN))
+    nakshatra_start = nak_index * 40.0 / 3.0
+    nakshatra_end = (nak_index + 1) * 40.0 / 3.0
+    nakshatra_width = nakshatra_end - nakshatra_start
+    elapsed_within_nakshatra = moon - nakshatra_start
+    progress = min(1.0, max(0.0, elapsed_within_nakshatra / nakshatra_width))
     # Adjacent floating-point longitudes can subtract to a value that rounds
     # to the full span. Preserve the strict-before-boundary ordering.
-    nakshatra_end = (nak_index + 1) * NAKSHATRA_SPAN
     if moon < nakshatra_end and progress >= 1.0:
         progress = nextafter(1.0, 0.0)
     first_lord = DASHA_LORDS[lord_index]
@@ -149,7 +151,7 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
         "system": "Vimshottari Mahadasha / Antardasha / Pratyantardasha",
         "birth_nakshatra": NAKSHATRAS[nak_index],
         "birth_nakshatra_lord": first_lord,
-        "nakshatra_progress_fraction": round(progress, 6),
+        "nakshatra_progress_fraction": round(progress, 12),
         "mahadasha_periods": periods,
         "birth_period": birth_md["lord"],
         "birth_antardasha": birth_ad["lord"],
