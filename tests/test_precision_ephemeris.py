@@ -648,3 +648,45 @@ def test_panchang_tithi_and_karana_use_exact_half_open_boundaries(
         else:
             assert before_result["karana"] != exact_result["karana"]
             assert exact_result["karana"] == after_result["karana"]
+
+
+
+@pytest.mark.parametrize(
+    "planet,lagna,expected_house",
+    [
+        (0.0, 0.0, 1),
+        (29.999999, 0.0, 1),
+        (30.0, 0.0, 2),
+        (359.999999, 0.0, 12),
+        (0.0, 330.0, 2),
+        (329.999999, 330.0, 12),
+        (330.0, 330.0, 1),
+        (15.0, 45.0, 11),
+        (45.0, 15.0, 2),
+        (180.0, 0.0, 7),
+        (0.0, 180.0, 7),
+    ],
+)
+def test_whole_sign_house_assignment_respects_sign_boundaries_and_wrap(
+    planet, lagna, expected_house
+):
+    from vedic_calc import whole_sign_house_number
+
+    assert whole_sign_house_number(planet, lagna) == expected_house
+
+
+@pytest.mark.parametrize(
+    "planet,lagna",
+    [
+        (float("nan"), 0.0),
+        (0.0, float("inf")),
+        (True, 0.0),
+        (0.0, False),
+        ("30", 0.0),
+    ],
+)
+def test_whole_sign_house_assignment_rejects_invalid_longitudes(planet, lagna):
+    from vedic_calc import whole_sign_house_number
+
+    with pytest.raises(ValueError):
+        whole_sign_house_number(planet, lagna)
