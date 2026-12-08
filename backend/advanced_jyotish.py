@@ -278,6 +278,8 @@ def calculate_divisional_charts(sidereal: dict[str, float]) -> dict:
             planet: {
                 "rashi": divisional_sign(longitude, division, method),
                 "source_longitude_degrees": round(norm(longitude), 4),
+                "nakshatra": nakshatra_name(norm(longitude)),
+                "nakshatra_pada": nakshatra_pada(norm(longitude)),
             }
             for planet, longitude in sidereal.items()
         }
