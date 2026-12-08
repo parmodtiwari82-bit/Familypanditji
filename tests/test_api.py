@@ -860,7 +860,7 @@ def test_free_kundli_calculation_returns_nine_planets_and_no_storage_claim():
     assert len(data["planets"]) == 9
     assert data["data_retention"] == "not_stored_by_this_endpoint"
     assert data["calculation"] == "free_low_precision_orbital_approximation"
-    assert data["house_system"] == "whole_sign_from_approximate_ascendant"
+    assert data["house_system"] == "whole_sign_from_approximate_GMST_and_obliquity_rising_ascendant"
 
 
 def test_free_kundli_rejects_invalid_birth_input():
@@ -1035,8 +1035,8 @@ def test_jpl_mode_uses_injected_ephemeris_positions_and_labels_remaining_approxi
     payload = response.json()
     assert payload["engine"]["id"] == "jpl_de440s_skyfield"
     assert payload["engine"]["ayanamsa"] == "approximate_Lahiri"
-    assert payload["ascendant_calculation"] == "Skyfield_apparent_GAST_plus_approximate_obliquity"
-    assert payload["house_system"] == "whole_sign_from_skyfield_apparent_sidereal_time_approximate_obliquity"
+    assert payload["ascendant_calculation"] == "Skyfield_apparent_GAST_plus_approximate_obliquity_eastern_horizon_rising_intersection"
+    assert payload["house_system"] == "whole_sign_from_skyfield_apparent_sidereal_time_approximate_obliquity_rising_ascendant"
     assert payload["planets"]["Sun"]["longitude_degrees"] != 10.0
     assert payload["engine"]["lagna_and_houses"] == "Skyfield_apparent_GAST_plus_approximate_obliquity_eastern_horizon_rising_intersection_whole_sign"
 
@@ -1567,7 +1567,7 @@ def test_jpl_kundli_and_advanced_endpoints_wire_ephemeris_and_ascendant(monkeypa
     assert chart_response.status_code == 200
     chart = chart_response.json()
     assert chart["engine"]["id"] == "jpl_de440s_skyfield"
-    assert chart["ascendant_calculation"] == "Skyfield_apparent_GAST_plus_approximate_obliquity"
+    assert chart["ascendant_calculation"] == "Skyfield_apparent_GAST_plus_approximate_obliquity_eastern_horizon_rising_intersection"
     assert chart["lagna"]["longitude_degrees"] != 45.0
     assert {"Sun", "Moon", "Rahu", "Ketu"} <= set(chart["planets"])
     assert len(chart["houses"]) == 12
