@@ -206,7 +206,7 @@ def test_shodashavarga_catalog_contains_all_sixteen_classical_charts():
 
     charts = calculate_divisional_charts({"Sun": 1.0, "Moon": 121.0})
     expected = {
-        "d2_hora", "d3_drekkana", "d4_chaturthamsa", "d7_saptamsa",
+        "d1_rashi", "d2_hora", "d3_drekkana", "d4_chaturthamsa", "d7_saptamsa",
         "d9_navamsa", "d10_dashamsa", "d12_dwadasamsa", "d16_shodashamsa",
         "d20_vimshamsa", "d24_chaturvimshamsa", "d27_bhamsa",
         "d30_trimsamsa", "d40_khavedamsa", "d45_akshavedamsa",
