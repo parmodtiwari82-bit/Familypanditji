@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from vedic_calc import (calculate_kundli, jd, ayanamsa_lahiri_approx,
+                        parse_local_datetime,
                         tropical_longitudes as low_precision_tropical_longitudes)
 
 from precision_ephemeris import (
@@ -37,6 +38,26 @@ def test_longitude_motion_state_classification(speed, state):
 def test_longitude_motion_state_rejects_invalid_speed(bad_speed):
     with pytest.raises(ValueError, match="finite number"):
         longitude_motion_state(bad_speed)
+
+
+def test_local_datetime_accepts_unambiguous_utc_birth_time():
+    result = parse_local_datetime("1982-01-01", "00:30", "Asia/Kolkata")
+    assert result.isoformat() == "1982-01-01T00:30:00+05:30"
+
+
+def test_local_datetime_rejects_nonexistent_dst_wall_time():
+    with pytest.raises(ValueError, match="does not exist"):
+        parse_local_datetime("2024-03-10", "02:30", "America/New_York")
+
+
+def test_local_datetime_rejects_ambiguous_dst_wall_time():
+    with pytest.raises(ValueError, match="ambiguous"):
+        parse_local_datetime("2024-11-03", "01:30", "America/New_York")
+
+
+def test_local_datetime_rejects_clock_with_embedded_utc_offset():
+    with pytest.raises(ValueError, match="valid ISO date"):
+        parse_local_datetime("2024-01-01", "12:30+05:30", "Asia/Kolkata")
 
 
 def test_mean_lunar_nodes_are_opposite_and_normalized():
