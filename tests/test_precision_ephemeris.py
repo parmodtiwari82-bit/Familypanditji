@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from vedic_calc import (calculate_kundli, jd, ayanamsa_lahiri_approx,
+                        NAKSHATRAS, nakshatra_index, nakshatra_name,
                         nakshatra_pada, parse_local_datetime,
                         tropical_longitudes as low_precision_tropical_longitudes)
 
@@ -449,3 +450,19 @@ def test_kundli_and_panchang_include_nakshatra_pada():
     panchang = calculate_panchang(moment, 26.45, 80.33,
                                   tropical_override={"Sun": 280.0, "Moon": 15.0})
     assert 1 <= panchang["nakshatra_pada"] <= 4
+
+
+@pytest.mark.parametrize("boundary_index", range(1, 27))
+def test_nakshatra_transition_immediately_before_and_at_boundary(boundary_index):
+    from math import nextafter, inf
+
+    boundary = boundary_index * (360.0 / 27.0)
+    assert nakshatra_index(nextafter(boundary, -inf)) == boundary_index - 1
+    assert nakshatra_index(boundary) == boundary_index
+    assert nakshatra_name(boundary) == NAKSHATRAS[boundary_index]
+
+
+@pytest.mark.parametrize("bad_longitude", [float("nan"), float("inf"), True, "12", None])
+def test_nakshatra_name_rejects_invalid_longitude(bad_longitude):
+    with pytest.raises(ValueError, match="finite number"):
+        nakshatra_name(bad_longitude)
