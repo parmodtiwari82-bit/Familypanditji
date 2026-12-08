@@ -227,11 +227,11 @@ def divisional_sign(longitude: float, division: int, method: str) -> str:
         starts = (0, 4, 8)
         target = (starts[rashi % 3] + part) % 12
     elif method == "shashtiamsa":
-        # D60 sign mapping counts each half-degree part forward from the
-        # occupied natal sign for both odd and even signs. BPHS reverses the
-        # sequence of the sixty amsha names in even signs; that name sequence
-        # is distinct from the divisional-sign mapping returned by this API.
-        target = (rashi + part) % 12
+        # Parashari D60: odd natal signs count from Aries; even natal signs
+        # count from Libra. The 60-amsha name sequence is a separate attribute
+        # and is not exposed by this sign-only chart API.
+        start = 0 if rashi % 2 == 0 else 6
+        target = (start + part) % 12
     else:
         raise ValueError("unsupported varga method")
     return SIGNS[target]
