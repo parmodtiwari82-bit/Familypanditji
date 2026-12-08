@@ -65,17 +65,20 @@ def calculate_sripati_bhavas(
     madhyas = madhyas[:9] + [unwrapped[3], unwrapped[3] + spans[3] / 3.0,
                              unwrapped[3] + 2.0 * spans[3] / 3.0]
 
-    result: list[dict[str, float | int]] = []
+    # Compute each sandhi once, then reuse that exact float as the end
+    # of one bhava and the start of the next. This avoids tiny rounding gaps.
+    boundaries: list[float] = []
     for index, center in enumerate(madhyas):
         previous_center = madhyas[index - 1] if index else madhyas[-1] - 360.0
-        next_center = madhyas[index + 1] if index < 11 else madhyas[0] + 360.0
-        start = (previous_center + center) / 2.0
-        end = (center + next_center) / 2.0
+        boundaries.append(_norm((previous_center + center) / 2.0))
+
+    result: list[dict[str, float | int]] = []
+    for index, center in enumerate(madhyas):
         result.append({
             "number": index + 1,
-            "start_sandhi": _norm(start),
+            "start_sandhi": boundaries[index],
             "madhya": _norm(center),
-            "end_sandhi": _norm(end),
+            "end_sandhi": boundaries[(index + 1) % 12],
         })
     return result
 
