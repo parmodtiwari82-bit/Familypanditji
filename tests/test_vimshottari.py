@@ -163,7 +163,7 @@ def test_every_nakshatra_boundary_switches_only_at_the_boundary(boundary_index):
     from advanced_jyotish import NAKSHATRAS, NAKSHATRA_SPAN
 
     birth = datetime(2000, 1, 1, 0, 0)
-    boundary = boundary_index * NAKSHATRA_SPAN
+    boundary = boundary_index * 40.0 / 3.0
     previous_index = (boundary_index - 1) % 27
 
     before = calculate_vimshottari(birth, boundary - 1e-7)
@@ -179,7 +179,7 @@ def test_vimshottari_lord_sequence_for_all_27_nakshatra_boundaries():
     from advanced_jyotish import DASHA_LORDS, DASHA_YEARS, NAKSHATRA_SPAN
     birth = datetime(2000, 1, 1, 0, 0)
     for index in range(27):
-        longitude = index * NAKSHATRA_SPAN
+        longitude = index * 40.0 / 3.0
         result = calculate_vimshottari(birth, longitude)
         first = result["mahadasha_periods"][0]
         expected_lord = DASHA_LORDS[index % 9]
