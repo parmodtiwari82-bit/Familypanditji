@@ -495,15 +495,17 @@ def test_ascendant_transform_rejects_geographic_poles(latitude):
 
 
 @pytest.mark.parametrize("boundary_index", range(1, 27))
-def test_panchang_nakshatra_and_yoga_use_shared_exact_boundaries(boundary_index):
+def test_panchang_nakshatra_and_yoga_use_shared_exact_boundaries(boundary_index, monkeypatch):
+    import vedic_calc
     from vedic_calc import _panchang_indices
+    monkeypatch.setattr(vedic_calc, "ayanamsa_lahiri_approx", lambda _moment: 0.0)
     boundary = boundary_index * 40.0 / 3.0
     before = __import__("math").nextafter(boundary, float("-inf"))
     after = __import__("math").nextafter(boundary, float("inf"))
     moment = datetime(2026, 12, 8, tzinfo=timezone.utc)
-    # Hold ayanamsa at zero by selecting tropical coordinates equal to the
-    # desired sidereal test longitudes in the same helper calculation.
-    moon_before = {"Sun": 0.0, "Moon": before}
-    moon_after = {"Sun": 0.0, "Moon": after}
-    assert _panchang_indices(moment, moon_before)["nakshatra"] == boundary_index - 1
-    assert _panchang_indices(moment, moon_after)["nakshatra"] == boundary_index
+    before_positions = {"Sun": 0.0, "Moon": before}
+    after_positions = {"Sun": 0.0, "Moon": after}
+    assert _panchang_indices(moment, before_positions)["nakshatra"] == boundary_index - 1
+    assert _panchang_indices(moment, after_positions)["nakshatra"] == boundary_index
+    assert _panchang_indices(moment, before_positions)["yoga"] == boundary_index - 1
+    assert _panchang_indices(moment, after_positions)["yoga"] == boundary_index
