@@ -213,3 +213,25 @@ def test_shodashavarga_catalog_contains_all_sixteen_classical_charts():
         "d60_shashtiamsa",
     }
     assert expected <= set(charts)
+
+
+
+@pytest.mark.parametrize("sign_index", range(12))
+def test_khavedamsa_d40_all_part_boundaries_follow_odd_even_start(sign_index):
+    sign_start = sign_index * 30.0
+    first_sign = 0 if sign_index % 2 == 0 else 6
+    for part in range(1, 40):
+        boundary = sign_start + part * 0.75
+        assert divisional_sign(boundary - 1e-8, 40, "khavedamsa") == SIGNS[(first_sign + part - 1) % 12]
+        assert divisional_sign(boundary, 40, "khavedamsa") == SIGNS[(first_sign + part) % 12]
+
+
+@pytest.mark.parametrize("sign_index", range(12))
+def test_akshavedamsa_d45_all_part_boundaries_follow_movable_fixed_dual_start(sign_index):
+    sign_start = sign_index * 30.0
+    first_sign = (0, 4, 8)[sign_index % 3]
+    width = 30.0 / 45.0
+    for part in range(1, 45):
+        boundary = sign_start + part * width
+        assert divisional_sign(boundary - 1e-8, 45, "akshavedamsa") == SIGNS[(first_sign + part - 1) % 12]
+        assert divisional_sign(boundary, 45, "akshavedamsa") == SIGNS[(first_sign + part) % 12]
