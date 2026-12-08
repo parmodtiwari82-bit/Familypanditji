@@ -509,3 +509,9 @@ def test_panchang_nakshatra_and_yoga_use_shared_exact_boundaries(boundary_index,
     assert _panchang_indices(moment, after_positions)["nakshatra"] == boundary_index
     assert _panchang_indices(moment, before_positions)["yoga"] == boundary_index - 1
     assert _panchang_indices(moment, after_positions)["yoga"] == boundary_index
+    from vedic_calc import calculate_panchang, YOGAS
+    before_panchang = calculate_panchang(moment, 26.45, 80.33, before_positions)
+    after_panchang = calculate_panchang(moment, 26.45, 80.33, after_positions)
+    assert before_panchang["nakshatra"] != after_panchang["nakshatra"]
+    assert before_panchang["yoga"] == YOGAS[boundary_index - 1]
+    assert after_panchang["yoga"] == YOGAS[boundary_index]
