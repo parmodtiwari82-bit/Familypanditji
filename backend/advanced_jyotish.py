@@ -209,6 +209,14 @@ def divisional_sign(longitude: float, division: int, method: str) -> str:
         else:               # even rashi (Taurus, Cancer, ...)
             segments = ((5, 1), (12, 5), (20, 11), (25, 9), (30, 7))
         target = next(sign for upper, sign in segments if degree < upper)
+    elif method == "khavedamsa":
+        # D40: odd signs begin from Aries; even signs begin from Libra.
+        start = 0 if rashi % 2 == 0 else 6
+        target = (start + part) % 12
+    elif method == "akshavedamsa":
+        # D45: movable signs begin from Aries, fixed from Leo, dual from Sagittarius.
+        starts = (0, 4, 8)
+        target = (starts[rashi % 3] + part) % 12
     elif method == "shashtiamsa":
         # D60 sign mapping counts each half-degree part forward from the
         # occupied natal sign for both odd and even signs. BPHS reverses the
@@ -221,7 +229,7 @@ def divisional_sign(longitude: float, division: int, method: str) -> str:
 
 
 def calculate_divisional_charts(sidereal: dict[str, float]) -> dict:
-    """Calculate selected Parashari vargas from validated sidereal longitudes."""
+    """Calculate the 16 classical Shodashavarga sign charts from sidereal longitudes."""
     if not isinstance(sidereal, dict) or not sidereal:
         raise ValueError("sidereal must be a non-empty mapping")
     for body, longitude in sidereal.items():
@@ -241,6 +249,8 @@ def calculate_divisional_charts(sidereal: dict[str, float]) -> dict:
         "d24_chaturvimshamsa": (24, "chaturvimshamsa"),
         "d27_bhamsa": (27, "bhamsa"),
         "d30_trimsamsa": (30, "trimsamsa"),
+        "d40_khavedamsa": (40, "khavedamsa"),
+        "d45_akshavedamsa": (45, "akshavedamsa"),
         "d60_shashtiamsa": (60, "shashtiamsa"),
     }
     charts = {}
