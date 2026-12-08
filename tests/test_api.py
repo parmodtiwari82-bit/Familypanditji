@@ -1038,7 +1038,7 @@ def test_jpl_mode_uses_injected_ephemeris_positions_and_labels_remaining_approxi
     assert payload["ascendant_calculation"] == "Skyfield_apparent_GAST_plus_approximate_obliquity"
     assert payload["house_system"] == "whole_sign_from_skyfield_apparent_sidereal_time_approximate_obliquity"
     assert payload["planets"]["Sun"]["longitude_degrees"] != 10.0
-    assert "lagna_and_houses" in payload["engine"]
+    assert payload["engine"]["lagna_and_houses"] == "Skyfield_apparent_GAST_plus_approximate_obliquity_eastern_horizon_rising_intersection_whole_sign"
 
 
 def test_jpl_panchang_does_not_present_approximate_transition_times_as_jpl(monkeypatch, tmp_path):
