@@ -537,10 +537,10 @@ def test_nakshatra_name_rejects_invalid_longitude(bad_longitude):
 
 
 @pytest.mark.parametrize("sidereal_angle,expected", [
-    (0.0, 270.0), (90.0, 0.0), (180.0, 90.0), (270.0, 180.0),
+    (0.0, 90.0), (90.0, 180.0), (180.0, 270.0), (270.0, 0.0),
 ])
 def test_ascendant_spherical_transform_zero_obliquity_reference(sidereal_angle, expected):
-    # With zero obliquity the transform reduces exactly to LST - 90 degrees,
+    # With zero obliquity the rising intersection reduces exactly to LST + 90 degrees,
     # independent of latitude. This is a mathematical invariant, not an
     # ephemeris-based real-sky accuracy claim.
     for latitude in (-66.0, -23.5, 0.0, 26.45, 66.0):
