@@ -183,3 +183,33 @@ def test_saptamsa_each_segment_boundary_enters_next_part(sign_index):
         at_expected = SIGNS[(sign_index + offset + part) % 12]
         assert divisional_sign(boundary - 1e-8, 7, "saptamsa") == before_expected
         assert divisional_sign(boundary, 7, "saptamsa") == at_expected
+
+
+@pytest.mark.parametrize("sign_index,expected", [
+    (0, "मेष"), (1, "तुला"), (2, "मेष"), (3, "तुला"),
+])
+def test_khavedamsa_d40_odd_even_sign_starts(sign_index, expected):
+    assert divisional_sign(sign_index * 30.0 + 1e-6, 40, "khavedamsa") == expected
+
+
+@pytest.mark.parametrize("sign_index,expected", [
+    (0, "मेष"), (1, "सिंह"), (2, "धनु"), (3, "कर्क"),
+    (4, "सिंह"), (5, "धनु"), (6, "तुला"), (7, "मकर"),
+    (8, "धनु"), (9, "मेष"), (10, "कुम्भ"), (11, "मेष"),
+])
+def test_akshavedamsa_d45_movable_fixed_dual_starts(sign_index, expected):
+    assert divisional_sign(sign_index * 30.0 + 1e-6, 45, "akshavedamsa") == expected
+
+
+def test_shodashavarga_catalog_contains_all_sixteen_classical_charts():
+    from advanced_jyotish import calculate_divisional_charts
+
+    charts = calculate_divisional_charts({"Sun": 1.0, "Moon": 121.0})
+    expected = {
+        "d2_hora", "d3_drekkana", "d4_chaturthamsa", "d7_saptamsa",
+        "d9_navamsa", "d10_dashamsa", "d12_dwadasamsa", "d16_shodashamsa",
+        "d20_vimshamsa", "d24_chaturvimshamsa", "d27_bhamsa",
+        "d30_trimsamsa", "d40_khavedamsa", "d45_akshavedamsa",
+        "d60_shashtiamsa",
+    }
+    assert expected <= set(charts)
