@@ -7,7 +7,7 @@ Both paths still rely on approximate Lahiri ayanamsa and need expert validation.
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from math import floor, isfinite
+from math import floor, isfinite, nextafter
 
 from vedic_calc import NAKSHATRAS, norm, nakshatra_name, nakshatra_index, nakshatra_pada, tropical_longitudes, ayanamsa_lahiri_approx, mean_node_longitudes
 
@@ -105,6 +105,11 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
     # full Mahadasha origin by a few microseconds before birth.
     elapsed_within_nakshatra = moon - nak_index * NAKSHATRA_SPAN
     progress = min(1.0, max(0.0, elapsed_within_nakshatra / NAKSHATRA_SPAN))
+    # Adjacent floating-point longitudes can subtract to a value that rounds
+    # to the full span. Preserve the strict-before-boundary ordering.
+    nakshatra_end = (nak_index + 1) * NAKSHATRA_SPAN
+    if moon < nakshatra_end and progress >= 1.0:
+        progress = nextafter(1.0, 0.0)
     first_lord = DASHA_LORDS[lord_index]
     first_balance = DASHA_YEARS[first_lord] * (1.0 - progress)
     elapsed_first_years = DASHA_YEARS[first_lord] - first_balance
