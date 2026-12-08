@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from vedic_calc import calculate_kundli, calculate_panchang, parse_local_datetime
 from advanced_jyotish import calculate_advanced_jyotish
-from precision_ephemeris import calculate_tropical_longitudes, calculate_tropical_ascendant, calculate_sunrise_sunset, calculate_panchang_limb_transitions, mean_node_longitudes
+from precision_ephemeris import (calculate_tropical_longitudes, calculate_tropical_ascendant, calculate_sunrise_sunset, calculate_panchang_limb_transitions, mean_node_longitudes, calculate_tropical_longitude_speeds, longitude_motion_state)
 from pandit_directory import create_pending_profile, erase_unverified_application, get_profile_status, list_pending_profiles, list_verified_profiles, reject_pending_profile, suspend_profile, verify_profile
 from scripture_citations import load_and_resolve
 
@@ -1018,7 +1018,7 @@ def resolve_astronomy_engine(moment: datetime, requested: str) -> tuple[dict[str
         "ayanamsa": "approximate_Lahiri", "nodes": "approximate_mean_Rahu_Ketu",
         "sunrise_sunset": "JPL_DE440s_apparent_solar_altitude_standard_horizon_minus_0.833_degrees",
         "panchang_transition_times": "JPL_DE440s_scan_and_binary_search_with_approximate_Lahiri_ayanamsa",
-        "lagna_and_houses": "Skyfield_apparent_GMST_plus_approximate_obliquity_whole_sign",
+        "lagna_and_houses": "Skyfield_apparent_GAST_plus_approximate_obliquity_whole_sign",
         "limitations": ["approximate Lahiri ayanamsa", "mean Rahu/Ketu", "standard unobstructed horizon; local terrain/buildings are not modeled", "approximate obliquity in Skyfield ascendant and whole-sign houses", "regional Panchang conventions and Acharya validation pending"],
         "note_hi": "ग्रहों के दीर्घांश JPL DE440s और लग्न का sidereal time Skyfield से है; अयनांश, obliquity, राहु-केतु और भाव-प्रणाली अभी अनुमानित हैं। स्थानीय पहाड़/इमारतें शामिल नहीं हैं। इसे प्रमाणित पंचांग/कुंडली न मानें।",
     }
@@ -1098,6 +1098,16 @@ def calculate_birth_chart(payload: BirthChartRequest):
         tropical, engine_info = resolve_astronomy_engine(local_dt, payload.engine)
         ascendant = resolve_ascendant(local_dt, payload.latitude, payload.longitude, engine_info)
         result = calculate_kundli(local_dt, payload.latitude, payload.longitude, tropical_override=tropical, ascendant_tropical_override=ascendant)
+        if engine_info.get("id") == "jpl_de440s_skyfield":
+            try:
+                motion = calculate_tropical_longitude_speeds(local_dt, JPL_EPHEMERIS_PATH)
+            except (FileNotFoundError, RuntimeError, ValueError) as exc:
+                raise HTTPException(status_code=503, detail=f"JPL motion calculation unavailable: {exc}") from exc
+            for planet_name, speed in motion.items():
+                if planet_name in result["planets"]:
+                    result["planets"][planet_name]["longitude_speed_degrees_per_day"] = round(speed, 6)
+                    result["planets"][planet_name]["motion"] = longitude_motion_state(speed)
+            result["motion_calculation"] = "centered_24_hour_apparent_geocentric_longitude_difference"
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     result["timezone"] = payload.timezone
@@ -1122,6 +1132,19 @@ def calculate_advanced_birth_chart(payload: BirthChartRequest):
         result["lagna"] = kundli["lagna"]
         result["house_system"] = kundli["house_system"]
         result["ascendant_calculation"] = kundli["ascendant_calculation"]
+        if engine_info.get("id") == "jpl_de440s_skyfield":
+            try:
+                motion = calculate_tropical_longitude_speeds(local_dt, JPL_EPHEMERIS_PATH)
+            except (FileNotFoundError, RuntimeError, ValueError) as exc:
+                raise HTTPException(status_code=503, detail=f"JPL motion calculation unavailable: {exc}") from exc
+            result["planetary_motion"] = {
+                name: {
+                    "longitude_speed_degrees_per_day": round(speed, 6),
+                    "motion": longitude_motion_state(speed),
+                }
+                for name, speed in motion.items()
+            }
+            result["motion_calculation"] = "centered_24_hour_apparent_geocentric_longitude_difference"
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     result["timezone"] = payload.timezone

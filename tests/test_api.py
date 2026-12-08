@@ -923,7 +923,7 @@ def test_advanced_jyotish_returns_supported_divisional_charts():
     assert response.status_code == 200
     payload = response.json()
     charts = payload["divisional_charts"]
-    assert set(charts) == {"d2_hora", "d3_drekkana", "d7_saptamsa", "d10_dashamsa", "d12_dwadasamsa"}
+    assert set(charts) == {"d1_rashi", "d2_hora", "d3_drekkana", "d4_chaturthamsa", "d7_saptamsa", "d9_navamsa", "d10_dashamsa", "d12_dwadasamsa", "d16_shodashamsa", "d20_vimshamsa", "d24_chaturvimshamsa", "d27_bhamsa", "d30_trimsamsa", "d40_khavedamsa", "d45_akshavedamsa", "d60_shashtiamsa"}
     for chart in charts.values():
         assert len(chart) == 10  # nine grahas plus Lagna
         assert all(item["rashi"] for item in chart.values())
@@ -1025,6 +1025,7 @@ def test_jpl_mode_uses_injected_ephemeris_positions_and_labels_remaining_approxi
         "Mars": 50.0, "Jupiter": 60.0, "Saturn": 70.0,
     })
     monkeypatch.setattr(main, "calculate_tropical_ascendant", lambda moment, lat, lon, path: 123.4)
+    monkeypatch.setattr(main, "calculate_tropical_longitude_speeds", lambda moment, path: {"Sun": 1.0, "Moon": 13.0, "Mercury": 1.2, "Venus": 1.0, "Mars": 0.5, "Jupiter": 0.1, "Saturn": 0.05, "Rahu": -0.052954, "Ketu": -0.052954})
     response = client.post("/api/kundli/calculate", json={
         "birth_date": "1990-12-10", "birth_time": "00:40",
         "latitude": 26.45, "longitude": 80.33, "timezone": "Asia/Kolkata",
@@ -1034,7 +1035,7 @@ def test_jpl_mode_uses_injected_ephemeris_positions_and_labels_remaining_approxi
     payload = response.json()
     assert payload["engine"]["id"] == "jpl_de440s_skyfield"
     assert payload["engine"]["ayanamsa"] == "approximate_Lahiri"
-    assert payload["ascendant_calculation"] == "Skyfield_apparent_GMST_plus_approximate_obliquity"
+    assert payload["ascendant_calculation"] == "Skyfield_apparent_GAST_plus_approximate_obliquity"
     assert payload["house_system"] == "whole_sign_from_skyfield_apparent_sidereal_time_approximate_obliquity"
     assert payload["planets"]["Sun"]["longitude_degrees"] != 10.0
     assert "lagna_and_houses" in payload["engine"]
@@ -1552,6 +1553,7 @@ def test_jpl_kundli_and_advanced_endpoints_wire_ephemeris_and_ascendant(monkeypa
         backend_main, "resolve_ascendant",
         lambda moment, latitude, longitude, info: 45.0,
     )
+    monkeypatch.setattr(backend_main, "calculate_tropical_longitude_speeds", lambda moment, path: {"Sun": 1.0, "Moon": 13.0, "Mercury": 1.2, "Venus": 1.0, "Mars": 0.5, "Jupiter": 0.1, "Saturn": 0.05, "Rahu": -0.052954, "Ketu": -0.052954})
     payload = {
         "birth_date": "2001-04-15",
         "birth_time": "06:20",
@@ -1565,7 +1567,7 @@ def test_jpl_kundli_and_advanced_endpoints_wire_ephemeris_and_ascendant(monkeypa
     assert chart_response.status_code == 200
     chart = chart_response.json()
     assert chart["engine"]["id"] == "jpl_de440s_skyfield"
-    assert chart["ascendant_calculation"] == "Skyfield_apparent_GMST_plus_approximate_obliquity"
+    assert chart["ascendant_calculation"] == "Skyfield_apparent_GAST_plus_approximate_obliquity"
     assert chart["lagna"]["longitude_degrees"] != 45.0
     assert {"Sun", "Moon", "Rahu", "Ketu"} <= set(chart["planets"])
     assert len(chart["houses"]) == 12
@@ -1581,6 +1583,11 @@ def test_jpl_kundli_and_advanced_endpoints_wire_ephemeris_and_ascendant(monkeypa
     assert advanced["lagna"] == chart["lagna"]
     assert {"Sun", "Moon", "Rahu", "Ketu"} <= set(advanced["navamsa_d9"])
     assert advanced["vimshottari"]["mahadasha_periods"]
+    assert advanced["planetary_motion"]["Sun"]["motion"] == "direct"
+    assert advanced["planetary_motion"]["Moon"]["motion"] == "direct"
+    assert advanced["planetary_motion"]["Rahu"]["motion"] == "retrograde"
+    assert advanced["planetary_motion"]["Ketu"]["motion"] == "retrograde"
+    assert advanced["motion_calculation"] == "centered_24_hour_apparent_geocentric_longitude_difference"
     assert advanced["data_retention"] == "not_stored_by_this_endpoint"
 
 

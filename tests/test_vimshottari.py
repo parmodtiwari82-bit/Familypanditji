@@ -1,4 +1,6 @@
-from datetime import datetime
+from datetime import datetime, timezone
+
+import pytest
 
 from advanced_jyotish import calculate_vimshottari
 
@@ -71,7 +73,7 @@ def test_panchang_ui_displays_estimated_limb_end_times():
 def test_advanced_jyotish_uses_supplied_ephemeris_and_discloses_limits():
     from advanced_jyotish import calculate_advanced_jyotish
 
-    birth = datetime(1990, 12, 10, 0, 40)
+    birth = datetime(1990, 12, 10, 0, 40, tzinfo=timezone.utc)
     supplied = {
         "Sun": 250.0, "Moon": 42.5, "Mars": 120.0, "Mercury": 260.0,
         "Jupiter": 80.0, "Venus": 280.0, "Saturn": 290.0,
@@ -90,7 +92,7 @@ def test_advanced_jyotish_uses_supplied_ephemeris_and_discloses_limits():
 def test_advanced_jyotish_marks_low_precision_fallback_when_no_override():
     from advanced_jyotish import calculate_advanced_jyotish
 
-    result = calculate_advanced_jyotish(datetime(1990, 12, 10, 0, 40), 26.45, 80.33)
+    result = calculate_advanced_jyotish(datetime(1990, 12, 10, 0, 40, tzinfo=timezone.utc), 26.45, 80.33)
     assert result["calculation"] == "advanced_derivations_from_low_precision_starter_ephemeris"
 
 
@@ -153,3 +155,88 @@ def test_vimshottari_nakshatra_boundary_changes_lord_on_exact_boundary():
     assert at["birth_nakshatra"] == "भरणी"
     assert at["birth_nakshatra_lord"] == "Venus"
 
+
+
+@pytest.mark.parametrize("boundary_index", range(27))
+def test_every_nakshatra_boundary_switches_only_at_the_boundary(boundary_index):
+    """Check the prior, exact-boundary and following Nakshatra for all 27 spans."""
+    from advanced_jyotish import NAKSHATRAS, NAKSHATRA_SPAN
+
+    birth = datetime(2000, 1, 1, 0, 0)
+    boundary = boundary_index * 40.0 / 3.0
+    previous_index = (boundary_index - 1) % 27
+
+    before = calculate_vimshottari(birth, boundary - 1e-7)
+    at = calculate_vimshottari(birth, boundary)
+    after = calculate_vimshottari(birth, boundary + 1e-7)
+
+    assert before["birth_nakshatra"] == NAKSHATRAS[previous_index]
+    assert at["birth_nakshatra"] == NAKSHATRAS[boundary_index]
+    assert after["birth_nakshatra"] == NAKSHATRAS[boundary_index]
+
+
+def test_vimshottari_lord_sequence_for_all_27_nakshatra_boundaries():
+    from advanced_jyotish import DASHA_LORDS, DASHA_YEARS, NAKSHATRA_SPAN
+    birth = datetime(2000, 1, 1, 0, 0)
+    for index in range(27):
+        longitude = index * 40.0 / 3.0
+        result = calculate_vimshottari(birth, longitude)
+        first = result["mahadasha_periods"][0]
+        expected_lord = DASHA_LORDS[index % 9]
+        assert result["birth_nakshatra_lord"] == expected_lord
+        assert first["lord"] == expected_lord
+        # An exact Nakshatra boundary means zero elapsed progress: the full
+        # birth Mahadasha must begin at birth, with no floating-point time drift.
+        assert first["full_start"] == birth.isoformat()
+        assert first["start"] == birth.isoformat()
+        assert first["duration_years_approx"] == DASHA_YEARS[expected_lord]
+        assert first["antardashas"][0]["start"] == birth.isoformat()
+
+
+def test_vimshottari_birth_balance_and_full_cycle_dates_are_contiguous():
+    birth = datetime(2000, 1, 1, 0, 0)
+    for moon in (0.1, 13.3333333333, 42.5, 179.999, 359.9):
+        periods = calculate_vimshottari(birth, moon)["mahadasha_periods"]
+        assert datetime.fromisoformat(periods[0]["start"]) == birth
+        assert periods[0]["end"] == periods[0]["full_end"]
+        for previous, following in zip(periods, periods[1:]):
+            assert datetime.fromisoformat(previous["end"]) == datetime.fromisoformat(following["start"])
+        for md in periods:
+            antardashas = md["antardashas"]
+            assert antardashas[0]["start"] == md["full_start"]
+            assert antardashas[-1]["end"] == md["full_end"]
+            total_ad = sum(x["duration_years_approx"] for x in antardashas)
+            assert abs(total_ad - md["full_duration_years_approx"]) < 0.0001
+            for ad in antardashas:
+                pratyantardashas = ad["pratyantardashas"]
+                assert pratyantardashas[0]["start"] == ad["start"]
+                assert pratyantardashas[-1]["end"] == ad["end"]
+                total_pd = sum(x["duration_years_approx"] for x in pratyantardashas)
+                assert abs(total_pd - ad["duration_years_approx"]) < 0.0001
+
+def test_vimshottari_progress_is_defined_and_consistent_for_all_nakshatras():
+    """Regression: every valid Moon longitude must calculate without NameError."""
+    from advanced_jyotish import NAKSHATRA_SPAN
+
+    birth = datetime(2000, 1, 1, 0, 0)
+    for index in range(27):
+        start = index * NAKSHATRA_SPAN
+        result = calculate_vimshottari(birth, start + NAKSHATRA_SPAN * 0.25)
+        assert result["birth_nakshatra_lord"]
+        assert result["nakshatra_progress_fraction"] == pytest.approx(0.25, abs=1e-14)
+
+
+@pytest.mark.parametrize("boundary_index", range(1, 27))
+def test_vimshottari_immediately_before_nakshatra_boundary_keeps_previous_lord(boundary_index):
+    from math import nextafter, inf
+    from advanced_jyotish import DASHA_LORDS, NAKSHATRA_SPAN
+
+    birth = datetime(2000, 1, 1, 0, 0)
+    boundary = boundary_index * 40.0 / 3.0
+    just_before = nextafter(boundary, -inf)
+    before = calculate_vimshottari(birth, just_before)
+    at = calculate_vimshottari(birth, boundary)
+    assert before["birth_nakshatra_lord"] == DASHA_LORDS[(boundary_index - 1) % 9]
+    assert at["birth_nakshatra_lord"] == DASHA_LORDS[boundary_index % 9]
+    assert before["nakshatra_progress_fraction"] < 1.0
+    assert at["nakshatra_progress_fraction"] == 0.0
