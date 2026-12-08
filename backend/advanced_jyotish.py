@@ -166,8 +166,16 @@ def divisional_sign(longitude: float, division: int, method: str) -> str:
         raise ValueError("division must be an integer between 1 and 60")
     value = _validated_longitude(longitude)
     rashi = int(value // 30)
-    part_position = (value % 30.0) * division / 30.0
-    part = min(division - 1, int(part_position + 1e-10))
+    # Compare against the same representable segment boundaries rather than
+    # adding a broad epsilon to the scaled position. A fixed epsilon can move
+    # a genuine just-before-boundary longitude into the next varga segment.
+    sign_start = rashi * 30.0
+    segment_width = 30.0 / division
+    part = sum(
+        1 for boundary_index in range(1, division)
+        if value >= sign_start + boundary_index * segment_width
+    )
+    part = min(division - 1, part)
     if method == "navamsa":
         return navamsa_sign(value)
     if method == "hora":
