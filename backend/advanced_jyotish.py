@@ -253,7 +253,16 @@ def calculate_divisional_charts(sidereal: dict[str, float]) -> dict:
         "d45_akshavedamsa": (45, "akshavedamsa"),
         "d60_shashtiamsa": (60, "shashtiamsa"),
     }
-    charts = {}
+    from vedic_calc import sign_name
+    charts = {
+        "d1_rashi": {
+            planet: {
+                "rashi": sign_name(longitude),
+                "source_longitude_degrees": round(norm(longitude), 4),
+            }
+            for planet, longitude in sidereal.items()
+        }
+    }
     for chart_id, (division, method) in specs.items():
         charts[chart_id] = {
             planet: {
