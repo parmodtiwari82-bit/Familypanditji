@@ -240,7 +240,7 @@ def test_akshavedamsa_d45_all_part_boundaries_follow_movable_fixed_dual_start(si
     (2, "hora"), (3, "drekkana"), (4, "chaturthamsa"),
     (7, "saptamsa"), (9, "navamsa"), (10, "dashamsa"),
     (12, "dwadasamsa"), (16, "shodashamsa"), (20, "vimshamsa"),
-    (24, "chaturvimshamsa"), (27, "bhamsa"), (30, "trimsamsa"),
+    (24, "chaturvimshamsa"), (27, "bhamsa"),
     (40, "khavedamsa"), (45, "akshavedamsa"), (60, "shashtiamsa"),
 ])
 def test_varga_longitude_immediately_before_boundary_stays_in_previous_part(
@@ -255,3 +255,11 @@ def test_varga_longitude_immediately_before_boundary_stays_in_previous_part(
     assert divisional_sign(just_before, division, method) != divisional_sign(
         boundary, division, method
     )
+
+
+def test_trimsamsa_longitude_immediately_before_five_degree_boundary_stays_previous():
+    from math import nextafter, inf
+
+    boundary = 5.0
+    assert divisional_sign(nextafter(boundary, -inf), 30, "trimsamsa") == "मेष"
+    assert divisional_sign(boundary, 30, "trimsamsa") == "कुम्भ"
