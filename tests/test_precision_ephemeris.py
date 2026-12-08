@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from vedic_calc import (calculate_kundli, jd, ayanamsa_lahiri_approx,
-                        parse_local_datetime,
+                        nakshatra_pada, parse_local_datetime,
                         tropical_longitudes as low_precision_tropical_longitudes)
 
 from precision_ephemeris import (
@@ -417,3 +417,35 @@ def test_kundli_sidereal_planets_and_lagna_share_one_ayanamsa_transform():
         expected_house = ((int(longitude // 30) - lagna_sign) % 12) + 1
         assert chart["planets"][body]["house"] == expected_house
         assert body in chart["houses"][expected_house - 1]["planets"]
+
+
+@pytest.mark.parametrize("pada_index", range(108))
+def test_nakshatra_pada_exact_boundary_enters_next_quarter(pada_index):
+    from math import nextafter, inf
+
+    boundary = pada_index * (360.0 / 108.0)
+    if pada_index == 0:
+        assert nakshatra_pada(0.0) == 1
+        return
+    assert nakshatra_pada(nextafter(boundary, -inf)) == ((pada_index - 1) % 4) + 1
+    assert nakshatra_pada(boundary) == (pada_index % 4) + 1
+
+
+@pytest.mark.parametrize("bad_longitude", [float("nan"), float("inf"), True, "12", None])
+def test_nakshatra_pada_rejects_invalid_longitude(bad_longitude):
+    with pytest.raises(ValueError, match="finite number"):
+        nakshatra_pada(bad_longitude)
+
+
+def test_kundli_and_panchang_include_nakshatra_pada():
+    moment = datetime(1982, 1, 1, 0, 30, tzinfo=timezone.utc)
+    chart = calculate_kundli(
+        moment, 26.45, 80.33,
+        tropical_override={"Sun": 280.0, "Moon": 15.0},
+        ascendant_tropical_override=100.0,
+    )
+    assert 1 <= chart["planets"]["Moon"]["nakshatra_pada"] <= 4
+    from vedic_calc import calculate_panchang
+    panchang = calculate_panchang(moment, 26.45, 80.33,
+                                  tropical_override={"Sun": 280.0, "Moon": 15.0})
+    assert 1 <= panchang["nakshatra_pada"] <= 4
