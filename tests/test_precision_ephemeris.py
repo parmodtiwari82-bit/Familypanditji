@@ -515,3 +515,32 @@ def test_panchang_nakshatra_and_yoga_use_shared_exact_boundaries(boundary_index,
     assert before_panchang["nakshatra"] != after_panchang["nakshatra"]
     assert before_panchang["yoga"] == YOGAS[boundary_index - 1]
     assert after_panchang["yoga"] == YOGAS[boundary_index]
+
+
+@pytest.mark.parametrize(
+    "segment_count,limb,boundaries",
+    [(30, "tithi", range(1, 30)), (60, "karana", range(1, 60))],
+)
+def test_panchang_tithi_and_karana_use_exact_half_open_boundaries(
+    segment_count, limb, boundaries, monkeypatch
+):
+    import math
+    import vedic_calc
+    from vedic_calc import _angular_segment_index, _panchang_indices, calculate_panchang
+
+    monkeypatch.setattr(vedic_calc, "ayanamsa_lahiri_approx", lambda _moment: 0.0)
+    moment = datetime(2026, 12, 8, tzinfo=timezone.utc)
+    for boundary_index in boundaries:
+        boundary = boundary_index * (360.0 / segment_count)
+        before = math.nextafter(boundary, float("-inf"))
+        after = math.nextafter(boundary, float("inf"))
+        assert _angular_segment_index(before, segment_count) == boundary_index - 1
+        assert _angular_segment_index(after, segment_count) == boundary_index
+        before_positions = {"Sun": 0.0, "Moon": before}
+        after_positions = {"Sun": 0.0, "Moon": after}
+        assert _panchang_indices(moment, before_positions)[limb] == boundary_index - 1
+        assert _panchang_indices(moment, after_positions)[limb] == boundary_index
+        before_result = calculate_panchang(moment, 26.45, 80.33, before_positions)
+        after_result = calculate_panchang(moment, 26.45, 80.33, after_positions)
+        output_key = "tithi_number" if limb == "tithi" else "karana"
+        assert before_result[output_key] != after_result[output_key]
