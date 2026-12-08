@@ -173,8 +173,8 @@ def _panchang_indices(moment: datetime, tropical_override: dict[str, float] | No
     moon_sun = norm(longs["Moon"] - longs["Sun"])
     return {
         "tithi": min(29, int(moon_sun / 12.0)),
-        "nakshatra": int(norm(longs["Moon"] - ayan) / (360.0 / 27.0)),
-        "yoga": int(norm(longs["Sun"] + longs["Moon"] - 2.0 * ayan) / (360.0 / 27.0)),
+        "nakshatra": nakshatra_index(norm(longs["Moon"] - ayan)),
+        "yoga": nakshatra_index(norm(longs["Sun"] + longs["Moon"] - 2.0 * ayan)),
         "karana": min(59, int(moon_sun / 6.0)),
     }
 
@@ -214,7 +214,7 @@ def calculate_panchang(local_dt: datetime, latitude: float, longitude: float,
     longs = tropical_override or tropical_longitudes(local_dt)
     moon_sun = norm(longs["Moon"]-longs["Sun"])
     tithi_index = min(29, int(moon_sun/12))
-    yoga_index = int(norm(longs["Sun"]+longs["Moon"]-2*ayanamsa_lahiri_approx(local_dt))/(360/27))
+    yoga_index = nakshatra_index(norm(longs["Sun"] + longs["Moon"] - 2 * ayanamsa_lahiri_approx(local_dt)))
     karana_index = int(moon_sun/6)
     if karana_index == 0:
         karana = "किंस्तुघ्न"
