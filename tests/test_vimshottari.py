@@ -224,3 +224,19 @@ def test_vimshottari_progress_is_defined_and_consistent_for_all_nakshatras():
         result = calculate_vimshottari(birth, start + NAKSHATRA_SPAN * 0.25)
         assert result["birth_nakshatra_lord"]
         assert result["nakshatra_progress_fraction"] == 0.25
+
+
+@pytest.mark.parametrize("boundary_index", range(1, 27))
+def test_vimshottari_immediately_before_nakshatra_boundary_keeps_previous_lord(boundary_index):
+    from math import nextafter, inf
+    from advanced_jyotish import DASHA_LORDS, NAKSHATRA_SPAN
+
+    birth = datetime(2000, 1, 1, 0, 0)
+    boundary = boundary_index * NAKSHATRA_SPAN
+    just_before = nextafter(boundary, -inf)
+    before = calculate_vimshottari(birth, just_before)
+    at = calculate_vimshottari(birth, boundary)
+    assert before["birth_nakshatra_lord"] == DASHA_LORDS[(boundary_index - 1) % 9]
+    assert at["birth_nakshatra_lord"] == DASHA_LORDS[boundary_index % 9]
+    assert before["nakshatra_progress_fraction"] < 1.0
+    assert at["nakshatra_progress_fraction"] == 0.0
