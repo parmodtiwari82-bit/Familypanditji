@@ -116,7 +116,7 @@ def nakshatra_index(lon: float) -> int:
     span = 360.0 / 27.0
     return min(26, sum(
         1 for boundary_index in range(1, 27)
-        if value >= boundary_index * span
+        if value >= boundary_index * 40.0 / 3.0
     ))
 
 
