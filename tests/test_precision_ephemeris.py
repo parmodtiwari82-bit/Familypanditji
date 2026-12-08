@@ -457,7 +457,7 @@ def test_kundli_and_panchang_include_nakshatra_pada():
 def test_nakshatra_transition_immediately_before_and_at_boundary(boundary_index):
     from math import nextafter, inf
 
-    boundary = boundary_index * (360.0 / 27.0)
+    boundary = boundary_index * 40.0 / 3.0
     assert nakshatra_index(nextafter(boundary, -inf)) == boundary_index - 1
     assert nakshatra_index(boundary) == boundary_index
     assert nakshatra_name(boundary) == NAKSHATRAS[boundary_index]
