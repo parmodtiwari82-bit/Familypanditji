@@ -235,3 +235,23 @@ def test_akshavedamsa_d45_all_part_boundaries_follow_movable_fixed_dual_start(si
         boundary = sign_start + part * width
         assert divisional_sign(boundary - 1e-8, 45, "akshavedamsa") == SIGNS[(first_sign + part - 1) % 12]
         assert divisional_sign(boundary, 45, "akshavedamsa") == SIGNS[(first_sign + part) % 12]
+
+@pytest.mark.parametrize("division,method", [
+    (2, "hora"), (3, "drekkana"), (4, "chaturthamsa"),
+    (7, "saptamsa"), (9, "navamsa"), (10, "dashamsa"),
+    (12, "dwadasamsa"), (16, "shodashamsa"), (20, "vimshamsa"),
+    (24, "chaturvimshamsa"), (27, "bhamsa"), (30, "trimsamsa"),
+    (40, "khavedamsa"), (45, "akshavedamsa"), (60, "shashtiamsa"),
+])
+def test_varga_longitude_immediately_before_boundary_stays_in_previous_part(
+    division, method
+):
+    from math import nextafter, inf
+
+    # Pick the first boundary inside Aries. The immediately preceding
+    # representable float must not be advanced by an arbitrary epsilon.
+    boundary = 30.0 / division
+    just_before = nextafter(boundary, -inf)
+    assert divisional_sign(just_before, division, method) != divisional_sign(
+        boundary, division, method
+    )
