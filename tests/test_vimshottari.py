@@ -232,7 +232,7 @@ def test_vimshottari_immediately_before_nakshatra_boundary_keeps_previous_lord(b
     from advanced_jyotish import DASHA_LORDS, NAKSHATRA_SPAN
 
     birth = datetime(2000, 1, 1, 0, 0)
-    boundary = boundary_index * NAKSHATRA_SPAN
+    boundary = boundary_index * 40.0 / 3.0
     just_before = nextafter(boundary, -inf)
     before = calculate_vimshottari(birth, just_before)
     at = calculate_vimshottari(birth, boundary)
