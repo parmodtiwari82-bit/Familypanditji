@@ -53,7 +53,7 @@ def _validate_observer(latitude: float, longitude: float) -> None:
 def _open_kernel(load_file, path: Path, required_targets: tuple[str, ...]):
     """Open a local SPK kernel and fail clearly when required targets are absent."""
     try:
-        kernel = _open_kernel(load_file, path, ("earth", *BODY_KEYS.values()))
+        kernel = load_file(str(path))
     except Exception as exc:
         raise RuntimeError(f"Unable to read local DE440s ephemeris: {exc}") from exc
     missing = []
