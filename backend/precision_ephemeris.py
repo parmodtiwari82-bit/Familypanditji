@@ -11,7 +11,7 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from math import atan2, cos, degrees, radians, sin, tan
 
-from vedic_calc import ayanamsa_lahiri_approx, mean_obliquity_degrees, jd, norm
+from vedic_calc import (ayanamsa_lahiri_approx, mean_node_longitudes, mean_obliquity_degrees, norm)
 
 EPHEMERIS_START_YEAR = 1849
 EPHEMERIS_END_YEAR = 2150
@@ -48,13 +48,6 @@ def _validate_observer(latitude: float, longitude: float) -> None:
     if (isinstance(longitude, bool) or not isinstance(longitude, (int, float))
             or not isfinite(longitude) or not -180 <= longitude <= 180):
         raise ValueError("longitude must be a finite number between -180 and 180")
-
-
-def mean_node_longitudes(moment: datetime) -> tuple[float, float]:
-    """Return approximate mean Rahu and opposite Ketu longitudes."""
-    days_since_j2000 = jd(moment) - 2451545.0
-    rahu = norm(125.04452 - 0.0529538083 * days_since_j2000)
-    return rahu, norm(rahu + 180.0)
 
 
 def to_sidereal_longitudes(tropical: dict[str, float], moment: datetime) -> dict[str, float]:
