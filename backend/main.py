@@ -1293,11 +1293,23 @@ def calculate_transit_range_api(payload: TransitRangeRequest):
             str(JPL_EPHEMERIS_PATH)
             if engine_info.get("id") == "jpl_de440s_skyfield" else None
         )
-        result = calculate_transit_range(
-            start, end, payload.step_days, ephemeris_path,
-            natal_lagna_sidereal_longitude=payload.natal_lagna_sidereal_longitude,
-            natal_moon_sidereal_longitude=payload.natal_moon_sidereal_longitude,
-        )
+        try:
+            result = calculate_transit_range(
+                start, end, payload.step_days, ephemeris_path,
+                natal_lagna_sidereal_longitude=payload.natal_lagna_sidereal_longitude,
+                natal_moon_sidereal_longitude=payload.natal_moon_sidereal_longitude,
+            )
+        except Exception as exc:
+            if payload.engine != "auto" or ephemeris_path is None:
+                raise
+            result = calculate_transit_range(
+                start, end, payload.step_days, None,
+                natal_lagna_sidereal_longitude=payload.natal_lagna_sidereal_longitude,
+                natal_moon_sidereal_longitude=payload.natal_moon_sidereal_longitude,
+            )
+            _unused, engine_info = resolve_astronomy_engine(start, "approximate")
+            engine_info["requested_mode"] = "auto"
+            engine_info["fallback_reason"] = f"JPL transit range failed: {exc}"
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     except HTTPException:
