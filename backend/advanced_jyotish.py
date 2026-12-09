@@ -294,9 +294,6 @@ def divisional_position(longitude: float, division: int, method: str | None = No
             raise ValueError(f"{method} requires division {method_division}")
     if isinstance(division, bool) or not isinstance(division, int) or division not in VARGA_METHODS:
         raise ValueError("unsupported varga division")
-    expected_method = VARGA_METHODS[division]
-    if method is not None and method != expected_method:
-        raise ValueError(f"{method} requires division {next(number for number, name in VARGA_METHODS.items() if name == method)}")
     rashi = int(value // 30)
     within_sign = value % 30
     if division == 30:
