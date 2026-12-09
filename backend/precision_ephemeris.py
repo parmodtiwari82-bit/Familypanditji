@@ -50,6 +50,28 @@ def _validate_observer(latitude: float, longitude: float) -> None:
         raise ValueError("longitude must be a finite number between -180 and 180")
 
 
+def _open_kernel(load_file, path: Path, required_targets: tuple[str, ...]):
+    """Open a local SPK kernel and fail clearly when required targets are absent."""
+    try:
+        kernel = _open_kernel(load_file, path, ("earth", *BODY_KEYS.values()))
+    except Exception as exc:
+        raise RuntimeError(f"Unable to read local DE440s ephemeris: {exc}") from exc
+    missing = []
+    for target in required_targets:
+        try:
+            kernel[target]
+        except KeyError:
+            missing.append(target)
+    if missing:
+        close = getattr(kernel, "close", None)
+        if callable(close):
+            close()
+        raise RuntimeError(
+            "Ephemeris kernel is missing required target(s): " + ", ".join(missing)
+        )
+    return kernel
+
+
 def to_sidereal_longitudes(tropical: dict[str, float], moment: datetime) -> dict[str, float]:
     """Apply the existing approximate Lahiri ayanamsa consistently to all bodies."""
     ayanamsa = ayanamsa_lahiri_approx(moment)
@@ -117,7 +139,7 @@ def calculate_sunrise_sunset(moment: datetime, latitude: float, longitude: float
             "Optional astronomy dependencies are missing; install backend/requirements-astronomy.txt"
         ) from exc
 
-    kernel = load_file(str(path))
+    kernel = _open_kernel(load_file, path, ("earth", "sun"))
     try:
         timescale = load.timescale(builtin=True)
         observer = wgs84.latlon(latitude_degrees=latitude, longitude_degrees=longitude)
@@ -178,7 +200,7 @@ def calculate_panchang_limb_transitions(moment: datetime, ephemeris_path: str | 
             "karana": min(59, int(separation / 6.0)),
         }
 
-    kernel = load_file(str(path))
+    kernel = _open_kernel(load_file, path, ("earth", "sun", "moon"))
     try:
         timescale = load.timescale(builtin=True)
         earth = kernel["earth"]
