@@ -1227,6 +1227,34 @@ def calculate_advanced_birth_chart(payload: BirthChartRequest):
     return calculate_birth_chart(payload)
 
 
+@app.post("/api/jyotish/transits")
+def calculate_transit_range_api(payload: TransitRangeRequest):
+    """Calculate bounded Graha Gochar snapshots for a local date/time range."""
+    try:
+        start = parse_local_datetime(payload.start_date, payload.start_time, payload.timezone)
+        end = parse_local_datetime(payload.end_date, payload.end_time, payload.timezone)
+        _start_positions, engine_info = resolve_astronomy_engine(start, payload.engine)
+        ephemeris_path = (
+            str(JPL_EPHEMERIS_PATH)
+            if engine_info.get("id") == "jpl_de440s_skyfield" else None
+        )
+        result = calculate_transit_range(
+            start, end, payload.step_days, ephemeris_path,
+            natal_lagna_sidereal_longitude=payload.natal_lagna_sidereal_longitude,
+            natal_moon_sidereal_longitude=payload.natal_moon_sidereal_longitude,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Transit calculation unavailable: {exc}") from exc
+    result["timezone"] = payload.timezone
+    result["engine_info"] = engine_info
+    result["data_retention"] = "not_stored_by_this_endpoint"
+    return result
+
+
 @app.get("/api/panchang/overview")
 def panchang_overview():
     """Explain the five limbs and point clients to the live date/location calculation API."""
