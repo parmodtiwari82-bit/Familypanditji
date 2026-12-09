@@ -57,8 +57,19 @@ def _validate_calculation_inputs(local_dt: datetime, latitude: float, longitude:
     return clean
 
 def jd(dt: datetime) -> float:
+    """Convert an aware datetime to Julian Date using UTC calendar arithmetic.
+
+    Avoids platform timestamp limits and makes the UTC conversion explicit.
+    Naive datetimes are retained as legacy-compatible inputs interpreted by
+    Python's local-time rules; public birth-time parsing always returns aware
+    datetimes and must be used for user-entered birth data.
+    """
     utc = dt.astimezone(timezone.utc)
-    return utc.timestamp() / 86400.0 + 2440587.5
+    fraction = (
+        utc.hour * 3600 + utc.minute * 60 + utc.second
+        + utc.microsecond / 1_000_000
+    ) / 86400.0
+    return utc.date().toordinal() + 1721424.5 + fraction
 
 def kepler_position(name: str, d: float) -> tuple[float, float, float]:
     N0, Nd, i0, id_, w0, wd, a0, ad, e0, ed, M0, Md = PLANET_ELEMENTS[name]
