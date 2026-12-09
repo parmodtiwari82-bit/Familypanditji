@@ -513,6 +513,7 @@ def calculate_advanced_jyotish(local_birth: datetime, latitude: float, longitude
             "rashi": position["rashi"],
             "degree_within_sign": position["degree_within_sign"],
             "division_part": position["division_part"],
+            "longitude_degrees": round(norm(value), 4),
             "source_longitude_degrees": round(value, 6),
             "source_nakshatra": nakshatra_name(value),
             "source_nakshatra_pada": nakshatra_pada(value),
