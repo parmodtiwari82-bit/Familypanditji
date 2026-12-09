@@ -121,18 +121,19 @@ def _period_record(lord: str, start: datetime, end: datetime, duration_years: fl
 
 
 def _subperiods(start: datetime, parent_lord: str, parent_years: float,
-                birth: datetime, depth: int) -> list[dict]:
-    """Return mathematically proportional Antardasha (depth 1) or Pratyantardasha (depth 2)."""
+                birth: datetime, depth: int, parent_end: datetime | None = None) -> list[dict]:
+    """Return proportional subperiods whose final boundary exactly matches the parent."""
     first_index = DASHA_LORDS.index(parent_lord)
     cursor = start
     result = []
     for offset in range(9):
         lord = DASHA_LORDS[(first_index + offset) % 9]
         years = parent_years * DASHA_YEARS[lord] / DASHA_TOTAL
-        end = cursor + timedelta(days=years * YEAR_DAYS)
+        end = (parent_end if offset == 8 and parent_end is not None
+               else cursor + timedelta(days=years * YEAR_DAYS))
         item = _period_record(lord, cursor, end, years, birth)
         if depth == 1:
-            item["pratyantardashas"] = _subperiods(cursor, lord, years, birth, 2)
+            item["pratyantardashas"] = _subperiods(cursor, lord, years, birth, 2, parent_end=end)
         result.append(item)
         cursor = end
     return result
@@ -160,8 +161,8 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
         lord = DASHA_LORDS[(lord_index + offset) % 9]
         years = first_balance if offset == 0 else float(DASHA_YEARS[lord])
         md_origin = first_md_origin if offset == 0 else cursor
-        md_end = cursor + timedelta(days=years * YEAR_DAYS)
         full_md_end = md_origin + timedelta(days=float(DASHA_YEARS[lord]) * YEAR_DAYS)
+        md_end = full_md_end if offset == 0 else cursor + timedelta(days=years * YEAR_DAYS)
         period = {
             "lord": lord,
             # start/end describe the remaining period from birth for the first
@@ -174,7 +175,7 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
             "full_duration_years_approx": round(float(DASHA_YEARS[lord]), 4),
             "is_birth_balance": offset == 0,
             "active_at_birth": cursor <= local_birth < md_end,
-            "antardashas": _subperiods(md_origin, lord, float(DASHA_YEARS[lord]), local_birth, 1),
+            "antardashas": _subperiods(md_origin, lord, float(DASHA_YEARS[lord]), local_birth, 1, parent_end=full_md_end),
         }
         periods.append(period)
         cursor = md_end
