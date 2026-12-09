@@ -153,55 +153,161 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
     }
 
 
-def divisional_sign(longitude: float, division: int, method: str) -> str:
-    """Map a sidereal longitude to a classical varga sign for supported methods."""
+VARGA_METHODS = {
+    2: "hora",
+    3: "drekkana",
+    4: "chaturthamsa",
+    7: "saptamsa",
+    9: "navamsa",
+    10: "dashamsa",
+    12: "dwadasamsa",
+    16: "shodashamsa",
+    20: "vimshamsa",
+    24: "siddhamsa",
+    27: "bhamsa",
+    30: "trimsamsa",
+    40: "khavedamsa",
+    45: "akshavedamsa",
+    60: "shashtiamsa",
+}
+
+# Unequal Parashari D30 divisions. Each tuple is (width in degrees, target sign index).
+D30_SEGMENTS_ODD = (
+    (5.0, 0), (5.0, 10), (8.0, 8), (7.0, 2), (5.0, 6),
+)
+D30_SEGMENTS_EVEN = (
+    (5.0, 1), (7.0, 5), (8.0, 11), (5.0, 9), (5.0, 7),
+)
+
+
+def _varga_target_sign(rashi: int, division: int, part: int) -> int:
+    """Return a Parashari varga sign index for the selected division segment."""
+    if division == 2:
+        if rashi % 2 == 0:
+            return 4 if part == 0 else 3
+        return 3 if part == 0 else 4
+    if division == 3:
+        return (rashi + (0, 4, 8)[part]) % 12
+    if division == 4:
+        return (rashi + 3 * part) % 12
+    if division == 7:
+        return (rashi + part) % 12 if rashi % 2 == 0 else (rashi + 6 + part) % 12
+    if division == 9:
+        if rashi % 3 == 0:
+            start = rashi
+        elif rashi % 3 == 1:
+            start = (rashi + 8) % 12
+        else:
+            start = (rashi + 4) % 12
+        return (start + part) % 12
+    if division == 10:
+        return (rashi + part) % 12 if rashi % 2 == 0 else (rashi + 8 + part) % 12
+    if division == 12:
+        return (rashi + part) % 12
+    if division == 16:
+        start = (0, 4, 8)[rashi % 3]
+        return (start + part) % 12
+    if division == 20:
+        start = (0, 8, 4)[rashi % 3]
+        return (start + part) % 12
+    if division == 24:
+        start = 4 if rashi % 2 == 0 else 3
+        return (start + part) % 12
+    if division == 27:
+        start = (0, 3, 6)[rashi % 3]
+        return (start + part) % 12
+    if division == 30:
+        segments = D30_SEGMENTS_ODD if rashi % 2 == 0 else D30_SEGMENTS_EVEN
+        cursor = 0.0
+        within_sign = _varga_position_context["within_sign"]
+        for width, target in segments:
+            cursor += width
+            if within_sign < cursor or abs(within_sign - cursor) < 1e-12:
+                return target
+        return segments[-1][1]
+    if division == 40:
+        start = 0 if rashi % 2 == 0 else 6
+        return (start + part) % 12
+    if division == 45:
+        start = (0, 4, 8)[rashi % 3]
+        return (start + part) % 12
+    if division == 60:
+        start = 0 if rashi % 2 == 0 else 6
+        return (start + part) % 12
+    raise ValueError("unsupported varga division")
+
+
+def divisional_position(longitude: float, division: int, method: str | None = None) -> dict:
+    """Return the varga sign and within-sign longitude using Parashari mappings."""
     from vedic_calc import SIGNS
-    if not isinstance(method, str):
-        raise ValueError("method must be a supported varga method")
-    expected_divisions = {
-        "hora": 2, "drekkana": 3, "saptamsa": 7,
-        "dashamsa": 10, "dwadasamsa": 12,
-    }
-    if method not in expected_divisions:
-        raise ValueError("unsupported varga method")
-    if isinstance(division, bool) or not isinstance(division, int) or division != expected_divisions[method]:
-        raise ValueError(f"{method} requires division {expected_divisions[method]}")
     value = _validated_longitude(longitude)
+    if isinstance(division, bool) or not isinstance(division, int) or division not in VARGA_METHODS:
+        raise ValueError("unsupported varga division")
+    expected_method = VARGA_METHODS[division]
+    if method is not None and (not isinstance(method, str) or method != expected_method):
+        raise ValueError(f"{expected_method} requires division {division}")
     rashi = int(value // 30)
-    part = min(division - 1, int((value % 30) / (30.0 / division)))
-    if method == "hora":
-        # Parashara Hora: odd signs alternate Leo/Cancer; even signs Cancer/Leo.
-        target = (4 if part == 0 else 3) if rashi % 2 == 0 else (3 if part == 0 else 4)
-    elif method == "drekkana":
-        target = (rashi + (0, 4, 8)[part]) % 12
-    elif method == "saptamsa":
-        target = (rashi + part) % 12 if rashi % 2 == 0 else (rashi + 6 + part) % 12
-    elif method == "dashamsa":
-        target = (rashi + part) % 12 if rashi % 2 == 0 else (rashi + 8 + part) % 12
-    elif method == "dwadasamsa":
-        target = (rashi + part) % 12
-    else:
-        raise ValueError("unsupported varga method")
-    return SIGNS[target]
+    within_sign = value % 30
+    if division == 30:
+        segments = D30_SEGMENTS_ODD if rashi % 2 == 0 else D30_SEGMENTS_EVEN
+        cursor = 0.0
+        part = 0
+        for index, (width, _target) in enumerate(segments):
+            if within_sign < cursor + width or index == len(segments) - 1:
+                part = index
+                fraction = max(0.0, min(1.0, (within_sign - cursor) / width))
+                break
+            cursor += width
+        target = _varga_target_sign(rashi, division, part)
+        return {
+            "rashi": SIGNS[target],
+            "rashi_index": target,
+            "degree_within_sign": round(fraction * 30.0, 8),
+            "division_part": part + 1,
+            "division_count": division,
+            "source_longitude_degrees": round(value, 8),
+        }
+    part_width = 30.0 / division
+    part = min(division - 1, int(within_sign / part_width))
+    fraction = max(0.0, min(1.0, (within_sign - part * part_width) / part_width))
+    target = _varga_target_sign(rashi, division, part)
+    return {
+        "rashi": SIGNS[target],
+        "rashi_index": target,
+        "degree_within_sign": round(fraction * 30.0, 8),
+        "division_part": part + 1,
+        "division_count": division,
+        "source_longitude_degrees": round(value, 8),
+    }
+
+
+def divisional_sign(longitude: float, division: int, method: str | None = None) -> str:
+    """Map a sidereal longitude to its Parashari varga sign."""
+    return divisional_position(longitude, division, method)["rashi"]
 
 
 def calculate_divisional_charts(sidereal: dict[str, float]) -> dict:
-    """Calculate selected Parashari vargas from sidereal longitudes."""
-    specs = {
-        "d2_hora": (2, "hora"),
-        "d3_drekkana": (3, "drekkana"),
-        "d7_saptamsa": (7, "saptamsa"),
-        "d10_dashamsa": (10, "dashamsa"),
-        "d12_dwadasamsa": (12, "dwadasamsa"),
-    }
-    charts = {}
-    for chart_id, (division, method) in specs.items():
-        charts[chart_id] = {
+    """Calculate the complete Shodashvarga set from validated sidereal positions."""
+    if not isinstance(sidereal, dict) or not sidereal:
+        raise ValueError("sidereal positions must be a non-empty mapping")
+    clean = {name: _validated_longitude(value) for name, value in sidereal.items()
+             if isinstance(name, str) and name.strip()}
+    if len(clean) != len(sidereal):
+        raise ValueError("planet names must be non-empty strings")
+    charts = {
+        "d1_rashi": {
             planet: {
-                "rashi": divisional_sign(longitude, division, method),
-                "source_longitude_degrees": round(norm(longitude), 4),
+                "rashi": divisional_position(longitude, 1, None)["rashi"] if False else __import__("vedic_calc").sign_name(longitude),
+                "degree_within_sign": round(norm(longitude) % 30.0, 8),
+                "source_longitude_degrees": round(norm(longitude), 8),
             }
-            for planet, longitude in sidereal.items()
+            for planet, longitude in clean.items()
+        }
+    }
+    for division, method in VARGA_METHODS.items():
+        charts[f"d{division}_{method}"] = {
+            planet: divisional_position(longitude, division, method)
+            for planet, longitude in clean.items()
         }
     return charts
 
