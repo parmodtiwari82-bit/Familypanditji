@@ -32,6 +32,8 @@ def _validate_calculation_inputs(local_dt: datetime, latitude: float, longitude:
     """Validate common inputs before any chart or Panchang arithmetic."""
     if not isinstance(local_dt, datetime):
         raise ValueError("birth datetime must be a datetime instance")
+    if local_dt.tzinfo is None or local_dt.utcoffset() is None:
+        raise ValueError("birth datetime must include a valid timezone")
     if (isinstance(latitude, bool) or not isinstance(latitude, (int, float))
             or not isfinite(latitude) or not -90 <= latitude <= 90):
         raise ValueError("latitude must be a finite number between -90 and 90")
