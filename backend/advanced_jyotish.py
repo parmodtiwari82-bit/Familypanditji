@@ -152,8 +152,16 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
 def divisional_sign(longitude: float, division: int, method: str) -> str:
     """Map a sidereal longitude to a classical varga sign for supported methods."""
     from vedic_calc import SIGNS
-    if isinstance(division, bool) or not isinstance(division, int) or division < 1 or division > 30:
-        raise ValueError("division must be an integer between 1 and 30")
+    if not isinstance(method, str):
+        raise ValueError("method must be a supported varga method")
+    expected_divisions = {
+        "hora": 2, "drekkana": 3, "saptamsa": 7,
+        "dashamsa": 10, "dwadasamsa": 12,
+    }
+    if method not in expected_divisions:
+        raise ValueError("unsupported varga method")
+    if isinstance(division, bool) or not isinstance(division, int) or division != expected_divisions[method]:
+        raise ValueError(f"{method} requires division {expected_divisions[method]}")
     value = _validated_longitude(longitude)
     rashi = int(value // 30)
     part = min(division - 1, int((value % 30) / (30.0 / division)))
