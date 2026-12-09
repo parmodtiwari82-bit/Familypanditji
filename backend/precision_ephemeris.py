@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from math import atan2, cos, degrees, radians, sin, tan
+from math import atan2, cos, degrees, isfinite, radians, sin, tan
 
 from vedic_calc import (ayanamsa_lahiri_approx, mean_node_longitudes, mean_obliquity_degrees, norm)
 
@@ -73,7 +73,17 @@ def _open_kernel(load_file, path: Path, required_targets: tuple[str, ...]):
 
 
 def to_sidereal_longitudes(tropical: dict[str, float], moment: datetime) -> dict[str, float]:
-    """Apply the existing approximate Lahiri ayanamsa consistently to all bodies."""
+    """Apply the same approximate Lahiri model to validated tropical positions."""
+    if not isinstance(tropical, dict) or not tropical:
+        raise ValueError("tropical positions must be a non-empty mapping")
+    for name, value in tropical.items():
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("planet names must be non-empty strings")
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
+            raise ValueError(f"{name} longitude must be a finite number")
+    missing = {"Sun", "Moon"} - tropical.keys()
+    if missing:
+        raise ValueError("tropical positions must include Sun and Moon")
     ayanamsa = ayanamsa_lahiri_approx(moment)
     result = {name: norm(value - ayanamsa) for name, value in tropical.items()}
     rahu, ketu = mean_node_longitudes(moment)
