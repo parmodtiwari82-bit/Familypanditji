@@ -1062,7 +1062,9 @@ def resolve_ascendant(moment: datetime, latitude: float, longitude: float,
     except (FileNotFoundError, RuntimeError, ValueError) as exc:
         if engine_info.get("requested_mode") == "auto":
             engine_info["ascendant_fallback"] = f"approximate_GMST_IAU2006_mean_obliquity: {exc}"
+            engine_info["lagna_and_houses"] = "approximate_GMST_plus_IAU2006_mean_obliquity_whole_sign"
             engine_info["status"] = "mixed_jpl_planets_approximate_ascendant_not_vedic_certified"
+            engine_info["note_hi"] = "ग्रहों के लिए JPL DE440s, लेकिन लग्न के लिए approximate GMST fallback हुआ; परिणाम मिश्रित-सटीकता का है।"
             return None
         raise HTTPException(status_code=503, detail=f"JPL ascendant calculation unavailable: {exc}") from exc
     except Exception as exc:
