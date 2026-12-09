@@ -30,7 +30,12 @@ def _validate_moment(moment: datetime) -> None:
     """Require a real, timezone-aware datetime within the bundled kernel's range."""
     if not isinstance(moment, datetime):
         raise ValueError("moment must be a datetime instance")
-    _validate_moment(moment)
+    if moment.tzinfo is None or moment.utcoffset() is None:
+        raise ValueError("moment must be timezone-aware")
+    if not EPHEMERIS_START_YEAR <= moment.year <= EPHEMERIS_END_YEAR:
+        raise ValueError(
+            f"DE440s supports dates from {EPHEMERIS_START_YEAR} through {EPHEMERIS_END_YEAR}"
+        )
 
 
 def _validate_observer(latitude: float, longitude: float) -> None:
