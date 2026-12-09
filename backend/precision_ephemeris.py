@@ -101,7 +101,7 @@ def calculate_tropical_longitudes(moment: datetime, ephemeris_path: str | Path) 
             "Optional astronomy dependencies are missing; install backend/requirements-astronomy.txt"
         ) from exc
 
-    kernel = load_file(str(path))
+    kernel = _open_kernel(load_file, path, ("earth", *BODY_KEYS.values()))
     try:
         timescale = load.timescale(builtin=True)
         instant = timescale.from_datetime(moment.astimezone(timezone.utc))
@@ -254,27 +254,21 @@ def calculate_tropical_ascendant(moment: datetime, latitude: float, longitude: f
     if not path.is_file():
         raise FileNotFoundError(f"JPL ephemeris file not found: {path}")
     try:
-        from skyfield.api import load, load_file
+        from skyfield.api import load
     except ImportError as exc:
         raise RuntimeError(
             "Optional astronomy dependencies are missing; install backend/requirements-astronomy.txt"
         ) from exc
 
-    kernel = load_file(str(path))
-    try:
-        timescale = load.timescale(builtin=True)
-        instant = timescale.from_datetime(moment.astimezone(timezone.utc))
-        local_sidereal_degrees = norm(float(instant.gast) * 15.0 + longitude)
-        obliquity = radians(mean_obliquity_degrees(moment))
-        local_sidereal = radians(local_sidereal_degrees)
-        geographic_latitude = radians(latitude)
-        ascendant = degrees(atan2(
-            -cos(local_sidereal),
-            sin(local_sidereal) * cos(obliquity)
-            + tan(geographic_latitude) * sin(obliquity),
-        ))
-        return norm(ascendant)
-    finally:
-        close = getattr(kernel, "close", None)
-        if callable(close):
-            close()
+    timescale = load.timescale(builtin=True)
+    instant = timescale.from_datetime(moment.astimezone(timezone.utc))
+    local_sidereal_degrees = norm(float(instant.gast) * 15.0 + longitude)
+    obliquity = radians(mean_obliquity_degrees(moment))
+    local_sidereal = radians(local_sidereal_degrees)
+    geographic_latitude = radians(latitude)
+    ascendant = degrees(atan2(
+        -cos(local_sidereal),
+        sin(local_sidereal) * cos(obliquity)
+        + tan(geographic_latitude) * sin(obliquity),
+    ))
+    return norm(ascendant)
