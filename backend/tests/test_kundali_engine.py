@@ -174,6 +174,31 @@ class VargaAndDashaTests(unittest.TestCase):
         birth_pd = [p for p in birth_ad[0]["pratyantardashas"] if p["active_at_birth"]]
         self.assertEqual(len(birth_pd), 1)
 
+    def test_advanced_engine_rejects_naive_birth_datetime_and_invalid_coordinates(self):
+        naive = datetime(1982, 1, 1, 0, 30)
+        with self.assertRaisesRegex(ValueError, "timezone-aware"):
+            calculate_advanced_jyotish(naive, 26.4499, 80.3319)
+        with self.assertRaisesRegex(ValueError, "latitude"):
+            calculate_advanced_jyotish(self.birth, 91.0, 80.3319, tropical_override=self.positions)
+        with self.assertRaisesRegex(ValueError, "longitude"):
+            calculate_advanced_jyotish(self.birth, 26.4499, 181.0, tropical_override=self.positions)
+
+    def test_advanced_engine_rejects_incomplete_or_nonfinite_ephemeris_positions(self):
+        with self.assertRaisesRegex(ValueError, "include Moon"):
+            calculate_advanced_jyotish(self.birth, 26.4499, 80.3319, tropical_override={"Sun": 10.0})
+        with self.assertRaisesRegex(ValueError, "finite number"):
+            calculate_advanced_jyotish(self.birth, 26.4499, 80.3319, tropical_override={"Moon": float("nan")})
+        with self.assertRaisesRegex(ValueError, "finite number"):
+            calculate_advanced_jyotish(self.birth, 26.4499, 80.3319, tropical_override={"Moon": True})
+
+    def test_advanced_engine_rejects_invalid_sidereal_lagna_override(self):
+        with self.assertRaisesRegex(ValueError, "finite number"):
+            calculate_advanced_jyotish(
+                self.birth, 26.4499, 80.3319,
+                tropical_override=self.positions,
+                ascendant_sidereal_override=float("inf"),
+            )
+
     def test_advanced_engine_uses_location_aware_lagna_without_override(self):
         result = calculate_advanced_jyotish(self.birth, 26.4499, 80.3319)
         base = calculate_kundli(self.birth, 26.4499, 80.3319)
