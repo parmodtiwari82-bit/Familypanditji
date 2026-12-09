@@ -20,6 +20,50 @@ NAVAMSA_SPAN = 30.0 / 9.0
 DASHA_TOTAL = 120.0
 YEAR_DAYS = 365.2425
 
+# Classical seven-planet sign dignities; node dignities are deliberately omitted.
+PLANETARY_DIGNITIES = {
+    "Sun": {"exaltation": "मेष", "debilitation": "तुला", "own": ["सिंह"]},
+    "Moon": {"exaltation": "वृषभ", "debilitation": "वृश्चिक", "own": ["कर्क"]},
+    "Mars": {"exaltation": "मकर", "debilitation": "कर्क", "own": ["मेष", "वृश्चिक"]},
+    "Mercury": {"exaltation": "कन्या", "debilitation": "मीन", "own": ["मिथुन", "कन्या"]},
+    "Jupiter": {"exaltation": "कर्क", "debilitation": "मकर", "own": ["धनु", "मीन"]},
+    "Venus": {"exaltation": "मीन", "debilitation": "कन्या", "own": ["वृषभ", "तुला"]},
+    "Saturn": {"exaltation": "तुला", "debilitation": "मेष", "own": ["मकर", "कुम्भ"]},
+}
+
+NATURAL_FRIENDSHIPS = {
+    "Sun": {"friends": ["Moon", "Mars", "Jupiter"], "enemies": ["Venus", "Saturn"], "neutral": ["Mercury"]},
+    "Moon": {"friends": ["Sun", "Mercury"], "enemies": [], "neutral": ["Mars", "Jupiter", "Venus", "Saturn"]},
+    "Mars": {"friends": ["Sun", "Moon", "Jupiter"], "enemies": ["Mercury"], "neutral": ["Venus", "Saturn"]},
+    "Mercury": {"friends": ["Sun", "Venus"], "enemies": ["Moon"], "neutral": ["Mars", "Jupiter", "Saturn"]},
+    "Jupiter": {"friends": ["Sun", "Moon", "Mars"], "enemies": ["Mercury", "Venus"], "neutral": ["Saturn"]},
+    "Venus": {"friends": ["Mercury", "Saturn"], "enemies": ["Sun", "Moon"], "neutral": ["Mars", "Jupiter"]},
+    "Saturn": {"friends": ["Mercury", "Venus"], "enemies": ["Sun", "Moon", "Mars"], "neutral": ["Jupiter"]},
+}
+
+
+def planetary_dignity(planet: str, sign: str) -> dict:
+    """Return sign-level exaltation/debilitation/own-sign status only."""
+    rules = PLANETARY_DIGNITIES.get(planet)
+    if rules is None:
+        return {"status": "not_assigned", "rule_scope": "classical_seven_planets_only"}
+    if sign == rules["exaltation"]:
+        status = "exalted_sign"
+    elif sign == rules["debilitation"]:
+        status = "debilitated_sign"
+    elif sign in rules["own"]:
+        status = "own_sign"
+    else:
+        status = "other_sign_friendship_not_evaluated"
+    return {
+        "status": status,
+        "exaltation_sign": rules["exaltation"],
+        "debilitation_sign": rules["debilitation"],
+        "own_signs": rules["own"],
+        "rule_scope": "sign_level_only_exact_deep_exaltation_degrees_not_applied",
+    }
+
+
 
 def _validated_longitude(longitude: float) -> float:
     """Normalize a finite numeric longitude; reject booleans and malformed values."""
@@ -353,6 +397,15 @@ def calculate_advanced_jyotish(local_birth: datetime, latitude: float, longitude
             "d30_method": "unequal_Parashari_trimsamsa_segments",
             "retrograde_status": "not_inferred_without_planetary_velocity_data",
         },
+        "planetary_dignities": {
+            planet: planetary_dignity(planet, sign_name(value))
+            for planet, value in sidereal.items() if planet != "Lagna"
+        },
+        "natural_relationships": {
+            planet: rules for planet, rules in NATURAL_FRIENDSHIPS.items()
+            if planet in sidereal
+        },
+        "relationship_scope": "natural_seven_planet_friendship_only; temporary_relationships_not_calculated",
         "vimshottari": calculate_vimshottari(local_birth, sidereal["Moon"]),
         "calculation": (
             "advanced_derivations_from_supplied_ephemeris_with_approximate_lahiri"
