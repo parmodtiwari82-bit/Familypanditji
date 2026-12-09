@@ -17,11 +17,16 @@
 **Known accuracy limits carried into the final test phase:** Lahiri remains a linear approximation; Rahu/Ketu are mean nodes (not true nodes); IAU 2006 mean obliquity excludes nutation; houses are whole-sign; sunrise/sunset uses a standard unobstructed horizon in the JPL path. Part 1 coding completion does not mean astronomical validation or launch certification.
 
 ## Part 2 — Birth chart and divisional charts
-- Complete D1/Rashi chart: planets, signs, degrees, nakshatra/pada, Lagna and houses.
-- Complete the agreed Shodashvarga set (D1, D2, D3, D4, D7, D9, D10, D12, D16, D20, D24, D27, D30, D40, D45, D60).
-- Consistent Parashari mapping rules, boundary handling, retrograde metadata where supported, and explicit unsupported-method errors.
-- Planetary dignity/relationships and chart interpretation data structures only where the calculation rules are specified.
-- Complete all chart output structures before moving to Part 3.
+**Coding status: COMPLETE — final functional and traditional-convention validation is deferred until Parts 1–4 are coded.**
+- [x] D1/Rashi chart includes seven classical planets, mean nodes when supplied, Lagna, sign, degree within sign, nakshatra/pada, house placement and house-system metadata.
+- [x] Shodashvarga output includes D1, D2, D3, D4, D7, D9, D10, D12, D16, D20, D24, D27, D30, D40, D45 and D60.
+- [x] Uniform varga segment mapping and exact-boundary policy; D30 uses unequal Parashari segment widths.
+- [x] Consistent shared D9/Navamsa mapping; each varga returns transformed sign and degree within that varga sign.
+- [x] Invalid divisions, unsupported methods, malformed longitudes and incomplete seven-planet inputs are rejected.
+- [x] Sign-level exaltation/debilitation/own-sign data and classical seven-planet natural friendship data are exposed with scope limitations.
+- [x] Retrograde status is explicitly marked unavailable rather than guessed because current ephemeris responses do not supply planetary velocities.
+- [x] D1, Navamsa and all varga outputs retain Lagna where available.
+**Validation still required:** independently compare all varga mappings and boundary cases against the selected Parashari reference convention; sign-level dignity and friendship rules need expert review. Coding completion is not a claim of astrological certification.
 
 ## Part 3 — Time-based Jyotish and Panchang
 - Vimshottari Mahadasha, Antardasha, Pratyantardasha and deeper levels where implemented by a defined rule.
