@@ -1168,27 +1168,52 @@ def calculate_daily_panchang(
                         local_noon, latitude, longitude, JPL_EPHEMERIS_PATH
                     )
                 except (FileNotFoundError, RuntimeError, ValueError) as exc:
-                    raise HTTPException(status_code=503, detail=f"JPL sunrise/sunset unavailable: {exc}") from exc
-                reference_dt = (
-                    datetime.fromisoformat(solar_events["sunrise"])
-                    if solar_events.get("sunrise") else local_noon
-                )
-                tropical, engine_info = resolve_astronomy_engine(reference_dt, engine)
-                result = calculate_panchang_day(
-                    local_noon.date(), timezone_name, latitude, longitude,
-                    tropical_override=tropical,
-                    sunrise_local_override=solar_events.get("sunrise"),
-                    use_provided_sunrise=True,
-                )
-                result.update(solar_events)
-                try:
-                    result["limb_ends_at"] = calculate_panchang_limb_transitions(
-                        reference_dt, JPL_EPHEMERIS_PATH
+                    if engine != "auto":
+                        raise HTTPException(status_code=503, detail=f"JPL sunrise/sunset unavailable: {exc}") from exc
+                    _unused, engine_info = resolve_astronomy_engine(local_noon, "approximate")
+                    engine_info["requested_mode"] = "auto"
+                    engine_info["fallback_reason"] = f"JPL sunrise/sunset unavailable: {exc}"
+                    result = calculate_panchang_day(
+                        local_noon.date(), timezone_name, latitude, longitude
                     )
-                except (FileNotFoundError, RuntimeError, ValueError) as exc:
-                    raise HTTPException(status_code=503, detail=f"JPL Panchang transition calculation unavailable: {exc}") from exc
-                result["transition_times_status"] = "jpl_de440s_with_approximate_lahiri_conventions"
-                result["sunrise_sunset_status"] = "jpl_de440s_standard_horizon"
+                    result["sunrise_sunset_status"] = "noaa_fallback_after_jpl_error"
+                    result["reference_time_type"] = (
+                        "local_noon_fallback"
+                        if "no_sunrise" in result["day_boundary"]["status"]
+                        else "local_sunrise"
+                    )
+                else:
+                    reference_dt = (
+                        datetime.fromisoformat(solar_events["sunrise"])
+                        if solar_events.get("sunrise") else local_noon
+                    )
+                    tropical, engine_info = resolve_astronomy_engine(reference_dt, engine)
+                    result = calculate_panchang_day(
+                        local_noon.date(), timezone_name, latitude, longitude,
+                        tropical_override=tropical,
+                        sunrise_local_override=solar_events.get("sunrise"),
+                        use_provided_sunrise=True,
+                    )
+                    result.update(solar_events)
+                    try:
+                        result["limb_ends_at"] = calculate_panchang_limb_transitions(
+                            reference_dt, JPL_EPHEMERIS_PATH
+                        )
+                    except (FileNotFoundError, RuntimeError, ValueError) as exc:
+                        if engine != "auto":
+                            raise HTTPException(status_code=503, detail=f"JPL Panchang transition calculation unavailable: {exc}") from exc
+                        result["limb_ends_at"] = None
+                        engine_info["transition_fallback_reason"] = str(exc)
+                    result["transition_times_status"] = (
+                        "jpl_de440s_with_approximate_lahiri_conventions"
+                        if result.get("limb_ends_at") is not None
+                        else "transition_times_unavailable_after_auto_fallback"
+                    )
+                    result["sunrise_sunset_status"] = "jpl_de440s_standard_horizon"
+                    result["reference_time_type"] = (
+                        "local_noon_fallback"
+                        if not solar_events.get("sunrise") else "local_sunrise"
+                    )
             else:
                 tropical, engine_info = resolve_astronomy_engine(local_noon, engine)
                 result = calculate_panchang_day(
@@ -1196,7 +1221,11 @@ def calculate_daily_panchang(
                     tropical_override=tropical,
                 )
                 result["sunrise_sunset_status"] = "noaa_simplified_approximation"
-            result["reference_time_type"] = "local_noon_fallback" if "no_sunrise" in result["day_boundary"]["status"] else "local_sunrise"
+                result["reference_time_type"] = (
+                    "local_noon_fallback"
+                    if "no_sunrise" in result["day_boundary"]["status"]
+                    else "local_sunrise"
+                )
         else:
             local_dt = parse_local_datetime(date, time, timezone_name)
             tropical, engine_info = resolve_astronomy_engine(local_dt, engine)
