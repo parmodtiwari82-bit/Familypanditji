@@ -115,13 +115,19 @@ def _add_elapsed_days(moment: datetime, days: float) -> datetime:
     return (moment.astimezone(timezone.utc) + timedelta(days=days)).astimezone(moment.tzinfo)
 
 
+def _contains_instant(start: datetime, end: datetime, instant: datetime) -> bool:
+    """Compare period boundaries as absolute instants, not wall-clock labels."""
+    target = instant.astimezone(timezone.utc)
+    return start.astimezone(timezone.utc) <= target < end.astimezone(timezone.utc)
+
+
 def _period_record(lord: str, start: datetime, end: datetime, duration_years: float, birth: datetime) -> dict:
     return {
         "lord": lord,
         "start": start.isoformat(),
         "end": end.isoformat(),
         "duration_years_approx": round(duration_years, 6),
-        "active_at_birth": start <= birth < end,
+        "active_at_birth": _contains_instant(start, end, birth),
     }
 
 
@@ -184,9 +190,9 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
         }
         periods.append(period)
         cursor = md_end
-    birth_md = next(p for p in periods if datetime.fromisoformat(p["start"]) <= local_birth < datetime.fromisoformat(p["end"]))
-    birth_ad = next(a for a in birth_md["antardashas"] if datetime.fromisoformat(a["start"]) <= local_birth < datetime.fromisoformat(a["end"]))
-    birth_pd = next(p for p in birth_ad["pratyantardashas"] if datetime.fromisoformat(p["start"]) <= local_birth < datetime.fromisoformat(p["end"]))
+    birth_md = next(p for p in periods if _contains_instant(datetime.fromisoformat(p["start"]), datetime.fromisoformat(p["end"]), local_birth))
+    birth_ad = next(a for a in birth_md["antardashas"] if _contains_instant(datetime.fromisoformat(a["start"]), datetime.fromisoformat(a["end"]), local_birth))
+    birth_pd = next(p for p in birth_ad["pratyantardashas"] if _contains_instant(datetime.fromisoformat(p["start"]), datetime.fromisoformat(p["end"]), local_birth))
     return {
         "system": "Vimshottari Mahadasha / Antardasha / Pratyantardasha",
         "year_convention": {
