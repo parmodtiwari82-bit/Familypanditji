@@ -1262,6 +1262,10 @@ def calculate_daily_panchang(
                 result["sunrise_sunset_status"] = "noaa_simplified_approximation"
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Panchang calculation failed safely: {exc}") from exc
     result.update({
         "latitude": latitude, "longitude": longitude,
         "timezone": timezone_name, "engine": engine_info,
@@ -1282,6 +1286,10 @@ def calculate_birth_chart(payload: BirthChartRequest):
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Kundali calculation failed safely: {exc}") from exc
 
 
 @app.post("/api/jyotish/advanced")
