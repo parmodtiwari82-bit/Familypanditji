@@ -333,10 +333,17 @@ def calculate_panchang(local_dt: datetime, latitude: float, longitude: float,
     sunset_utc = solar_event(local_dt.date(),latitude,longitude,False)
     tz = local_dt.tzinfo
     return {
-        "date": local_dt.date().isoformat(), "weekday": weekday,
+        "date": local_dt.date().isoformat(), "weekday": weekday, "vara": weekday,
         "tithi": TITHIS[tithi_index], "tithi_number": tithi_index+1,
         "nakshatra": nakshatra_name(norm(longs["Moon"]-ayanamsa_lahiri_approx(local_dt))),
         "yoga": YOGAS[yoga_index], "karana": karana,
+        "panchang_limbs": {
+            "tithi": TITHIS[tithi_index],
+            "vara": weekday,
+            "nakshatra": nakshatra_name(norm(longs["Moon"]-ayanamsa_lahiri_approx(local_dt))),
+            "yoga": YOGAS[yoga_index],
+            "karana": karana,
+        },
         "moon_sign": sign_name(norm(longs["Moon"]-ayanamsa_lahiri_approx(local_dt))),
         "sun_sign": sign_name(norm(longs["Sun"]-ayanamsa_lahiri_approx(local_dt))),
         "sunrise": datetime.fromisoformat(sunrise_utc).astimezone(tz).isoformat() if sunrise_utc else None,
