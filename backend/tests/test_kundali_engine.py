@@ -55,7 +55,7 @@ class CoreAstronomyTests(unittest.TestCase):
         from unittest.mock import patch
         from vedic_calc import _next_limb_transition
         local_start = datetime(2024, 3, 10, 0, 30, tzinfo=ZoneInfo("America/New_York"))
-        boundary_utc = local_start.astimezone(timezone.utc) + timedelta(hours=1)
+        boundary_utc = local_start.astimezone(timezone.utc) + timedelta(hours=2)
 
         def fake_indices(moment):
             return {"tithi": 0 if moment.astimezone(timezone.utc) < boundary_utc else 1}
@@ -63,8 +63,8 @@ class CoreAstronomyTests(unittest.TestCase):
         with patch("vedic_calc._panchang_indices", side_effect=fake_indices):
             transition = datetime.fromisoformat(_next_limb_transition(local_start, "tithi"))
         elapsed = (transition.astimezone(timezone.utc) - local_start.astimezone(timezone.utc)).total_seconds()
-        self.assertAlmostEqual(elapsed, 3600, delta=2)
-        self.assertEqual(transition.hour, 3)  # 01:30 EST + 1 elapsed hour = 03:30 EDT
+        self.assertAlmostEqual(elapsed, 7200, delta=2)
+        self.assertEqual(transition.hour, 3)  # 00:30 EST + 2 elapsed hours = 03:30 EDT
 
     def test_ayanamsa_and_mean_node_models_publish_explicit_provenance(self):
         from vedic_calc import ayanamsa_metadata, mean_node_metadata, mean_obliquity_degrees
