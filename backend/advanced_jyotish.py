@@ -75,7 +75,7 @@ def _validated_longitude(longitude: float) -> float:
 
 
 def _validate_birth_inputs(local_birth: datetime, latitude: float, longitude: float) -> None:
-    """Reject naive timestamps and invalid geographic coordinates before calculation."""
+    """Validate birth datetime type and geographic coordinates before calculation."""
     if not isinstance(local_birth, datetime):
         raise ValueError("birth datetime must be a datetime instance")
     # Legacy library callers may pass naive datetimes; public API input is
