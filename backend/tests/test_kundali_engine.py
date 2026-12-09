@@ -51,6 +51,11 @@ class CoreAstronomyTests(unittest.TestCase):
         for value in positions.values():
             self.assertTrue(0 <= value < 360)
 
+    def test_tropical_positions_use_the_same_j2000_mean_node_epoch(self):
+        rahu, ketu = mean_node_longitudes(self.birth)
+        positions = tropical_longitudes(self.birth)
+        self.assertAlmostEqual(positions["Rahu"], rahu, places=10)
+        self.assertAlmostEqual(positions["Ketu"], ketu, places=10)
     def test_mean_nodes_are_exactly_opposite(self):
         rahu, ketu = mean_node_longitudes(self.birth)
         self.assertAlmostEqual(norm(ketu - rahu), 180.0, places=8)
