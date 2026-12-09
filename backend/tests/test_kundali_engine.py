@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 from vedic_calc import (
     NAKSHATRAS, SIGNS, ayanamsa_lahiri_approx, calculate_kundli,
-    calculate_panchang, jd, mean_node_longitudes, norm, parse_local_datetime,
+    calculate_panchang, calculate_panchang_day, jd, mean_node_longitudes, norm, parse_local_datetime,
     tropical_longitudes, solar_event,
 )
 from advanced_jyotish import (
@@ -134,6 +134,27 @@ class ChartInvariantTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ascendant longitude"):
             calculate_kundli(self.birth, 26.4499, 80.3319,
                              ascendant_tropical_override=float("nan"))
+
+    def test_daily_panchang_uses_local_sunrise_as_day_reference(self):
+        result = calculate_panchang_day(
+            date(2026, 12, 9), "Asia/Kolkata", 26.4499, 80.3319,
+            tropical_override=self.positions,
+            sunrise_local_override="2026-12-09T06:25:00+05:30",
+            use_provided_sunrise=True,
+        )
+        self.assertEqual(result["day_boundary"]["rule"], "local_sunrise")
+        self.assertEqual(result["day_boundary"]["status"], "provided_ephemeris_local_sunrise")
+        self.assertEqual(result["day_boundary"]["reference_instant"], "2026-12-09T06:25:00+05:30")
+        self.assertEqual(set(result["panchang_limbs"]), {"tithi", "vara", "nakshatra", "yoga", "karana"})
+
+    def test_daily_panchang_marks_no_sunrise_local_noon_fallback(self):
+        result = calculate_panchang_day(
+            date(2026, 12, 9), "Asia/Kolkata", 26.4499, 80.3319,
+            tropical_override=self.positions,
+            use_provided_sunrise=True,
+        )
+        self.assertEqual(result["day_boundary"]["status"], "provided_ephemeris_no_sunrise_local_noon_fallback")
+        self.assertEqual(result["day_boundary"]["reference_instant"], "2026-12-09T12:00:00+05:30")
 
     def test_panchang_fields_are_in_valid_ranges(self):
         result = calculate_panchang(self.birth, 26.4499, 80.3319)
