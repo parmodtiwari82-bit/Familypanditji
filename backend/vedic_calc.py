@@ -127,11 +127,34 @@ def tropical_longitudes(dt: datetime) -> dict[str, float]:
     result["Rahu"], result["Ketu"] = mean_node_longitudes(dt)
     return result
 
+MEAN_NODE_MODEL_ID = "linear_mean_lunar_node_j2000"
+MEAN_NODE_REFERENCE_JD = 2451545.0
+MEAN_NODE_REFERENCE_LONGITUDE_DEGREES = 125.04452
+MEAN_NODE_DAILY_RATE_DEGREES = -0.0529538083
+
+
 def mean_node_longitudes(dt: datetime) -> tuple[float, float]:
-    """Return mean tropical Rahu/Ketu longitudes for a timezone-aware instant."""
-    days_since_j2000 = jd(dt) - 2451545.0
-    rahu = norm(125.04452 - 0.0529538083 * days_since_j2000)
+    """Return mean tropical Rahu/Ketu longitudes from a linear J2000 model."""
+    days_since_j2000 = jd(dt) - MEAN_NODE_REFERENCE_JD
+    rahu = norm(
+        MEAN_NODE_REFERENCE_LONGITUDE_DEGREES
+        + MEAN_NODE_DAILY_RATE_DEGREES * days_since_j2000
+    )
     return rahu, norm(rahu + 180.0)
+
+
+def mean_node_metadata() -> dict:
+    """Machine-readable node convention and approximation parameters."""
+    return {
+        "model_id": MEAN_NODE_MODEL_ID,
+        "status": "mean_node_approximation",
+        "reference_epoch": "J2000.0",
+        "reference_julian_date": MEAN_NODE_REFERENCE_JD,
+        "rahu_reference_longitude_degrees": MEAN_NODE_REFERENCE_LONGITUDE_DEGREES,
+        "rahu_rate_degrees_per_day": MEAN_NODE_DAILY_RATE_DEGREES,
+        "ketu_convention": "exactly_180_degrees_opposite_rahu",
+        "true_node": False,
+    }
 
 
 # Explicitly named approximation: linearized Lahiri-like model, not a
