@@ -16,8 +16,8 @@ from fastapi import FastAPI, Header, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from vedic_calc import (ayanamsa_metadata, mean_node_metadata, calculate_kundli, calculate_panchang, parse_local_datetime)
-from advanced_jyotish import calculate_advanced_jyotish
+from vedic_calc import (ayanamsa_metadata, mean_node_metadata, calculate_kundli, calculate_panchang, calculate_panchang_day, parse_local_datetime)
+from advanced_jyotish import calculate_advanced_jyotish, calculate_transit_range
 from precision_ephemeris import calculate_tropical_longitudes, calculate_tropical_ascendant, calculate_sunrise_sunset, calculate_panchang_limb_transitions, mean_node_longitudes
 from pandit_directory import create_pending_profile, erase_unverified_application, get_profile_status, list_pending_profiles, list_verified_profiles, reject_pending_profile, suspend_profile, verify_profile
 from scripture_citations import load_and_resolve
@@ -194,6 +194,18 @@ class BirthChartRequest(BaseModel):
     longitude: float = Field(ge=-180, le=180)
     timezone: str = Field(default="Asia/Kolkata", min_length=3, max_length=64)
     engine: str = Field(default="auto", pattern="^(auto|approximate|jpl)$")
+
+
+class TransitRangeRequest(BaseModel):
+    start_date: str = Field(min_length=10, max_length=10)
+    start_time: str = Field(default="00:00", min_length=4, max_length=8)
+    end_date: str = Field(min_length=10, max_length=10)
+    end_time: str = Field(default="23:59", min_length=4, max_length=8)
+    timezone: str = Field(default="Asia/Kolkata", min_length=3, max_length=64)
+    step_days: int = Field(default=1, ge=1, le=365)
+    engine: str = Field(default="auto", pattern="^(auto|approximate|jpl)$")
+    natal_lagna_sidereal_longitude: float | None = Field(default=None, ge=0, le=360)
+    natal_moon_sidereal_longitude: float | None = Field(default=None, ge=0, le=360)
 
 
 class PanditProfileCreate(BaseModel):
