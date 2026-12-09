@@ -53,11 +53,12 @@
 - [x] All planned coding and documentation parts are now complete; final tests and independent comparisons may begin.
 
 ## Final testing phase (after Parts 1–4 coding)
-- Unit tests for formula boundaries and invalid inputs.
-- Independent astronomy comparisons with identical time, location, ephemeris, ayanamsa and house conventions.
-- Regression tests for known birth-chart fixtures and timezone/date rollover cases.
-- API integration, error-path, fallback, and response-contract tests.
-- Full CI and release-readiness review. A green CI alone does not certify astronomical or traditional correctness.
+- [x] Formula-boundary, invalid-input, Shodashvarga and Dasha invariant tests.
+- [ ] Independent astronomy comparisons with identical time, location, ephemeris, ayanamsa and house conventions — **not yet run**. The DE440s binary kernel is not present in the repository/CI workspace, so actual-kernel comparisons cannot be honestly claimed.
+- [x] Regression tests for timezone gaps/folds, UTC rollovers, DST-safe elapsed-time Dasha and Panchang transitions.
+- [x] API integration, error-path, auto-fallback, sunrise Panchang, Gochar and response-schema tests.
+- [x] Full GitHub Actions test and container-build workflow passed.
 
-## Completion reporting
-For each part, report its commit(s), exact files changed, and what is implemented. Mark a part complete only when its coding scope is finished; do not mark the engine launch-ready until the final test and independent comparison phase has passed.
+**Latest verified CI:** workflow run `48222999602`, branch head `96211035a1074f7376fdc032219ce22fc90ae220`; **344 passed, 1 warning**, frontend JavaScript syntax validation passed, content/provenance validation passed, container build passed. The warning is a Starlette/httpx deprecation notice, not a test failure.
+
+**Release limitation:** green CI verifies internal invariants and API behavior, not real DE440s numerical accuracy, authoritative Lahiri ayanamsa, true-node positions, regional Panchang convention or the traditional correctness of every varga rule. Independent astronomical/reference comparisons are still required before calling this launch-certified.
