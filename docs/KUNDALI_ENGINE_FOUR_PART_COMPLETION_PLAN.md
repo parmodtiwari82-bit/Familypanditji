@@ -42,12 +42,15 @@
 **Validation still required:** compare Dasha timing conventions with the chosen Jyotish standard; compare Panchang boundaries and sunrise-based observance against regional references; validate transit longitudes and transition times independently.
 
 ## Part 4 — API integration and complete engine output
-- Integrate the completed modules into the public Kundali/Jyotish/Panchang API routes.
-- Validate request schemas, error responses, engine selection and fallback behavior.
-- Produce a unified response containing D1, divisional charts, dashas, Panchang, Lagna/houses, metadata and limitations.
-- Update API guide/schema and user-facing result labels so approximate outputs are never presented as certified precision.
-- Confirm privacy/data-retention behavior and ensure birth details are not persisted unintentionally.
-- Finish all coding and documentation before beginning the full testing phase.
+**Coding status: COMPLETE — formal testing starts only after this coding completion checkpoint.**
+- [x] Unified `POST /api/kundli/calculate` and `POST /api/jyotish/advanced` responses with D1, all Shodashvargas, Dasha, birth Panchang, Lagna/houses and provenance.
+- [x] Daily Panchang API defaults to local sunrise; explicit `time` requests remain instant-based; polar no-sunrise fallback is labeled.
+- [x] Added `POST /api/jyotish/transits` with validated date range, interval, optional natal Lagna/Moon references and snapshot limits.
+- [x] Request validation, 422 input errors, 503 calculation errors, JPL prerequisites, kernel target validation and transparent auto fallback are wired.
+- [x] Added Kundali, Panchang and transit API documentation and JSON schemas.
+- [x] Updated in-app forms and result rendering for all 16 vargas, Dasha, Panchang sunrise behavior and Gochar snapshots.
+- [x] Birth-chart and transit endpoints report that submitted birth details are not stored by these endpoints.
+- [x] All planned coding and documentation parts are now complete; final tests and independent comparisons may begin.
 
 ## Final testing phase (after Parts 1–4 coding)
 - Unit tests for formula boundaries and invalid inputs.
