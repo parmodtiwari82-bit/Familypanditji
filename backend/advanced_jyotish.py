@@ -339,7 +339,9 @@ def divisional_position(longitude: float, division: int, method: str | None = No
 
 
 
-def calculate_graha_gochar(moment: datetime, tropical_override: dict[str, float] | None = None,\n                           natal_lagna_sidereal_longitude: float | None = None,\n                           natal_moon_sidereal_longitude: float | None = None) -> dict:
+def calculate_graha_gochar(moment: datetime, tropical_override: dict[str, float] | None = None,
+                           natal_lagna_sidereal_longitude: float | None = None,
+                           natal_moon_sidereal_longitude: float | None = None) -> dict:
     """Calculate sidereal transit positions for the seven classical planets and mean nodes."""
     if not isinstance(moment, datetime) or moment.tzinfo is None or moment.utcoffset() is None:
         raise ValueError("transit moment must be a timezone-aware datetime")
