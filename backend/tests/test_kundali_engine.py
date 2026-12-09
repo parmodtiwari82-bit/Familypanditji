@@ -43,6 +43,20 @@ class CoreAstronomyTests(unittest.TestCase):
         self.assertGreater(later, first)
         self.assertLess(later - first, 0.2)
 
+    def test_datetime_parser_rejects_dst_gap_and_ambiguous_wall_time(self):
+        with self.assertRaisesRegex(ValueError, "does not exist"):
+            parse_local_datetime("2024-03-10", "02:30", "America/New_York")
+        with self.assertRaisesRegex(ValueError, "ambiguous"):
+            parse_local_datetime("2024-11-03", "01:30", "America/New_York")
+        valid = parse_local_datetime("2024-11-03", "03:30", "America/New_York")
+        self.assertEqual(valid.utcoffset(), timedelta(hours=-5))
+
+    def test_ayanamsa_and_mean_node_models_publish_explicit_provenance(self):
+        from vedic_calc import ayanamsa_metadata, mean_node_metadata, mean_obliquity_degrees
+        self.assertEqual(ayanamsa_metadata()["status"], "approximate_not_authoritative_lahiri")
+        self.assertEqual(mean_node_metadata()["true_node"], False)
+        self.assertTrue(20 < mean_obliquity_degrees(self.birth) < 25)
+
     def test_tropical_longitudes_contains_nine_classical_points(self):
         positions = tropical_longitudes(self.birth)
         expected = {"Sun", "Moon", "Mercury", "Venus", "Mars",
