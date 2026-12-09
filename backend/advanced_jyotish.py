@@ -9,7 +9,8 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from math import floor, isfinite
 
-from vedic_calc import NAKSHATRAS, norm, nakshatra_name, tropical_longitudes, ayanamsa_lahiri_approx, mean_node_longitudes
+from vedic_calc import (NAKSHATRAS, norm, nakshatra_name, tropical_longitudes,
+                       ayanamsa_lahiri_approx, mean_node_longitudes, calculate_kundli)
 
 DASHA_LORDS = ["Ketu", "Venus", "Sun", "Moon", "Mars", "Rahu", "Jupiter", "Saturn", "Mercury"]
 DASHA_YEARS = {"Ketu": 7, "Venus": 20, "Sun": 6, "Moon": 10, "Mars": 7,
@@ -181,7 +182,15 @@ def calculate_advanced_jyotish(local_birth: datetime, latitude: float, longitude
     ayan = ayanamsa_lahiri_approx(local_birth)
     sidereal = {name: norm(value - ayan) for name, value in tropical.items()}
     if ascendant_sidereal_override is not None:
+        # Explicit override is already sidereal and takes precedence.
         sidereal["Lagna"] = norm(ascendant_sidereal_override)
+    else:
+        # Reuse the location-aware ascendant from the main D1 chart so that
+        # advanced vargas do not silently omit Lagna when no override is given.
+        base_chart = calculate_kundli(
+            local_birth, latitude, longitude, tropical_override=tropical
+        )
+        sidereal["Lagna"] = float(base_chart["lagna"]["longitude_degrees"])
     navamsa = {
         name: {
             "longitude_degrees": round(value, 4),
