@@ -169,8 +169,13 @@ class VargaAndDashaTests(unittest.TestCase):
 
     def test_selected_vargas_return_each_input_planet(self):
         charts = calculate_divisional_charts({"Sun": 10.0, "Moon": 220.0, "Lagna": 90.0})
-        self.assertEqual(set(charts), {"d2_hora", "d3_drekkana", "d7_saptamsa",
-                                      "d10_dashamsa", "d12_dwadasamsa"})
+        self.assertEqual(set(charts), {
+            "d1_rashi", "d2_hora", "d3_drekkana", "d4_chaturthamsa",
+            "d7_saptamsa", "d9_navamsa", "d10_dashamsa", "d12_dwadasamsa",
+            "d16_shodashamsa", "d20_vimshamsa", "d24_siddhamsa",
+            "d27_bhamsa", "d30_trimsamsa", "d40_khavedamsa",
+            "d45_akshavedamsa", "d60_shashtiamsa",
+        })
         for chart in charts.values():
             self.assertEqual(set(chart), {"Sun", "Moon", "Lagna"})
             self.assertTrue(all(item["rashi"] in SIGNS for item in chart.values()))
