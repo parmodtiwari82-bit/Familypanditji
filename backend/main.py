@@ -1123,7 +1123,6 @@ def build_complete_kundali(local_dt: datetime, latitude: float, longitude: float
         "natural_relationships": advanced["natural_relationships"],
         "relationship_scope": advanced["relationship_scope"],
         "panchang_at_birth": panchang,
-        "advanced_jyotish": advanced,
         "data_retention": "not_stored_by_this_endpoint",
     })
     return chart
