@@ -110,13 +110,8 @@ def calculate_sunrise_sunset(moment: datetime, latitude: float, longitude: float
     approximately -0.833 degrees) with the local DE440s kernel. This is a geometric
     horizon calculation; terrain, buildings and local horizon obstructions are excluded.
     """
-    if moment.tzinfo is None or moment.utcoffset() is None:
-        raise ValueError("moment must be timezone-aware")
+    _validate_moment(moment)
     _validate_observer(latitude, longitude)
-    if not EPHEMERIS_START_YEAR <= moment.year <= EPHEMERIS_END_YEAR:
-        raise ValueError(
-            f"DE440s supports dates from {EPHEMERIS_START_YEAR} through {EPHEMERIS_END_YEAR}"
-        )
     path = Path(ephemeris_path).expanduser()
     if not path.is_file():
         raise FileNotFoundError(f"JPL ephemeris file not found: {path}")
