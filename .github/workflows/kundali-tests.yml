@@ -1,0 +1,38 @@
+name: Kundali engine regression tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "backend/advanced_jyotish.py"
+      - "backend/vedic_calc.py"
+      - "backend/precision_ephemeris.py"
+      - "backend/tests/**"
+      - ".github/workflows/kundali-tests.yml"
+  push:
+    branches:
+      - "kundali-engine/**"
+    paths:
+      - "backend/advanced_jyotish.py"
+      - "backend/vedic_calc.py"
+      - "backend/precision_ephemeris.py"
+      - "backend/tests/**"
+      - ".github/workflows/kundali-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Kundali regression tests
+        env:
+          PYTHONPATH: backend
+        run: python -m unittest discover -s backend/tests -p "test_advanced_jyotish.py" -v
