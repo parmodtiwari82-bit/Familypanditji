@@ -31,9 +31,9 @@
       "type": "object",
       "required": ["longitude_degrees", "rashi", "degree_within_sign", "nakshatra", "nakshatra_pada"],
       "properties": {
-        "longitude_degrees": {"type": "number", "minimum": 0, "exclusiveMaximum": 360},
+        "longitude_degrees": {"type": "number", "minimum": 0, "maximum": 360},
         "rashi": {"type": "string"},
-        "degree_within_sign": {"type": "number", "minimum": 0, "exclusiveMaximum": 30},
+        "degree_within_sign": {"type": "number", "minimum": 0, "maximum": 30},
         "nakshatra": {"type": "string"},
         "nakshatra_pada": {"type": "integer", "minimum": 1, "maximum": 4}
       },
