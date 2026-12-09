@@ -11,7 +11,7 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from math import atan2, cos, degrees, radians, sin, tan
 
-from vedic_calc import ayanamsa_lahiri_approx, jd, norm
+from vedic_calc import ayanamsa_lahiri_approx, mean_obliquity_degrees, jd, norm
 
 EPHEMERIS_START_YEAR = 1849
 EPHEMERIS_END_YEAR = 2150
@@ -229,9 +229,9 @@ def calculate_tropical_ascendant(moment: datetime, latitude: float, longitude: f
                                  ephemeris_path: str | Path) -> float:
     """Calculate tropical ascendant using Skyfield apparent Greenwich sidereal time.
 
-    The sidereal-time angle is taken from Skyfield's time scale. Obliquity of date
-    still uses the project's compact polynomial approximation, so this is an
-    improved ascendant input, not a certified high-precision house calculation.
+    The sidereal-time angle is taken from Skyfield's time scale and mean obliquity
+    uses the IAU 2006 polynomial. Nutation, true obliquity, topocentric effects,
+    and non-whole-sign house systems are not included.
     """
     _validate_moment(moment)
     _validate_observer(latitude, longitude)
@@ -250,8 +250,7 @@ def calculate_tropical_ascendant(moment: datetime, latitude: float, longitude: f
         timescale = load.timescale(builtin=True)
         instant = timescale.from_datetime(moment.astimezone(timezone.utc))
         local_sidereal_degrees = norm(float(instant.gast) * 15.0 + longitude)
-        centuries = (jd(moment) - 2451545.0) / 36525.0
-        obliquity = radians(23.439291 - 0.0130042 * centuries)
+        obliquity = radians(mean_obliquity_degrees(moment))
         local_sidereal = radians(local_sidereal_degrees)
         geographic_latitude = radians(latitude)
         ascendant = degrees(atan2(
