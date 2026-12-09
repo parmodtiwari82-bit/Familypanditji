@@ -860,7 +860,7 @@ def test_free_kundli_calculation_returns_nine_planets_and_no_storage_claim():
     assert len(data["planets"]) == 9
     assert data["data_retention"] == "not_stored_by_this_endpoint"
     assert data["calculation"] == "free_low_precision_orbital_approximation"
-    assert data["house_system"] == "whole_sign_from_approximate_ascendant"
+    assert data["house_system"] == "whole_sign_from_approximate_GMST_and_IAU2006_mean_obliquity_ascendant"
 
 
 def test_free_kundli_rejects_invalid_birth_input():
@@ -923,7 +923,7 @@ def test_advanced_jyotish_returns_supported_divisional_charts():
     assert response.status_code == 200
     payload = response.json()
     charts = payload["divisional_charts"]
-    assert set(charts) == {"d2_hora", "d3_drekkana", "d7_saptamsa", "d10_dashamsa", "d12_dwadasamsa"}
+    assert set(charts) == {"d1_rashi", "d2_hora", "d3_drekkana", "d4_chaturthamsa", "d7_saptamsa", "d9_navamsa", "d10_dashamsa", "d12_dwadasamsa", "d16_shodashamsa", "d20_vimshamsa", "d24_siddhamsa", "d27_bhamsa", "d30_trimsamsa", "d40_khavedamsa", "d45_akshavedamsa", "d60_shashtiamsa"}
     for chart in charts.values():
         assert len(chart) == 10  # nine grahas plus Lagna
         assert all(item["rashi"] for item in chart.values())
@@ -1025,6 +1025,8 @@ def test_jpl_mode_uses_injected_ephemeris_positions_and_labels_remaining_approxi
         "Mars": 50.0, "Jupiter": 60.0, "Saturn": 70.0,
     })
     monkeypatch.setattr(main, "calculate_tropical_ascendant", lambda moment, lat, lon, path: 123.4)
+    monkeypatch.setattr(main, "calculate_sunrise_sunset", lambda moment, lat, lon, path: {"sunrise": "1990-12-10T06:00:00+05:30", "sunset": "1990-12-10T17:30:00+05:30"})
+    monkeypatch.setattr(main, "calculate_panchang_limb_transitions", lambda moment, path: {"tithi": None, "nakshatra": None, "yoga": None, "karana": None})
     response = client.post("/api/kundli/calculate", json={
         "birth_date": "1990-12-10", "birth_time": "00:40",
         "latitude": 26.45, "longitude": 80.33, "timezone": "Asia/Kolkata",
@@ -1033,9 +1035,9 @@ def test_jpl_mode_uses_injected_ephemeris_positions_and_labels_remaining_approxi
     assert response.status_code == 200
     payload = response.json()
     assert payload["engine"]["id"] == "jpl_de440s_skyfield"
-    assert payload["engine"]["ayanamsa"] == "approximate_Lahiri"
-    assert payload["ascendant_calculation"] == "Skyfield_apparent_GMST_plus_approximate_obliquity"
-    assert payload["house_system"] == "whole_sign_from_skyfield_apparent_sidereal_time_approximate_obliquity"
+    assert payload["engine"]["ayanamsa"]["status"] == "approximate_not_authoritative_lahiri"
+    assert payload["ascendant_calculation"] == "Skyfield_apparent_GAST_plus_IAU2006_mean_obliquity"
+    assert payload["house_system"] == "whole_sign_from_skyfield_GAST_and_IAU2006_mean_obliquity"
     assert payload["planets"]["Sun"]["longitude_degrees"] != 10.0
     assert "lagna_and_houses" in payload["engine"]
 
@@ -1552,6 +1554,8 @@ def test_jpl_kundli_and_advanced_endpoints_wire_ephemeris_and_ascendant(monkeypa
         backend_main, "resolve_ascendant",
         lambda moment, latitude, longitude, info: 45.0,
     )
+    monkeypatch.setattr(backend_main, "calculate_sunrise_sunset", lambda moment, lat, lon, path: {"sunrise": "2001-04-15T05:55:00+05:30", "sunset": "2001-04-15T18:30:00+05:30"})
+    monkeypatch.setattr(backend_main, "calculate_panchang_limb_transitions", lambda moment, path: {"tithi": None, "nakshatra": None, "yoga": None, "karana": None})
     payload = {
         "birth_date": "2001-04-15",
         "birth_time": "06:20",
@@ -1565,7 +1569,7 @@ def test_jpl_kundli_and_advanced_endpoints_wire_ephemeris_and_ascendant(monkeypa
     assert chart_response.status_code == 200
     chart = chart_response.json()
     assert chart["engine"]["id"] == "jpl_de440s_skyfield"
-    assert chart["ascendant_calculation"] == "Skyfield_apparent_GMST_plus_approximate_obliquity"
+    assert chart["ascendant_calculation"] == "Skyfield_apparent_GAST_plus_IAU2006_mean_obliquity"
     assert chart["lagna"]["longitude_degrees"] != 45.0
     assert {"Sun", "Moon", "Rahu", "Ketu"} <= set(chart["planets"])
     assert len(chart["houses"]) == 12
