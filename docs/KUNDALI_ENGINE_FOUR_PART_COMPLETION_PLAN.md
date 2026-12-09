@@ -54,11 +54,13 @@
 
 ## Final testing phase (after Parts 1–4 coding)
 - [x] Formula-boundary, invalid-input, Shodashvarga and Dasha invariant tests.
-- [ ] Independent astronomy comparisons with identical time, location, ephemeris, ayanamsa and house conventions — **not yet run**. The DE440s binary kernel is not present in the repository/CI workspace, so actual-kernel comparisons cannot be honestly claimed.
+- [x] Real local DE440s kernel downloaded during the production Docker build and exercised through the actual Kundali API; the binary is not committed to Git and no request-time download occurs.
+- [x] Independent NASA/JPL Horizons quantity-31 comparison of geocentric apparent tropical longitudes: 9 of 9 comparisons passed at two UTC epochs; maximum observed difference 0.050 arcsecond against a 30 arcsecond tolerance. This validates the tropical longitude path, not sidereal/Jyotish conventions.
 - [x] Regression tests for timezone gaps/folds, UTC rollovers, DST-safe elapsed-time Dasha and Panchang transitions.
 - [x] API integration, error-path, auto-fallback, sunrise Panchang, Gochar and response-schema tests.
-- [x] Full GitHub Actions test and container-build workflow passed.
+- [x] Production API smoke test confirms 9 planetary placements, all 16 configured Shodashvarga outputs, Vimshottari data, Lagna, birth Panchang and data-retention contract.
+- [x] Full GitHub Actions test and production container-build workflow passed.
 
-**Latest verified CI:** workflow run `48222999602`, branch head `96211035a1074f7376fdc032219ce22fc90ae220`; **344 passed, 1 warning**, frontend JavaScript syntax validation passed, content/provenance validation passed, container build passed. The warning is a Starlette/httpx deprecation notice, not a test failure.
+**Latest verified CI:** workflow run `48227527993`, branch head `76c04d91cdf4a805ee0919d57c99952aeb0c9d33`; **347 passed, 1 non-blocking deprecation warning**. Frontend syntax, content/provenance validation, Docker build, real DE440s API smoke and 9 Horizons comparisons all passed.
 
-**Release limitation:** green CI verifies internal invariants and API behavior, not real DE440s numerical accuracy, authoritative Lahiri ayanamsa, true-node positions, regional Panchang convention or the traditional correctness of every varga rule. Independent astronomical/reference comparisons are still required before calling this launch-certified.
+**Remaining release/certification limits:** Lahiri remains approximate; nodes are mean, not true; ascendant uses GAST/GMST with IAU 2006 mean obliquity; houses are whole-sign; regional Panchang observance, Dasha convention, and all divisional-chart/dignity/friendship rules still need independent tradition-specific review. The API correctly reports `certified_vedic_engine: false`. The current v1 coding and engineering validation are complete, but the engine must not be marketed as a certified or universally complete Jyotish authority.
