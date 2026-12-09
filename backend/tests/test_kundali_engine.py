@@ -8,13 +8,13 @@ Run from the repository root:
 from __future__ import annotations
 
 import unittest
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from vedic_calc import (
     NAKSHATRAS, SIGNS, ayanamsa_lahiri_approx, calculate_kundli,
     calculate_panchang, jd, mean_node_longitudes, norm, parse_local_datetime,
-    tropical_longitudes,
+    tropical_longitudes, solar_event,
 )
 from advanced_jyotish import (
     DASHA_LORDS, DASHA_YEARS, calculate_advanced_jyotish,
@@ -54,6 +54,22 @@ class CoreAstronomyTests(unittest.TestCase):
     def test_mean_nodes_are_exactly_opposite(self):
         rahu, ketu = mean_node_longitudes(self.birth)
         self.assertAlmostEqual(norm(ketu - rahu), 180.0, places=8)
+
+    def test_solar_event_preserves_utc_date_rollover_for_eastern_longitudes(self):
+        # Tokyo sunrise on the local civil date occurs on the previous UTC date.
+        event = datetime.fromisoformat(
+            solar_event(date(2026, 12, 9), 35.6762, 139.6503, True)
+        )
+        self.assertEqual(event.tzinfo, ZoneInfo("UTC"))
+        self.assertEqual(event.date(), date(2026, 12, 8))
+
+    def test_solar_event_preserves_utc_date_rollover_for_western_longitudes(self):
+        # Honolulu sunset on the local civil date occurs on the next UTC date.
+        event = datetime.fromisoformat(
+            solar_event(date(2026, 12, 9), 21.3099, -157.8581, False)
+        )
+        self.assertEqual(event.tzinfo, ZoneInfo("UTC"))
+        self.assertEqual(event.date(), date(2026, 12, 10))
 
     def test_datetime_parser_preserves_timezone_and_rejects_invalid_values(self):
         parsed = parse_local_datetime("1982-01-01", "00:30", "Asia/Kolkata")
