@@ -285,18 +285,22 @@ def _panchang_indices(moment: datetime, tropical_override: dict[str, float] | No
 
 
 def _next_limb_transition(local_dt: datetime, limb: str) -> str | None:
-    """Find the next approximate limb boundary using a coarse scan + binary search.
+    """Find the next approximate limb boundary using UTC scan and binary search.
 
-    This deliberately reports an estimate, not a certified Panchang transition.
+    UTC stepping prevents DST gaps/folds from distorting elapsed time. The
+    result is converted back to the original local timezone for presentation.
     """
+    zone = local_dt.tzinfo
+    start_utc = local_dt.astimezone(timezone.utc)
     initial = _panchang_indices(local_dt)[limb]
-    left = local_dt
-    right = local_dt + timedelta(hours=48)
+    left = start_utc
+    right = start_utc + timedelta(hours=48)
     step = timedelta(minutes=10)
     probe = left + step
     found = None
     while probe <= right:
-        if _panchang_indices(probe)[limb] != initial:
+        local_probe = probe.astimezone(zone)
+        if _panchang_indices(local_probe)[limb] != initial:
             found = probe
             break
         left = probe
@@ -304,14 +308,14 @@ def _next_limb_transition(local_dt: datetime, limb: str) -> str | None:
     if found is None:
         return None
     right = found
-    # Resolve the bracket to approximately one second.
+    # Resolve the bracket to approximately one elapsed second.
     while (right - left).total_seconds() > 1:
         middle = left + (right - left) / 2
-        if _panchang_indices(middle)[limb] == initial:
+        if _panchang_indices(middle.astimezone(zone))[limb] == initial:
             left = middle
         else:
             right = middle
-    return right.isoformat()
+    return right.astimezone(zone).isoformat()
 
 
 def calculate_panchang(local_dt: datetime, latitude: float, longitude: float,
