@@ -1010,6 +1010,8 @@ def resolve_astronomy_engine(moment: datetime, requested: str) -> tuple[dict[str
         tropical = calculate_tropical_longitudes(moment, JPL_EPHEMERIS_PATH)
     except (FileNotFoundError, RuntimeError, ValueError) as exc:
         raise HTTPException(status_code=503, detail=f"JPL engine unavailable: {exc}") from exc
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"JPL engine calculation failed safely: {exc}") from exc
     rahu, ketu = mean_node_longitudes(moment)
     tropical.update({"Rahu": rahu, "Ketu": ketu})
     return tropical, {
@@ -1035,6 +1037,8 @@ def resolve_ascendant(moment: datetime, latitude: float, longitude: float,
         return calculate_tropical_ascendant(moment, latitude, longitude, JPL_EPHEMERIS_PATH)
     except (FileNotFoundError, RuntimeError, ValueError) as exc:
         raise HTTPException(status_code=503, detail=f"JPL ascendant calculation unavailable: {exc}") from exc
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"JPL ascendant calculation failed safely: {exc}") from exc
 
 @app.get("/api/astronomy/status")
 def astronomy_status():
