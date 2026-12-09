@@ -1137,6 +1137,7 @@ def astronomy_status():
         "jpl_ephemeris_configured": JPL_EPHEMERIS_PATH.is_file(),
         "skyfield_installed": importlib.util.find_spec("skyfield") is not None,
         "jpl_ready": JPL_EPHEMERIS_PATH.is_file() and importlib.util.find_spec("skyfield") is not None,
+        "jpl_readiness_scope": "prerequisites_present_only; kernel targets are validated during calculation",
         "ephemeris_file_size_bytes": JPL_EPHEMERIS_PATH.stat().st_size if JPL_EPHEMERIS_PATH.is_file() else None,
         "jpl_ephemeris_path_configured": bool(os.getenv("JPL_EPHEMERIS_PATH", "").strip()),
         "default_ephemeris_path": str(JPL_EPHEMERIS_PATH),
