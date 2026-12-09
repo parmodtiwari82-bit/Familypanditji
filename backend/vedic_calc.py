@@ -119,8 +119,10 @@ def solar_event(day: date, latitude: float, longitude: float, sunrise: bool) -> 
         return None
     H = (360-degrees(acos_safe(cos_h)) if sunrise else degrees(acos_safe(cos_h)))/15
     T = H + RA - .06571*t - 6.622
-    # Keep the UTC day offset: modulo 24 shifts events near the date line
-    # onto the wrong UTC date (e.g. Tokyo sunrise occurs on the prior UTC day).
+    # Normalize the local-solar event hour, not UTC hours. This preserves
+    # the correct UTC date on both sides of the date line (Tokyo sunrise can
+    # be on the previous UTC date; Honolulu sunset can be on the next one).
+    T %= 24
     utc_hours = T - lng_hour
     utc_midnight = datetime.combine(day, time.min, tzinfo=timezone.utc)
     return (utc_midnight + timedelta(hours=utc_hours)).isoformat()
