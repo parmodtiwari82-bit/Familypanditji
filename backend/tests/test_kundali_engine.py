@@ -129,10 +129,14 @@ class VargaAndDashaTests(unittest.TestCase):
                 self.assertIn(navamsa_sign(longitude), SIGNS)
 
     def test_divisional_chart_rejects_unsupported_methods_and_bad_divisions(self):
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "unsupported varga method"):
             divisional_sign(10, 9, "unsupported")
-        with self.assertRaises(ValueError):
-            divisional_sign(10, 0, "hora")
+        with self.assertRaisesRegex(ValueError, "hora requires division 2"):
+            divisional_sign(10, 3, "hora")
+        with self.assertRaisesRegex(ValueError, "drekkana requires division 3"):
+            divisional_sign(10, 2, "drekkana")
+        with self.assertRaisesRegex(ValueError, "division 2"):
+            divisional_sign(10, True, "hora")
         with self.assertRaises(ValueError):
             navamsa_sign(float("nan"))
 
