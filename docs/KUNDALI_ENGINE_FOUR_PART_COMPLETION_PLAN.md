@@ -4,13 +4,18 @@
 **Rule:** Complete the implementation of each part before starting the next. Do not stop a part after partial implementation. Full functional/regression testing begins only after all four coding parts are complete. GitHub Actions may still run its automatic checks on commits; those are not a substitute for the planned final test phase.
 
 ## Part 1 — Astronomical calculation foundation
-- Birth timestamp parsing, IANA timezone validation, DST/ambiguous-time handling and coordinate validation.
-- One consistent UTC/Julian-date path for all astronomy calculations.
-- Planetary tropical longitudes, mean/true node strategy and explicit ephemeris provenance.
-- Ayanamsa interface and clearly named accuracy/convention metadata.
-- Ascendant calculation, geographic coordinates, house-system metadata and sunrise/sunset.
-- DE440s/Skyfield lifecycle, date-range and missing-dependency handling.
-- Complete the core astronomy implementation before moving to Part 2.
+<text> </text>
+**Coding status: COMPLETE — final functional testing is deliberately deferred until Parts 1–4 are coded.**
+- [x] Birth timestamp parsing, IANA timezone validation, DST/ambiguous-time handling and coordinate validation.
+- [x] Consistent UTC conversion and calendar-based Julian Date calculation.
+- [x] Tropical planetary positions through local DE440s/Skyfield; one shared J2000 mean-node implementation with explicit mean-node-only convention.
+- [x] Named Lahiri-like approximation interface with machine-readable epoch, rate and limitations metadata.
+- [x] Ascendant foundation using Skyfield GAST or approximate GMST, with IAU 2006 mean obliquity; WGS84 coordinates and whole-sign house metadata.
+- [x] Sunrise/sunset paths, including local civil-day boundaries in the JPL path and explicit horizon limitations.
+- [x] DE440s UTC date-range checks, required-kernel-target validation, no implicit downloads, dependency errors and safe API failure responses.
+- [x] Astronomy provenance surfaced in Kundali, Panchang and engine-status responses.
+
+**Known accuracy limits carried into the final test phase:** Lahiri remains a linear approximation; Rahu/Ketu are mean nodes (not true nodes); IAU 2006 mean obliquity excludes nutation; houses are whole-sign; sunrise/sunset uses a standard unobstructed horizon in the JPL path. Part 1 coding completion does not mean astronomical validation or launch certification.
 
 ## Part 2 — Birth chart and divisional charts
 - Complete D1/Rashi chart: planets, signs, degrees, nakshatra/pada, Lagna and houses.
