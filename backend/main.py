@@ -1107,6 +1107,7 @@ def calculate_daily_panchang(
                     local_noon.date(), timezone_name, latitude, longitude,
                     tropical_override=tropical,
                     sunrise_local_override=solar_events.get("sunrise"),
+                    use_provided_sunrise=True,
                 )
                 result.update(solar_events)
                 try:
@@ -1124,7 +1125,7 @@ def calculate_daily_panchang(
                     tropical_override=tropical,
                 )
                 result["sunrise_sunset_status"] = "noaa_simplified_approximation"
-            result["reference_time_type"] = "local_sunrise" if result["day_boundary"]["status"] != "no_sunrise_local_noon_fallback" else "local_noon_fallback"
+            result["reference_time_type"] = "local_noon_fallback" if "no_sunrise" in result["day_boundary"]["status"] else "local_sunrise"
         else:
             local_dt = parse_local_datetime(date, time, timezone_name)
             tropical, engine_info = resolve_astronomy_engine(local_dt, engine)
