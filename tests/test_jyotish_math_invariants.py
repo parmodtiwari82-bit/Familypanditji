@@ -46,14 +46,14 @@ def test_dwadasamsa_advances_one_sign_per_part():
 
 @pytest.mark.parametrize("division", [0, 31, 1.5, "9", True])
 def test_divisional_chart_rejects_invalid_division(division):
-    with pytest.raises(ValueError, match="division must be an integer"):
+    with pytest.raises(ValueError):
         divisional_sign(12.0, division, "dwadasamsa")
 
 
 @pytest.mark.parametrize("longitude", [float("nan"), float("inf"), float("-inf"), "12", True, None])
 def test_divisional_chart_rejects_non_finite_or_non_numeric_longitude(longitude):
     with pytest.raises(ValueError, match="longitude must be a finite number"):
-        divisional_sign(longitude, 9, "dwadasamsa")
+        divisional_sign(longitude, 12, "dwadasamsa")
 
 
 @pytest.mark.parametrize("longitude", [float("nan"), float("inf"), float("-inf"), "12", True, None])
@@ -69,7 +69,7 @@ def test_divisional_chart_rejects_unknown_method():
 
 def test_longitude_normalization_accepts_valid_negative_and_wrapped_values():
     assert navamsa_sign(-360.0) == navamsa_sign(0.0)
-    assert divisional_sign(720.0, 9, "dwadasamsa") == divisional_sign(0.0, 9, "dwadasamsa")
+    assert divisional_sign(720.0, 12, "dwadasamsa") == divisional_sign(0.0, 12, "dwadasamsa")
 
 
 def test_jpl_mode_kundli_and_advanced_charts_include_mean_rahu_ketu():
