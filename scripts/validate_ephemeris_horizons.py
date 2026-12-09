@@ -17,9 +17,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
-from zoneinfo import ZoneInfo
 
-from precision_ephemeris import BODY_KEYS, calculate_tropical_longitudes
+from precision_ephemeris import calculate_tropical_longitudes
 
 HORIZONS_IDS = {
     "Sun": "10",
@@ -79,21 +78,21 @@ def horizons_longitude(body_id: str, moment_utc: datetime, retries: int = 3) -> 
     stop += timedelta(minutes=1)
     params = {
         "format": "json",
-        "COMMAND": body_id,
-        "OBJ_DATA": "NO",
-        "MAKE_EPHEM": "YES",
-        "EPHEM_TYPE": "OBSERVER",
-        "CENTER": "500@399",
-        "START_TIME": start.strftime("%Y-%m-%d %H:%M:%S"),
-        "STOP_TIME": stop.strftime("%Y-%m-%d %H:%M:%S"),
-        "STEP_SIZE": "1 m",
-        "TIME_TYPE": "UT",
-        "TIME_DIGITS": "FRACSEC",
-        "CAL_FORMAT": "CAL",
-        "ANG_FORMAT": "DEG",
-        "CSV_FORMAT": "YES",
-        "QUANTITIES": "31",
-        "APPARENT": "AIRLESS",
+        "COMMAND": "'" + body_id + "'",
+        "OBJ_DATA": "'NO'",
+        "MAKE_EPHEM": "'YES'",
+        "EPHEM_TYPE": "'OBSERVER'",
+        "CENTER": "'500@399'",
+        "START_TIME": "'" + start.strftime("%Y-%m-%d %H:%M:%S") + "'",
+        "STOP_TIME": "'" + stop.strftime("%Y-%m-%d %H:%M:%S") + "'",
+        "STEP_SIZE": "'1 m'",
+        "TIME_TYPE": "'UT'",
+        "TIME_DIGITS": "'FRACSEC'",
+        "CAL_FORMAT": "'CAL'",
+        "ANG_FORMAT": "'DEG'",
+        "CSV_FORMAT": "'YES'",
+        "QUANTITIES": "'31'",
+        "APPARENT": "'AIRLESS'",
     }
     url = HORIZONS_URL + "?" + urlencode(params)
     last_error = None
@@ -108,34 +107,6 @@ def horizons_longitude(body_id: str, moment_utc: datetime, retries: int = 3) -> 
             if attempt + 1 < retries:
                 time.sleep(2 ** attempt)
     raise RuntimeError(f"Horizons request failed for target {body_id}: {last_error}") from last_error
-
-
-def compare_epoch(moment: datetime, kernel: Path, tolerance_arcsec: float) -> list[dict]:
-    if moment.tzinfo is None or moment.utcoffset() is None:
-        raise ValueError("comparison moment must be timezone-aware")
-    moment_utc = moment.astimezone(timezone.utc)
-    skyfield_positions = calculate_tropical_longitudes(moment_utc, kernel)
-    results = []
-    for display_name, body_id in HORIZONS_IDS.items():
-        skyfield_value = skyfield_positions[display_name]
-        horizons_value = horizons_longitude(body_id, moment_utc)
-        difference_arcsec = circular_difference_degrees(skyfield_value, horizons_value) * 3600.0
-        row = {
-            "body": display_name,
-            "skyfield_de440s_longitude_deg": round(skyfield_value, 9),
-            "jpl_horizons_longitude_deg": round(horizons_value, 9),
-            "absolute_difference_arcsec": round(difference_arcsec, 3),
-            "tolerance_arcsec": tolerance_arcsec,
-        }
-        print(json.dumps(row, sort_keys=True))
-        if difference_arcsec > tolerance_arcsec:
-            raise AssertionError(
-                f"{display_name} differs from JPL Horizons by {difference_arcsec:.3f} arcsec "
-                f"(limit {tolerance_arcsec:.3f})"
-            )
-        results.append(row)
-        time.sleep(1.1)  # Respect the public Horizons service's request pacing.
-    return results
 
 
 def main() -> int:
