@@ -339,7 +339,7 @@ def divisional_position(longitude: float, division: int, method: str | None = No
 
 
 
-def calculate_graha_gochar(moment: datetime, tropical_override: dict[str, float] | None = None) -> dict:
+def calculate_graha_gochar(moment: datetime, tropical_override: dict[str, float] | None = None,\n                           natal_lagna_sidereal_longitude: float | None = None,\n                           natal_moon_sidereal_longitude: float | None = None) -> dict:
     """Calculate sidereal transit positions for the seven classical planets and mean nodes."""
     if not isinstance(moment, datetime) or moment.tzinfo is None or moment.utcoffset() is None:
         raise ValueError("transit moment must be a timezone-aware datetime")
@@ -351,11 +351,15 @@ def calculate_graha_gochar(moment: datetime, tropical_override: dict[str, float]
         rahu, ketu = mean_node_longitudes(moment)
         tropical.setdefault("Rahu", rahu)
         tropical.setdefault("Ketu", ketu)
+    natal_lagna = (_validated_longitude(natal_lagna_sidereal_longitude)
+                   if natal_lagna_sidereal_longitude is not None else None)
+    natal_moon = (_validated_longitude(natal_moon_sidereal_longitude)
+                  if natal_moon_sidereal_longitude is not None else None)
     ayan = ayanamsa_lahiri_approx(moment)
     transits = {}
     for planet, tropical_longitude in tropical.items():
         sidereal_longitude = norm(tropical_longitude - ayan)
-        transits[planet] = {
+        item = {
             "sidereal_longitude_degrees": round(sidereal_longitude, 6),
             "rashi": sign_name(sidereal_longitude),
             "degree_within_sign": round(sidereal_longitude % 30.0, 6),
@@ -363,12 +367,23 @@ def calculate_graha_gochar(moment: datetime, tropical_override: dict[str, float]
             "nakshatra_pada": nakshatra_pada(sidereal_longitude),
             "motion_status": "not_calculated_without_longitude_velocity",
         }
+        if natal_lagna is not None:
+            item["house_from_natal_lagna_whole_sign"] = (
+                (int(sidereal_longitude // 30) - int(natal_lagna // 30)) % 12
+            ) + 1
+        if natal_moon is not None:
+            item["house_from_natal_moon_whole_sign"] = (
+                (int(sidereal_longitude // 30) - int(natal_moon // 30)) % 12
+            ) + 1
+        transits[planet] = item
     return {
         "moment_local": moment.isoformat(),
         "moment_utc": moment.astimezone(timezone.utc).isoformat(),
         "ayanamsa_model": "lahiri_linear_approx_j2000",
         "node_model": "linear_mean_lunar_node_j2000",
         "transits": transits,
+        "natal_reference": {"lagna_sidereal_longitude_degrees": natal_lagna, "moon_sidereal_longitude_degrees": natal_moon},
+        "house_method": "whole_sign_from_supplied_natal_reference",
         "accuracy_status": "approximate_sidereal_transits_not_tradition_certified",
     }
 
