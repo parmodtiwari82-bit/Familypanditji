@@ -31,5 +31,37 @@ class VimshottariProvenanceTests(unittest.TestCase):
         self.assertTrue(result["birth_pratyantardasha"])
 
 
+    def test_exact_nakshatra_boundary_advances_to_next_lord(self):
+        # 13°20' sidereal longitude is the start of Bharani (Venus).
+        result = calculate_vimshottari(self.birth, 360.0 / 27.0)
+        self.assertEqual(result["birth_nakshatra"], "भरणी")
+        self.assertEqual(result["birth_nakshatra_lord"], "Venus")
+        self.assertAlmostEqual(result["nakshatra_progress_fraction"], 0.0, places=6)
+
+    def test_longitude_wraps_at_360_degrees(self):
+        at_zero = calculate_vimshottari(self.birth, 0.0)
+        at_full_circle = calculate_vimshottari(self.birth, 360.0)
+        self.assertEqual(at_zero["birth_nakshatra"], at_full_circle["birth_nakshatra"])
+        self.assertEqual(at_zero["birth_period"], at_full_circle["birth_period"])
+
+    def test_non_finite_and_boolean_moon_longitudes_are_rejected(self):
+        for invalid in (float("nan"), float("inf"), -float("inf"), True):
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    calculate_vimshottari(self.birth, invalid)
+
+    def test_mahadasha_periods_are_contiguous_and_positive(self):
+        result = calculate_vimshottari(self.birth, 42.5)
+        periods = result["mahadasha_periods"]
+        self.assertEqual(len(periods), 9)
+        for period in periods:
+            self.assertLess(
+                datetime.fromisoformat(period["start"]),
+                datetime.fromisoformat(period["end"]),
+            )
+        for previous, following in zip(periods, periods[1:]):
+            self.assertEqual(previous["end"], following["start"])
+
+
 if __name__ == "__main__":
     unittest.main()
