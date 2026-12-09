@@ -63,5 +63,21 @@ class VimshottariProvenanceTests(unittest.TestCase):
             self.assertEqual(previous["end"], following["start"])
 
 
+    def test_navamsa_starts_follow_movable_fixed_dual_rules(self):
+        from advanced_jyotish import navamsa_sign
+        self.assertEqual(navamsa_sign(0.0), "मेष")       # movable: same sign
+        self.assertEqual(navamsa_sign(30.0), "मकर")      # fixed: ninth sign
+        self.assertEqual(navamsa_sign(60.0), "तुला")     # dual: fifth sign
+        self.assertEqual(navamsa_sign(90.0), "कर्क")     # movable: same sign
+        self.assertEqual(navamsa_sign(120.0), "मीन")     # fixed: ninth sign
+
+    def test_navamsa_rejects_invalid_longitudes(self):
+        from advanced_jyotish import navamsa_sign
+        for invalid in (float("nan"), float("inf"), True, "12"):
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    navamsa_sign(invalid)
+
+
 if __name__ == "__main__":
     unittest.main()
