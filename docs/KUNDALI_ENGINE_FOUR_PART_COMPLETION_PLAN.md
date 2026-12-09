@@ -4,7 +4,6 @@
 **Rule:** Complete the implementation of each part before starting the next. Do not stop a part after partial implementation. Full functional/regression testing begins only after all four coding parts are complete. GitHub Actions may still run its automatic checks on commits; those are not a substitute for the planned final test phase.
 
 ## Part 1 — Astronomical calculation foundation
-<text> </text>
 **Coding status: COMPLETE — final functional testing is deliberately deferred until Parts 1–4 are coded.**
 - [x] Birth timestamp parsing, IANA timezone validation, DST/ambiguous-time handling and coordinate validation.
 - [x] Consistent UTC conversion and calendar-based Julian Date calculation.
