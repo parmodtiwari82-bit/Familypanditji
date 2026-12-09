@@ -1242,14 +1242,21 @@ def calculate_daily_panchang(
                     solar_events = calculate_sunrise_sunset(
                         local_dt, latitude, longitude, JPL_EPHEMERIS_PATH
                     )
-                    result.update(solar_events)
-                    result["limb_ends_at"] = calculate_panchang_limb_transitions(
+                    transitions = calculate_panchang_limb_transitions(
                         local_dt, JPL_EPHEMERIS_PATH
                     )
                 except (FileNotFoundError, RuntimeError, ValueError) as exc:
-                    raise HTTPException(status_code=503, detail=f"JPL Panchang event calculation unavailable: {exc}") from exc
-                result["transition_times_status"] = "jpl_de440s_with_approximate_lahiri_conventions"
-                result["sunrise_sunset_status"] = "jpl_de440s_standard_horizon"
+                    if engine != "auto":
+                        raise HTTPException(status_code=503, detail=f"JPL Panchang event calculation unavailable: {exc}") from exc
+                    engine_info["panchang_event_fallback_reason"] = str(exc)
+                    result["limb_ends_at"] = None
+                    result["transition_times_status"] = "unavailable_after_auto_fallback"
+                    result["sunrise_sunset_status"] = "noaa_fallback_after_jpl_error"
+                else:
+                    result.update(solar_events)
+                    result["limb_ends_at"] = transitions
+                    result["transition_times_status"] = "jpl_de440s_with_approximate_lahiri_conventions"
+                    result["sunrise_sunset_status"] = "jpl_de440s_standard_horizon"
             else:
                 result["sunrise_sunset_status"] = "noaa_simplified_approximation"
     except ValueError as exc:
