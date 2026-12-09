@@ -150,7 +150,7 @@ class VargaAndDashaTests(unittest.TestCase):
             self.assertEqual(len(antardashas), 9)
             for previous, current in zip(antardashas, antardashas[1:]):
                 self.assertEqual(previous["end"], current["start"])
-            md_start = datetime.fromisoformat(mahadashas_start := mahadasha["full_start"])
+            md_start = datetime.fromisoformat(mahadasha["full_start"])
             md_end = datetime.fromisoformat(mahadasha["full_end"])
             self.assertEqual(datetime.fromisoformat(antardashas[0]["start"]), md_start)
             self.assertEqual(datetime.fromisoformat(antardashas[-1]["end"]), md_end)
