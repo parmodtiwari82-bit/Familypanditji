@@ -174,10 +174,10 @@ class VargaAndDashaTests(unittest.TestCase):
         birth_pd = [p for p in birth_ad[0]["pratyantardashas"] if p["active_at_birth"]]
         self.assertEqual(len(birth_pd), 1)
 
-    def test_advanced_engine_rejects_naive_birth_datetime_and_invalid_coordinates(self):
+    def test_advanced_engine_preserves_naive_datetime_compatibility_and_validates_coordinates(self):
         naive = datetime(1982, 1, 1, 0, 30)
-        with self.assertRaisesRegex(ValueError, "timezone-aware"):
-            calculate_advanced_jyotish(naive, 26.4499, 80.3319)
+        result = calculate_advanced_jyotish(naive, 26.4499, 80.3319)
+        self.assertIn("Lagna", result["navamsa_d9"])
         with self.assertRaisesRegex(ValueError, "latitude"):
             calculate_advanced_jyotish(self.birth, 91.0, 80.3319, tropical_override=self.positions)
         with self.assertRaisesRegex(ValueError, "longitude"):
