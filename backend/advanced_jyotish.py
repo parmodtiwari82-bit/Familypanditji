@@ -95,8 +95,13 @@ def _validated_position_map(positions: dict[str, float]) -> dict[str, float]:
         if not isinstance(name, str) or not name.strip():
             raise ValueError("planet names must be non-empty strings")
         clean[name] = _validated_longitude(value)
-    if "Moon" not in clean:
-        raise ValueError("tropical positions must include Moon for Vimshottari")
+    required = {"Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn"}
+    missing = required - clean.keys()
+    if missing:
+        raise ValueError(
+            "tropical positions missing required classical planets: "
+            + ", ".join(sorted(missing))
+        )
     return clean
 
 
