@@ -242,14 +242,8 @@ def calculate_tropical_ascendant(moment: datetime, latitude: float, longitude: f
     still uses the project's compact polynomial approximation, so this is an
     improved ascendant input, not a certified high-precision house calculation.
     """
-    if moment.tzinfo is None or moment.utcoffset() is None:
-        raise ValueError("moment must be timezone-aware")
-    if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
-        raise ValueError("latitude/longitude are outside valid ranges")
-    if not EPHEMERIS_START_YEAR <= moment.year <= EPHEMERIS_END_YEAR:
-        raise ValueError(
-            f"DE440s supports dates from {EPHEMERIS_START_YEAR} through {EPHEMERIS_END_YEAR}"
-        )
+    _validate_moment(moment)
+    _validate_observer(latitude, longitude)
     path = Path(ephemeris_path).expanduser()
     if not path.is_file():
         raise FileNotFoundError(f"JPL ephemeris file not found: {path}")
