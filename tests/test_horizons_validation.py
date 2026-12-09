@@ -1,3 +1,8 @@
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+
 from validate_ephemeris_horizons import _parse_horizons_longitude, circular_difference_degrees
 
 
@@ -30,5 +35,5 @@ def test_horizons_csv_parser_rejects_error_or_missing_quantity_labels():
 
 
 def test_circular_longitude_difference_handles_zero_degree_wrap():
-    assert circular_difference_degrees(359.999, 0.001) == 0.0020000000000095497
+    assert abs(circular_difference_degrees(359.999, 0.001) - 0.002) < 1e-9
     assert circular_difference_degrees(20.0, 20.0) == 0.0
