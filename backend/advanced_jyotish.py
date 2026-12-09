@@ -32,6 +32,8 @@ def _validate_birth_inputs(local_birth: datetime, latitude: float, longitude: fl
     """Reject naive timestamps and invalid geographic coordinates before calculation."""
     if not isinstance(local_birth, datetime):
         raise ValueError("birth datetime must be a datetime instance")
+    if local_birth.tzinfo is None or local_birth.utcoffset() is None:
+        raise ValueError("birth datetime must include a valid timezone")
     if isinstance(latitude, bool) or not isinstance(latitude, (int, float)) or not isfinite(latitude) or not -90 <= latitude <= 90:
         raise ValueError("latitude must be a finite number between -90 and 90")
     if isinstance(longitude, bool) or not isinstance(longitude, (int, float)) or not isfinite(longitude) or not -180 <= longitude <= 180:
@@ -99,6 +101,8 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
     """Build Mahadasha, Antardasha and Pratyantardasha dates from the birth Moon."""
     if not isinstance(local_birth, datetime):
         raise ValueError("birth datetime must be a datetime instance")
+    if local_birth.tzinfo is None or local_birth.utcoffset() is None:
+        raise ValueError("birth datetime must include a valid timezone")
     moon = _validated_longitude(moon_sidereal_longitude)
     # Add a tiny degree-scale tolerance so mathematically exact nakshatra boundaries
     # are assigned to the new nakshatra despite binary floating-point rounding.
