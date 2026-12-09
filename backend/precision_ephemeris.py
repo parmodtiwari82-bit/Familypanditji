@@ -35,7 +35,7 @@ def _validate_moment(moment: datetime) -> None:
     utc_year = moment.astimezone(timezone.utc).year
     if not EPHEMERIS_START_YEAR <= utc_year <= EPHEMERIS_END_YEAR:
         raise ValueError(
-            f"DE440s supports UTC dates from {EPHEMERIS_START_YEAR} through {EPHEMERIS_END_YEAR}"
+            f"DE440s supports dates in UTC from {EPHEMERIS_START_YEAR} through {EPHEMERIS_END_YEAR}"
         )
 
 
@@ -44,10 +44,10 @@ def _validate_observer(latitude: float, longitude: float) -> None:
     from math import isfinite
     if (isinstance(latitude, bool) or not isinstance(latitude, (int, float))
             or not isfinite(latitude) or not -90 <= latitude <= 90):
-        raise ValueError("latitude must be a finite number between -90 and 90")
+        raise ValueError("latitude/longitude validation: latitude must be a finite number between -90 and 90")
     if (isinstance(longitude, bool) or not isinstance(longitude, (int, float))
             or not isfinite(longitude) or not -180 <= longitude <= 180):
-        raise ValueError("longitude must be a finite number between -180 and 180")
+        raise ValueError("latitude/longitude validation: longitude must be a finite number between -180 and 180")
 
 
 def _open_kernel(load_file, path: Path, required_targets: tuple[str, ...]):
