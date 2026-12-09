@@ -367,26 +367,31 @@ def calculate_panchang(local_dt: datetime, latitude: float, longitude: float,
 def calculate_panchang_day(local_date: date, timezone_name: str, latitude: float,
                            longitude: float,
                            tropical_override: dict[str, float] | None = None,
-                           sunrise_local_override: str | None = None) -> dict:
+                           sunrise_local_override: str | None = None,
+                           use_provided_sunrise: bool = False) -> dict:
     """Calculate the daily Panchang at local sunrise, falling back to local noon at polar dates."""
     if not isinstance(local_date, date) or isinstance(local_date, datetime):
         raise ValueError("local_date must be a calendar date")
     # Local noon is an unambiguous anchor used to resolve the requested IANA zone.
     local_noon = parse_local_datetime(local_date.isoformat(), "12:00", timezone_name)
-    if sunrise_local_override is not None:
-        if not isinstance(sunrise_local_override, str) or not sunrise_local_override.strip():
-            raise ValueError("sunrise_local_override must be a non-empty ISO datetime")
-        try:
-            sunrise = datetime.fromisoformat(sunrise_local_override)
-        except ValueError as exc:
-            raise ValueError("sunrise_local_override must be a valid ISO datetime") from exc
-        if sunrise.tzinfo is None or sunrise.utcoffset() is None:
-            raise ValueError("sunrise_local_override must include a timezone")
-        sunrise = sunrise.astimezone(local_noon.tzinfo)
-        if sunrise.date() != local_date:
-            raise ValueError("sunrise_local_override must fall on the requested local date")
-        reference = sunrise
-        boundary_status = "provided_ephemeris_local_sunrise"
+    if use_provided_sunrise:
+        if sunrise_local_override is None:
+            reference = local_noon
+            boundary_status = "provided_ephemeris_no_sunrise_local_noon_fallback"
+        else:
+            if not isinstance(sunrise_local_override, str) or not sunrise_local_override.strip():
+                raise ValueError("sunrise_local_override must be a non-empty ISO datetime")
+            try:
+                sunrise = datetime.fromisoformat(sunrise_local_override)
+            except ValueError as exc:
+                raise ValueError("sunrise_local_override must be a valid ISO datetime") from exc
+            if sunrise.tzinfo is None or sunrise.utcoffset() is None:
+                raise ValueError("sunrise_local_override must include a timezone")
+            sunrise = sunrise.astimezone(local_noon.tzinfo)
+            if sunrise.date() != local_date:
+                raise ValueError("sunrise_local_override must fall on the requested local date")
+            reference = sunrise
+            boundary_status = "provided_ephemeris_local_sunrise"
     else:
         sunrise_utc = solar_event(local_date, latitude, longitude, True)
         if sunrise_utc is None:
