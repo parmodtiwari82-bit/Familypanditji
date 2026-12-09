@@ -143,6 +143,37 @@ class VargaAndDashaTests(unittest.TestCase):
             self.assertGreaterEqual(result["nakshatra_progress_fraction"], 0)
             self.assertLessEqual(result["nakshatra_progress_fraction"], 1)
 
+    def test_vimshottari_nested_periods_are_contiguous_and_cover_parent(self):
+        result = calculate_vimshottari(self.birth, 125.0)
+        for mahadasha in result["mahadasha_periods"]:
+            antardashas = mahadasha["antardashas"]
+            self.assertEqual(len(antardashas), 9)
+            for previous, current in zip(antardashas, antardashas[1:]):
+                self.assertEqual(previous["end"], current["start"])
+            md_start = datetime.fromisoformat(mahadashas_start := mahadasha["full_start"])
+            md_end = datetime.fromisoformat(mahadasha["full_end"])
+            self.assertEqual(datetime.fromisoformat(antardashas[0]["start"]), md_start)
+            self.assertEqual(datetime.fromisoformat(antardashas[-1]["end"]), md_end)
+            for antardasha in antardashas:
+                pratyantardashas = antardasha["pratyantardashas"]
+                self.assertEqual(len(pratyantardashas), 9)
+                for previous, current in zip(pratyantardashas, pratyantardashas[1:]):
+                    self.assertEqual(previous["end"], current["start"])
+                self.assertEqual(
+                    datetime.fromisoformat(pratyantardashas[0]["start"]),
+                    datetime.fromisoformat(antardasha["start"]),
+                )
+                self.assertEqual(
+                    datetime.fromisoformat(pratyantardashas[-1]["end"]),
+                    datetime.fromisoformat(antardasha["end"]),
+                )
+        birth_md = next(p for p in result["mahadasha_periods"] if p["active_at_birth"])
+        self.assertEqual(sum(1 for p in result["mahadasha_periods"] if p["active_at_birth"]), 1)
+        birth_ad = [p for p in birth_md["antardashas"] if p["active_at_birth"]]
+        self.assertEqual(len(birth_ad), 1)
+        birth_pd = [p for p in birth_ad[0]["pratyantardashas"] if p["active_at_birth"]]
+        self.assertEqual(len(birth_pd), 1)
+
     def test_advanced_engine_uses_location_aware_lagna_without_override(self):
         result = calculate_advanced_jyotish(self.birth, 26.4499, 80.3319)
         base = calculate_kundli(self.birth, 26.4499, 80.3319)
