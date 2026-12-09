@@ -164,6 +164,24 @@ def ayanamsa_metadata() -> dict:
         ],
     }
 
+
+def mean_obliquity_degrees(moment: datetime) -> float:
+    """IAU 2006 polynomial mean obliquity of the ecliptic, in degrees.
+
+    This is mean obliquity only; it does not add nutation to obtain true
+    obliquity. The polynomial is evaluated in Julian centuries from J2000.0.
+    """
+    centuries = (jd(moment) - 2451545.0) / 36525.0
+    arcseconds = (
+        84381.406
+        - 46.836769 * centuries
+        - 0.0001831 * centuries**2
+        + 0.00200340 * centuries**3
+        - 0.000000576 * centuries**4
+        - 0.0000000434 * centuries**5
+    )
+    return arcseconds / 3600.0
+
 def sign_name(lon: float) -> str:
     return SIGNS[int(norm(lon)//30)]
 
@@ -306,7 +324,7 @@ def calculate_kundli(local_dt: datetime, latitude: float, longitude: float,
     T = (jd(utc)-2451545.0)/36525
     gmst = norm(280.46061837 + 360.98564736629*(jd(utc)-2451545.0) + .000387933*T*T - T*T*T/38710000)
     lst = radians(norm(gmst+longitude))
-    eps = radians(23.439291 - .0130042*T)
+    eps = radians(mean_obliquity_degrees(local_dt))
     lat = radians(latitude)
     asc = (norm(ascendant_tropical_override) if ascendant_tropical_override is not None
            else norm(degrees(atan2(-cos(lst), sin(lst)*cos(eps)+tan(lat)*sin(eps)))))
