@@ -26,6 +26,24 @@ BODY_KEYS = {
 }
 
 
+def _validate_moment(moment: datetime) -> None:
+    """Require a real, timezone-aware datetime within the bundled kernel's range."""
+    if not isinstance(moment, datetime):
+        raise ValueError("moment must be a datetime instance")
+    _validate_moment(moment)
+
+
+def _validate_observer(latitude: float, longitude: float) -> None:
+    """Reject booleans, strings, infinities and out-of-range coordinates."""
+    from math import isfinite
+    if (isinstance(latitude, bool) or not isinstance(latitude, (int, float))
+            or not isfinite(latitude) or not -90 <= latitude <= 90):
+        raise ValueError("latitude must be a finite number between -90 and 90")
+    if (isinstance(longitude, bool) or not isinstance(longitude, (int, float))
+            or not isfinite(longitude) or not -180 <= longitude <= 180):
+        raise ValueError("longitude must be a finite number between -180 and 180")
+
+
 def mean_node_longitudes(moment: datetime) -> tuple[float, float]:
     """Return approximate mean Rahu and opposite Ketu longitudes."""
     days_since_j2000 = jd(moment) - 2451545.0
@@ -94,8 +112,7 @@ def calculate_sunrise_sunset(moment: datetime, latitude: float, longitude: float
     """
     if moment.tzinfo is None or moment.utcoffset() is None:
         raise ValueError("moment must be timezone-aware")
-    if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
-        raise ValueError("latitude/longitude are outside valid ranges")
+    _validate_observer(latitude, longitude)
     if not EPHEMERIS_START_YEAR <= moment.year <= EPHEMERIS_END_YEAR:
         raise ValueError(
             f"DE440s supports dates from {EPHEMERIS_START_YEAR} through {EPHEMERIS_END_YEAR}"
@@ -147,8 +164,8 @@ def calculate_panchang_limb_transitions(moment: datetime, ephemeris_path: str | 
         raise ValueError(
             f"DE440s supports dates from {EPHEMERIS_START_YEAR} through {EPHEMERIS_END_YEAR}"
         )
-    if not 1 <= max_hours <= 96:
-        raise ValueError("max_hours must be between 1 and 96")
+    if isinstance(max_hours, bool) or not isinstance(max_hours, int) or not 1 <= max_hours <= 96:
+        raise ValueError("max_hours must be an integer between 1 and 96")
     path = Path(ephemeris_path).expanduser()
     if not path.is_file():
         raise FileNotFoundError(f"JPL ephemeris file not found: {path}")
