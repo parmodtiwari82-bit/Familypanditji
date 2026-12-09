@@ -1100,9 +1100,15 @@ def build_complete_kundali(local_dt: datetime, latitude: float, longitude: float
                 local_dt, JPL_EPHEMERIS_PATH
             )
         except (FileNotFoundError, RuntimeError, ValueError) as exc:
-            raise HTTPException(status_code=503, detail=f"JPL birth Panchang calculation unavailable: {exc}") from exc
-        panchang["transition_times_status"] = "jpl_de440s_with_approximate_lahiri_conventions"
-        panchang["sunrise_sunset_status"] = "jpl_de440s_standard_horizon"
+            if engine_info.get("requested_mode") != "auto":
+                raise HTTPException(status_code=503, detail=f"JPL birth Panchang calculation unavailable: {exc}") from exc
+            engine_info["panchang_event_fallback_reason"] = str(exc)
+            panchang["limb_ends_at"] = None
+            panchang["transition_times_status"] = "unavailable_after_auto_fallback"
+            panchang["sunrise_sunset_status"] = "noaa_fallback_after_jpl_error"
+        else:
+            panchang["transition_times_status"] = "jpl_de440s_with_approximate_lahiri_conventions"
+            panchang["sunrise_sunset_status"] = "jpl_de440s_standard_horizon"
     else:
         panchang["sunrise_sunset_status"] = "noaa_simplified_approximation"
     chart.update({
