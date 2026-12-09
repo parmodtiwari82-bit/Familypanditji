@@ -1052,6 +1052,57 @@ def resolve_ascendant(moment: datetime, latitude: float, longitude: float,
     except Exception as exc:
         raise HTTPException(status_code=503, detail=f"JPL ascendant calculation failed safely: {exc}") from exc
 
+def build_complete_kundali(local_dt: datetime, latitude: float, longitude: float,
+                           tropical: dict[str, float] | None,
+                           engine_info: dict[str, Any],
+                           ascendant_tropical: float | None,
+                           timezone_name: str) -> dict:
+    """Build one complete birth-chart response from shared D1 and advanced modules."""
+    chart = calculate_kundli(
+        local_dt, latitude, longitude,
+        tropical_override=tropical,
+        ascendant_tropical_override=ascendant_tropical,
+    )
+    advanced = calculate_advanced_jyotish(
+        local_dt, latitude, longitude,
+        tropical_override=tropical,
+        ascendant_sidereal_override=chart["lagna"]["longitude_degrees"],
+    )
+    panchang = calculate_panchang(
+        local_dt, latitude, longitude, tropical_override=tropical
+    )
+    if engine_info.get("id") == "jpl_de440s_skyfield":
+        try:
+            panchang.update(calculate_sunrise_sunset(
+                local_dt, latitude, longitude, JPL_EPHEMERIS_PATH
+            ))
+            panchang["limb_ends_at"] = calculate_panchang_limb_transitions(
+                local_dt, JPL_EPHEMERIS_PATH
+            )
+        except (FileNotFoundError, RuntimeError, ValueError) as exc:
+            raise HTTPException(status_code=503, detail=f"JPL birth Panchang calculation unavailable: {exc}") from exc
+        panchang["transition_times_status"] = "jpl_de440s_with_approximate_lahiri_conventions"
+        panchang["sunrise_sunset_status"] = "jpl_de440s_standard_horizon"
+    else:
+        panchang["sunrise_sunset_status"] = "noaa_simplified_approximation"
+    chart.update({
+        "timezone": timezone_name,
+        "engine": engine_info,
+        "d1_rashi_chart": advanced["divisional_charts"]["d1_rashi"],
+        "navamsa_d9": advanced["navamsa_d9"],
+        "divisional_charts": advanced["divisional_charts"],
+        "varga_metadata": advanced["varga_metadata"],
+        "vimshottari": advanced["vimshottari"],
+        "planetary_dignities": advanced["planetary_dignities"],
+        "natural_relationships": advanced["natural_relationships"],
+        "relationship_scope": advanced["relationship_scope"],
+        "panchang_at_birth": panchang,
+        "advanced_jyotish": advanced,
+        "data_retention": "not_stored_by_this_endpoint",
+    })
+    return chart
+
+
 @app.get("/api/astronomy/status")
 def astronomy_status():
     """Expose local ephemeris readiness and the exact limits of the available engine."""
@@ -1157,42 +1208,23 @@ def calculate_daily_panchang(
 
 @app.post("/api/kundli/calculate")
 def calculate_birth_chart(payload: BirthChartRequest):
-    """Calculate a free, low-precision starter birth chart; no birth data is stored."""
+    """Calculate D1, Shodashvarga, Vimshottari and birth Panchang without storing birth data."""
     try:
         local_dt = parse_local_datetime(payload.birth_date, payload.birth_time, payload.timezone)
         tropical, engine_info = resolve_astronomy_engine(local_dt, payload.engine)
         ascendant = resolve_ascendant(local_dt, payload.latitude, payload.longitude, engine_info)
-        result = calculate_kundli(local_dt, payload.latitude, payload.longitude, tropical_override=tropical, ascendant_tropical_override=ascendant)
+        return build_complete_kundali(
+            local_dt, payload.latitude, payload.longitude,
+            tropical, engine_info, ascendant, payload.timezone,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
-    result["timezone"] = payload.timezone
-    result["engine"] = engine_info
-    result["data_retention"] = "not_stored_by_this_endpoint"
-    return result
 
 
 @app.post("/api/jyotish/advanced")
 def calculate_advanced_birth_chart(payload: BirthChartRequest):
-    """Calculate approximate D9 and Vimshottari foundations; birth data is not stored."""
-    try:
-        local_dt = parse_local_datetime(payload.birth_date, payload.birth_time, payload.timezone)
-        tropical, engine_info = resolve_astronomy_engine(local_dt, payload.engine)
-        ascendant = resolve_ascendant(local_dt, payload.latitude, payload.longitude, engine_info)
-        kundli = calculate_kundli(local_dt, payload.latitude, payload.longitude, tropical_override=tropical, ascendant_tropical_override=ascendant)
-        result = calculate_advanced_jyotish(
-            local_dt, payload.latitude, payload.longitude,
-            tropical_override=tropical,
-            ascendant_sidereal_override=kundli["lagna"]["longitude_degrees"],
-        )
-        result["lagna"] = kundli["lagna"]
-        result["house_system"] = kundli["house_system"]
-        result["ascendant_calculation"] = kundli["ascendant_calculation"]
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
-    result["timezone"] = payload.timezone
-    result["engine"] = engine_info
-    result["data_retention"] = "not_stored_by_this_endpoint"
-    return result
+    """Return the same unified D1, Shodashvarga, Dasha and Panchang calculation payload."""
+    return calculate_birth_chart(payload)
 
 
 @app.get("/api/panchang/overview")
