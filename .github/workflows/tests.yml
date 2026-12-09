@@ -120,8 +120,22 @@ jobs:
               raise
           assert chart["engine"]["id"] == "jpl_de440s_skyfield", chart.get("engine")
           assert len(chart["planets"]) == 9, chart.get("planets")
+          expected_vargas = {
+              "d1_rashi", "d2_hora", "d3_drekkana", "d4_chaturthamsa",
+              "d7_saptamsa", "d9_navamsa", "d10_dashamsa", "d12_dwadasamsa",
+              "d16_shodashamsa", "d20_vimshamsa", "d24_siddhamsa",
+              "d27_bhamsa", "d30_trimsamsa", "d40_khavedamsa",
+              "d45_akshavedamsa", "d60_shashtiamsa",
+          }
+          assert set(chart["divisional_charts"]) == expected_vargas, chart.get("divisional_charts", {}).keys()
+          assert chart["vimshottari"], "Vimshottari output missing"
+          assert 0.0 <= chart["lagna"]["longitude_degrees"] < 360.0
+          birth_panchang = chart["panchang_at_birth"]
+          assert {"tithi", "vara", "nakshatra", "yoga", "karana"} <= set(birth_panchang["panchang_limbs"])
+          assert birth_panchang["sunrise"] and birth_panchang["sunset"], birth_panchang
+          assert birth_panchang["limb_ends_at"] and set(birth_panchang["limb_ends_at"]) == {"tithi", "nakshatra", "yoga", "karana"}
           assert chart["data_retention"] == "not_stored_by_this_endpoint"
-          print("JPL API smoke test passed:", chart["engine"]["id"], chart["lagna"]["rashi"])
+          print("JPL API smoke test passed:", chart["engine"]["id"], chart["lagna"]["rashi"], "16 vargas, Vimshottari and birth Panchang")
           PY
           echo "::group::Independent JPL Horizons comparison"
           docker exec ai-family-pandit-ji-ci python /app/scripts/validate_ephemeris_horizons.py --ephemeris /app/backend/data/ephemeris/de440s.bsp
