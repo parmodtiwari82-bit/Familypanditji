@@ -1,0 +1,46 @@
+# Kundali Engine — Four-Part Coding Completion Plan
+
+**Branch:** `kundali-engine-validation-2026-12-09`  
+**Rule:** Complete the implementation of each part before starting the next. Do not stop a part after partial implementation. Full functional/regression testing begins only after all four coding parts are complete. GitHub Actions may still run its automatic checks on commits; those are not a substitute for the planned final test phase.
+
+## Part 1 — Astronomical calculation foundation
+- Birth timestamp parsing, IANA timezone validation, DST/ambiguous-time handling and coordinate validation.
+- One consistent UTC/Julian-date path for all astronomy calculations.
+- Planetary tropical longitudes, mean/true node strategy and explicit ephemeris provenance.
+- Ayanamsa interface and clearly named accuracy/convention metadata.
+- Ascendant calculation, geographic coordinates, house-system metadata and sunrise/sunset.
+- DE440s/Skyfield lifecycle, date-range and missing-dependency handling.
+- Complete the core astronomy implementation before moving to Part 2.
+
+## Part 2 — Birth chart and divisional charts
+- Complete D1/Rashi chart: planets, signs, degrees, nakshatra/pada, Lagna and houses.
+- Complete the agreed Shodashvarga set (D1, D2, D3, D4, D7, D9, D10, D12, D16, D20, D24, D27, D30, D40, D45, D60).
+- Consistent Parashari mapping rules, boundary handling, retrograde metadata where supported, and explicit unsupported-method errors.
+- Planetary dignity/relationships and chart interpretation data structures only where the calculation rules are specified.
+- Complete all chart output structures before moving to Part 3.
+
+## Part 3 — Time-based Jyotish and Panchang
+- Vimshottari Mahadasha, Antardasha, Pratyantardasha and deeper levels where implemented by a defined rule.
+- Birth balance, period boundaries and declared year-length convention.
+- Panchang five limbs, sunrise/sunset day boundary, transition-time calculations and local timezone handling.
+- Transit/graha-gochar calculations and date-range queries.
+- Consistent handling of mean/true nodes and calculation provenance.
+- Complete the calculation modules before moving to Part 4.
+
+## Part 4 — API integration and complete engine output
+- Integrate the completed modules into the public Kundali/Jyotish/Panchang API routes.
+- Validate request schemas, error responses, engine selection and fallback behavior.
+- Produce a unified response containing D1, divisional charts, dashas, Panchang, Lagna/houses, metadata and limitations.
+- Update API guide/schema and user-facing result labels so approximate outputs are never presented as certified precision.
+- Confirm privacy/data-retention behavior and ensure birth details are not persisted unintentionally.
+- Finish all coding and documentation before beginning the full testing phase.
+
+## Final testing phase (after Parts 1–4 coding)
+- Unit tests for formula boundaries and invalid inputs.
+- Independent astronomy comparisons with identical time, location, ephemeris, ayanamsa and house conventions.
+- Regression tests for known birth-chart fixtures and timezone/date rollover cases.
+- API integration, error-path, fallback, and response-contract tests.
+- Full CI and release-readiness review. A green CI alone does not certify astronomical or traditional correctness.
+
+## Completion reporting
+For each part, report its commit(s), exact files changed, and what is implemented. Mark a part complete only when its coding scope is finished; do not mark the engine launch-ready until the final test and independent comparison phase has passed.
