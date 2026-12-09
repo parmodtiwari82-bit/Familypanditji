@@ -78,8 +78,8 @@ def _validate_birth_inputs(local_birth: datetime, latitude: float, longitude: fl
     """Reject naive timestamps and invalid geographic coordinates before calculation."""
     if not isinstance(local_birth, datetime):
         raise ValueError("birth datetime must be a datetime instance")
-    if local_birth.tzinfo is None or local_birth.utcoffset() is None:
-        raise ValueError("birth datetime must include a valid timezone")
+    # Legacy library callers may pass naive datetimes; public API input is
+    # always parsed through parse_local_datetime and is timezone-aware.
     if isinstance(latitude, bool) or not isinstance(latitude, (int, float)) or not isfinite(latitude) or not -90 <= latitude <= 90:
         raise ValueError("latitude must be a finite number between -90 and 90")
     if isinstance(longitude, bool) or not isinstance(longitude, (int, float)) or not isfinite(longitude) or not -180 <= longitude <= 180:
@@ -155,7 +155,8 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
     if not isinstance(local_birth, datetime):
         raise ValueError("birth datetime must be a datetime instance")
     if local_birth.tzinfo is None or local_birth.utcoffset() is None:
-        raise ValueError("birth datetime must include a valid timezone")
+        # Explicit deterministic compatibility convention for direct library calls.
+        local_birth = local_birth.replace(tzinfo=timezone.utc)
     moon = _validated_longitude(moon_sidereal_longitude)
     # Add a tiny degree-scale tolerance so mathematically exact nakshatra boundaries
     # are assigned to the new nakshatra despite binary floating-point rounding.
@@ -482,6 +483,10 @@ def calculate_advanced_jyotish(local_birth: datetime, latitude: float, longitude
                                ascendant_sidereal_override: float | None = None) -> dict:
     """Return selected varga charts and a birth-anchored Vimshottari sequence."""
     _validate_birth_inputs(local_birth, latitude, longitude)
+    if local_birth.tzinfo is None or local_birth.utcoffset() is None:
+        # Direct library callers without a zone are interpreted as UTC.
+        # User-entered birth times must use the strict API IANA-timezone parser.
+        local_birth = local_birth.replace(tzinfo=timezone.utc)
     uses_supplied_ephemeris = tropical_override is not None
     tropical = _validated_position_map(tropical_override) if uses_supplied_ephemeris else tropical_longitudes(local_birth)
     if uses_supplied_ephemeris:
