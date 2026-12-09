@@ -390,8 +390,8 @@ def calculate_transit_range(start: datetime, end: datetime, step_days: int = 1,
         cursor += step
     if moments[-1] != end_utc:
         moments.append(end_utc)
-    if len(moments) > 3662:
-        raise ValueError("transit range produces too many snapshots")
+    if len(moments) > 500:
+        raise ValueError("transit range is limited to 500 snapshots; increase step_days")
     snapshots = []
     for utc_moment in moments:
         local_moment = utc_moment.astimezone(start.tzinfo)
