@@ -118,7 +118,7 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
         "birth_period": birth_md["lord"],
         "birth_antardasha": birth_ad["lord"],
         "birth_pratyantardasha": birth_pd["lord"],
-        "calculation": "approximate_dates_from_low_precision_moon_longitude",
+        "calculation": ("vimshottari_dates_from_supplied_ephemeris_moon_longitude_with_approximate_lahiri_ayanamsa" if uses_supplied_ephemeris else "vimshottari_dates_from_low_precision_moon_longitude"),
     }
 
 
