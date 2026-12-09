@@ -99,6 +99,7 @@ class ChartInvariantTests(unittest.TestCase):
 class VargaAndDashaTests(unittest.TestCase):
     def setUp(self):
         self.birth = datetime(1982, 1, 1, 0, 30, tzinfo=ZoneInfo("Asia/Kolkata"))
+        self.positions = tropical_longitudes(self.birth)
 
     def test_navamsa_maps_all_signs_and_nine_padas(self):
         for sign_index in range(12):
