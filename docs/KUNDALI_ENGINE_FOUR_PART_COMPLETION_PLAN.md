@@ -29,12 +29,17 @@
 **Validation still required:** independently compare all varga mappings and boundary cases against the selected Parashari reference convention; sign-level dignity and friendship rules need expert review. Coding completion is not a claim of astrological certification.
 
 ## Part 3 — Time-based Jyotish and Panchang
-- Vimshottari Mahadasha, Antardasha, Pratyantardasha and deeper levels where implemented by a defined rule.
-- Birth balance, period boundaries and declared year-length convention.
-- Panchang five limbs, sunrise/sunset day boundary, transition-time calculations and local timezone handling.
-- Transit/graha-gochar calculations and date-range queries.
-- Consistent handling of mean/true nodes and calculation provenance.
-- Complete the calculation modules before moving to Part 4.
+**Coding status: COMPLETE — final formula and convention tests are deferred until all four parts are coded.**
+- [x] Vimshottari Mahadasha, Antardasha and Pratyantardasha generation.
+- [x] Birth balance and inclusive-start/exclusive-end periods; nested final boundaries are clamped to exact parent end instants.
+- [x] Dasha durations use elapsed UTC time, avoiding DST wall-clock drift.
+- [x] Explicit 365.2425-day year convention and machine-readable period metadata.
+- [x] Panchang five-limb structured output, including Vara.
+- [x] Sunrise-anchored daily Panchang calculation with explicit local-noon fallback where sunrise is unavailable.
+- [x] Approximate and DE440s Panchang transition calculation paths with local timezone output.
+- [x] Sidereal Graha Gochar calculations and bounded date-range snapshots, optionally referenced to natal Lagna/Moon whole-sign houses.
+- [x] Mean-node convention is consistently applied and exposed; true-node calculations are not claimed.
+**Validation still required:** compare Dasha timing conventions with the chosen Jyotish standard; compare Panchang boundaries and sunrise-based observance against regional references; validate transit longitudes and transition times independently.
 
 ## Part 4 — API integration and complete engine output
 - Integrate the completed modules into the public Kundali/Jyotish/Panchang API routes.
