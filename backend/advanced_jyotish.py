@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from math import floor, isfinite
 
-from vedic_calc import (NAKSHATRAS, norm, nakshatra_name, tropical_longitudes,
+from vedic_calc import (NAKSHATRAS, norm, nakshatra_name, nakshatra_pada, tropical_longitudes,
                        ayanamsa_lahiri_approx, mean_node_longitudes, calculate_kundli, sign_name)
 
 DASHA_LORDS = ["Ketu", "Venus", "Sun", "Moon", "Mars", "Rahu", "Jupiter", "Saturn", "Mercury"]
@@ -334,7 +334,9 @@ def calculate_advanced_jyotish(local_birth: datetime, latitude: float, longitude
         name: {
             "longitude_degrees": round(value, 4),
             "rashi": navamsa_sign(value),
+            "degree_within_sign": round(norm(value) % 30.0, 6),
             "nakshatra": nakshatra_name(value),
+            "nakshatra_pada": nakshatra_pada(value),
         }
         for name, value in sidereal.items()
     }
@@ -343,6 +345,14 @@ def calculate_advanced_jyotish(local_birth: datetime, latitude: float, longitude
         "lagna_sidereal_longitude_degrees": round(sidereal["Lagna"], 4) if "Lagna" in sidereal else None,
         "navamsa_d9": navamsa,
         "divisional_charts": calculate_divisional_charts(sidereal),
+        "varga_metadata": {
+            "system": "Parashari Shodashvarga mapping conventions",
+            "divisions": [1, 2, 3, 4, 7, 9, 10, 12, 16, 20, 24, 27, 30, 40, 45, 60],
+            "division_names": {"1": "Rashi", **{str(k): v for k, v in VARGA_METHODS.items()}},
+            "boundary_policy": "lower_inclusive_upper_exclusive; exact segment boundary enters next segment",
+            "d30_method": "unequal_Parashari_trimsamsa_segments",
+            "retrograde_status": "not_inferred_without_planetary_velocity_data",
+        },
         "vimshottari": calculate_vimshottari(local_birth, sidereal["Moon"]),
         "calculation": (
             "advanced_derivations_from_supplied_ephemeris_with_approximate_lahiri"
