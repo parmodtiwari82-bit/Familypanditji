@@ -184,6 +184,12 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
     birth_pd = next(p for p in birth_ad["pratyantardashas"] if datetime.fromisoformat(p["start"]) <= local_birth < datetime.fromisoformat(p["end"]))
     return {
         "system": "Vimshottari Mahadasha / Antardasha / Pratyantardasha",
+        "year_convention": {
+            "days_per_year": YEAR_DAYS,
+            "model": "365.2425_day_mean_tropical_year",
+            "status": "explicit_project_convention_not_universal_tradition",
+        },
+        "period_boundary_convention": "start_inclusive_end_exclusive",
         "birth_nakshatra": NAKSHATRAS[nak_index],
         "birth_nakshatra_lord": first_lord,
         "nakshatra_progress_fraction": round(progress, 6),
