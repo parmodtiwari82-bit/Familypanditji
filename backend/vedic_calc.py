@@ -7,7 +7,7 @@ against a trusted regional Panchang/Acharya before ritual or life decisions.
 from __future__ import annotations
 
 from datetime import date, datetime, time, timedelta, timezone
-from math import atan, atan2, cos, degrees, floor, radians, sin, sqrt, tan
+from math import atan, atan2, cos, degrees, floor, isfinite, radians, sin, sqrt, tan
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 SIGNS = ["मेष", "वृषभ", "मिथुन", "कर्क", "सिंह", "कन्या", "तुला", "वृश्चिक", "धनु", "मकर", "कुम्भ", "मीन"]
@@ -25,6 +25,34 @@ PLANET_ELEMENTS = {
 }
 def norm(x: float) -> float:
     return x % 360.0
+
+
+def _validate_calculation_inputs(local_dt: datetime, latitude: float, longitude: float,
+                                 tropical_override: dict[str, float] | None = None) -> dict[str, float] | None:
+    """Validate common inputs before any chart or Panchang arithmetic."""
+    if not isinstance(local_dt, datetime):
+        raise ValueError("birth datetime must be a datetime instance")
+    if (isinstance(latitude, bool) or not isinstance(latitude, (int, float))
+            or not isfinite(latitude) or not -90 <= latitude <= 90):
+        raise ValueError("latitude must be a finite number between -90 and 90")
+    if (isinstance(longitude, bool) or not isinstance(longitude, (int, float))
+            or not isfinite(longitude) or not -180 <= longitude <= 180):
+        raise ValueError("longitude must be a finite number between -180 and 180")
+    if tropical_override is None:
+        return None
+    if not isinstance(tropical_override, dict) or not tropical_override:
+        raise ValueError("tropical positions must be a non-empty mapping")
+    clean: dict[str, float] = {}
+    for name, value in tropical_override.items():
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("planet names must be non-empty strings")
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
+            raise ValueError(f"{name} longitude must be a finite number")
+        clean[name] = norm(float(value))
+    missing = {"Sun", "Moon"} - clean.keys()
+    if missing:
+        raise ValueError("tropical positions must include Sun and Moon")
+    return clean
 
 def jd(dt: datetime) -> float:
     utc = dt.astimezone(timezone.utc)
@@ -181,7 +209,8 @@ def _next_limb_transition(local_dt: datetime, limb: str) -> str | None:
 
 def calculate_panchang(local_dt: datetime, latitude: float, longitude: float,
                        tropical_override: dict[str, float] | None = None) -> dict:
-    longs = tropical_override or tropical_longitudes(local_dt)
+    validated = _validate_calculation_inputs(local_dt, latitude, longitude, tropical_override)
+    longs = validated if validated is not None else tropical_longitudes(local_dt)
     moon_sun = norm(longs["Moon"]-longs["Sun"])
     tithi_index = min(29, int(moon_sun/12))
     yoga_index = int(norm(longs["Sun"]+longs["Moon"]-2*ayanamsa_lahiri_approx(local_dt))/(360/27))
@@ -219,7 +248,13 @@ def calculate_panchang(local_dt: datetime, latitude: float, longitude: float,
 def calculate_kundli(local_dt: datetime, latitude: float, longitude: float,
                      tropical_override: dict[str, float] | None = None,
                      ascendant_tropical_override: float | None = None) -> dict:
-    longs = dict(tropical_override) if tropical_override is not None else tropical_longitudes(local_dt)
+    validated = _validate_calculation_inputs(local_dt, latitude, longitude, tropical_override)
+    longs = validated if validated is not None else tropical_longitudes(local_dt)
+    if ascendant_tropical_override is not None:
+        if (isinstance(ascendant_tropical_override, bool)
+                or not isinstance(ascendant_tropical_override, (int, float))
+                or not isfinite(ascendant_tropical_override)):
+            raise ValueError("ascendant longitude must be a finite number")
     if tropical_override is not None:
         # DE440s supplies the Sun and planets; Rahu/Ketu are mean-node calculations.
         rahu, ketu = mean_node_longitudes(local_dt)
