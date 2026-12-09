@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from math import floor, isfinite
 
 from vedic_calc import (NAKSHATRAS, norm, nakshatra_name, tropical_longitudes,
-                       ayanamsa_lahiri_approx, mean_node_longitudes, calculate_kundli)
+                       ayanamsa_lahiri_approx, mean_node_longitudes, calculate_kundli, sign_name)
 
 DASHA_LORDS = ["Ketu", "Venus", "Sun", "Moon", "Mars", "Rahu", "Jupiter", "Saturn", "Mercury"]
 DASHA_YEARS = {"Ketu": 7, "Venus": 20, "Sun": 6, "Moon": 10, "Mars": 7,
@@ -218,13 +218,7 @@ def _varga_target_sign(rashi: int, division: int, part: int) -> int:
         return (start + part) % 12
     if division == 30:
         segments = D30_SEGMENTS_ODD if rashi % 2 == 0 else D30_SEGMENTS_EVEN
-        cursor = 0.0
-        within_sign = _varga_position_context["within_sign"]
-        for width, target in segments:
-            cursor += width
-            if within_sign < cursor or abs(within_sign - cursor) < 1e-12:
-                return target
-        return segments[-1][1]
+        return segments[part][1]
     if division == 40:
         start = 0 if rashi % 2 == 0 else 6
         return (start + part) % 12
@@ -297,7 +291,7 @@ def calculate_divisional_charts(sidereal: dict[str, float]) -> dict:
     charts = {
         "d1_rashi": {
             planet: {
-                "rashi": divisional_position(longitude, 1, None)["rashi"] if False else __import__("vedic_calc").sign_name(longitude),
+                "rashi": sign_name(longitude),
                 "degree_within_sign": round(norm(longitude) % 30.0, 8),
                 "source_longitude_degrees": round(norm(longitude), 8),
             }
