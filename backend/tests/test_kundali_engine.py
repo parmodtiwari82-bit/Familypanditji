@@ -68,7 +68,7 @@ class CoreAstronomyTests(unittest.TestCase):
         event = datetime.fromisoformat(
             solar_event(date(2026, 12, 9), 21.3099, -157.8581, False)
         )
-        self.assertEqual(event.tzinfo, ZoneInfo("UTC"))
+        self.assertEqual(event.utcoffset(), timedelta(0))
         self.assertEqual(event.date(), date(2026, 12, 10))
 
     def test_datetime_parser_preserves_timezone_and_rejects_invalid_values(self):
