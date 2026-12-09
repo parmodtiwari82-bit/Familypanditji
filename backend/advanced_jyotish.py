@@ -28,6 +28,30 @@ def _validated_longitude(longitude: float) -> float:
     return norm(float(longitude))
 
 
+def _validate_birth_inputs(local_birth: datetime, latitude: float, longitude: float) -> None:
+    """Reject naive timestamps and invalid geographic coordinates before calculation."""
+    if not isinstance(local_birth, datetime) or local_birth.tzinfo is None or local_birth.utcoffset() is None:
+        raise ValueError("birth datetime must be timezone-aware")
+    if isinstance(latitude, bool) or not isinstance(latitude, (int, float)) or not isfinite(latitude) or not -90 <= latitude <= 90:
+        raise ValueError("latitude must be a finite number between -90 and 90")
+    if isinstance(longitude, bool) or not isinstance(longitude, (int, float)) or not isfinite(longitude) or not -180 <= longitude <= 180:
+        raise ValueError("longitude must be a finite number between -180 and 180")
+
+
+def _validated_position_map(positions: dict[str, float]) -> dict[str, float]:
+    """Validate supplied tropical longitudes and require the Moon for Vimshottari."""
+    if not isinstance(positions, dict) or not positions:
+        raise ValueError("tropical positions must be a non-empty mapping")
+    clean = {}
+    for name, value in positions.items():
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("planet names must be non-empty strings")
+        clean[name] = _validated_longitude(value)
+    if "Moon" not in clean:
+        raise ValueError("tropical positions must include Moon for Vimshottari")
+    return clean
+
+
 def navamsa_sign(longitude: float) -> str:
     """Return D9 sign using classical movable/fixed/dual sign starting points."""
     from vedic_calc import SIGNS
@@ -73,7 +97,9 @@ def _subperiods(start: datetime, parent_lord: str, parent_years: float,
 
 def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float) -> dict:
     """Build Mahadasha, Antardasha and Pratyantardasha dates from the birth Moon."""
-    moon = norm(moon_sidereal_longitude)
+    if not isinstance(local_birth, datetime) or local_birth.tzinfo is None or local_birth.utcoffset() is None:
+        raise ValueError("birth datetime must be timezone-aware")
+    moon = _validated_longitude(moon_sidereal_longitude)
     # Add a tiny degree-scale tolerance so mathematically exact nakshatra boundaries
     # are assigned to the new nakshatra despite binary floating-point rounding.
     nak_index = min(26, int((moon * 27.0 + 1e-10) // 360.0))
@@ -172,8 +198,9 @@ def calculate_advanced_jyotish(local_birth: datetime, latitude: float, longitude
                                tropical_override: dict[str, float] | None = None,
                                ascendant_sidereal_override: float | None = None) -> dict:
     """Return selected varga charts and a birth-anchored Vimshottari sequence."""
+    _validate_birth_inputs(local_birth, latitude, longitude)
     uses_supplied_ephemeris = tropical_override is not None
-    tropical = dict(tropical_override) if uses_supplied_ephemeris else tropical_longitudes(local_birth)
+    tropical = _validated_position_map(tropical_override) if uses_supplied_ephemeris else tropical_longitudes(local_birth)
     if uses_supplied_ephemeris:
         # The JPL kernel provides planetary positions; lunar nodes use the documented mean-node model.
         rahu, ketu = mean_node_longitudes(local_birth)
@@ -183,7 +210,7 @@ def calculate_advanced_jyotish(local_birth: datetime, latitude: float, longitude
     sidereal = {name: norm(value - ayan) for name, value in tropical.items()}
     if ascendant_sidereal_override is not None:
         # Explicit override is already sidereal and takes precedence.
-        sidereal["Lagna"] = norm(ascendant_sidereal_override)
+        sidereal["Lagna"] = _validated_longitude(ascendant_sidereal_override)
     else:
         # Reuse the location-aware ascendant from the main D1 chart so that
         # advanced vargas do not silently omit Lagna when no override is given.
