@@ -123,6 +123,25 @@
  <div class="calc-actions"><button id="advancedJyotishButton" type="button" class="secondary">उन्नत कुंडली विवरण निकालें</button></div>
  <p id="advancedJyotishStatus" class="hint" aria-live="polite"></p><div id="advancedJyotishResult" class="calc-output" aria-live="polite"></div>
 </section>
+<section class="panel" id="transitCalculator">
+ <div class="section-title">ग्रह गोचर — तारीख़-वार गणना</div>
+ <p class="hint">तिथि-सीमा चुनें। वैकल्पिक रूप से जन्म लग्न और चन्द्रमा के sidereal degrees दें, ताकि गोचर भाव भी दिखें। अधिकतम 500 snapshots।</p>
+ <form id="transitForm">
+  <div class="calc-grid">
+   <label>शुरुआत<input id="tStartDate" type="date" required></label>
+   <label>शुरुआती समय<input id="tStartTime" type="time" value="00:00" required></label>
+   <label>अंतिम तारीख<input id="tEndDate" type="date" required></label>
+   <label>अंतिम समय<input id="tEndTime" type="time" value="23:59" required></label>
+   <label>हर कितने दिन पर<input id="tStep" type="number" min="1" max="365" value="1" required></label>
+   <label>Timezone<input id="tTz" type="text" value="Asia/Kolkata" required></label>
+   <label>जन्म लग्न sidereal longitude (वैकल्पिक)<input id="tLagna" type="number" min="0" max="360" step="any"></label>
+   <label>जन्म चन्द्र sidereal longitude (वैकल्पिक)<input id="tMoon" type="number" min="0" max="360" step="any"></label>
+   <label>गणना इंजन<select id="tEngine"><option value="auto">Auto</option><option value="approximate">Approximate</option><option value="jpl">JPL DE440s</option></select></label>
+  </div>
+  <div class="calc-actions"><button type="submit">गोचर निकालें</button></div>
+ </form>
+ <div id="transitCalcStatus" class="hint" aria-live="polite"></div><div id="transitCalcResult" class="calc-output" aria-live="polite"></div>
+</section>
 <section class="panel"><div class="section-title">पंचांग के पाँच अंग</div><p id="panchangStatus" class="hint">शैक्षिक परिचय लोड हो रहा है…</p><div id="panchangList" class="grid"></div><p class="hint">यह स्थिर शैक्षिक जानकारी है, आज की तिथि या मुहूर्त की गणना नहीं।</p></section>
 <section class="panel"><div class="section-title">प्रारंभिक ज्ञान-संग्रह</div><p class="hint">ये सामग्री प्रारूप है और आचार्य समीक्षा के अधीन है। हिंदी, संस्कृत या English शब्द से खोजें और विषय के अनुसार छाँटें।</p><div class="row" style="margin:10px 0"><input id="knowledgeSearch" type="search" placeholder="मंत्र, पूजा, Panchang खोजें…" aria-label="ज्ञान-संग्रह खोजें" style="flex:1;min-width:180px"><select id="knowledgeCategory" aria-label="विषय श्रेणी"><option value="">सभी विषय</option><option value="puja">पूजा</option><option value="mantra">मंत्र</option><option value="panchang">पंचांग</option><option value="samskara">संस्कार</option><option value="vrata">व्रत</option></select><button id="knowledgeSearchButton" type="button">खोजें</button></div><p id="knowledgeStatus" class="hint" aria-live="polite">ज्ञान-संग्रह लोड हो रहा है…</p><div id="knowledgeList" class="grid"></div></section>
 <section class="panel" id="pujaSamagriPanel">
@@ -456,6 +475,13 @@ document.getElementById('panchangForm').addEventListener('submit',async event=>{
  event.preventDefault();const status=document.getElementById('panchangCalcStatus');const out=document.getElementById('panchangCalcResult');status.textContent='पंचांग गणना हो रही है…';out.replaceChildren();
  const params=new URLSearchParams({date:document.getElementById('pDate').value,latitude:document.getElementById('pLat').value,longitude:document.getElementById('pLon').value,timezone_name:document.getElementById('pTz').value,engine:document.getElementById('pEngine').value});const requestedTime=document.getElementById('pTime').value;if(requestedTime)params.set('time',requestedTime);
  try{const response=await fetch('/api/panchang/calculate?'+params);const data=await response.json();if(!response.ok)throw new Error(data.detail||'गणना नहीं हो सकी');showCalcLines('panchangCalcResult',[['गणना संदर्भ',data.reference_time_type||'जन्म/स्थानीय समय'],['गणना इंजन',data.engine?.id],['इंजन विवरण',data.engine?.note_hi],['वार',data.weekday],['तिथि',data.tithi],['नक्षत्र',data.nakshatra],['योग',data.yoga],['करण',data.karana],['सूर्योदय',data.sunrise],['सूर्योदय गणना',data.sunrise_sunset_status],['सूर्यास्त',data.sunset],['तिथि समाप्ति',data.limb_ends_at?.tithi||'इस इंजन मोड में उपलब्ध नहीं'],['नक्षत्र समाप्ति',data.limb_ends_at?.nakshatra||'इस इंजन मोड में उपलब्ध नहीं'],['योग समाप्ति',data.limb_ends_at?.yoga||'इस इंजन मोड में उपलब्ध नहीं'],['करण समाप्ति',data.limb_ends_at?.karana||'इस इंजन मोड में उपलब्ध नहीं'],['अंग समाप्ति समय स्थिति',data.transition_times_status],['चन्द्र राशि',data.moon_sign],['सूर्य राशि',data.sun_sign],['गणना सीमा',data.accuracy_note_hi]]);status.textContent='गणना पूरी • '+data.date+' • '+data.timezone}
+ catch(error){status.textContent='त्रुटि: '+error.message}
+});
+document.getElementById('transitForm').addEventListener('submit',async event=>{
+ event.preventDefault();const status=document.getElementById('transitCalcStatus');status.textContent='गोचर गणना हो रही है…';document.getElementById('transitCalcResult').replaceChildren();
+ const payload={start_date:document.getElementById('tStartDate').value,start_time:document.getElementById('tStartTime').value,end_date:document.getElementById('tEndDate').value,end_time:document.getElementById('tEndTime').value,step_days:Number(document.getElementById('tStep').value),timezone:document.getElementById('tTz').value,engine:document.getElementById('tEngine').value};
+ const lagna=document.getElementById('tLagna').value,moon=document.getElementById('tMoon').value;if(lagna!=='')payload.natal_lagna_sidereal_longitude=Number(lagna);if(moon!=='')payload.natal_moon_sidereal_longitude=Number(moon);
+ try{const response=await fetch('/api/jyotish/transits',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok)throw new Error(data.detail||'गोचर गणना नहीं हो सकी');const lines=[['गणना इंजन',data.engine_info?.id],['Snapshots',data.snapshot_count],['अंतराल',data.step_days+' दिन']];for(const snap of data.snapshots||[]){lines.push(['तिथि',snap.moment_local]);for(const [planet,info] of Object.entries(snap.transits||{})){const houses=info.house_from_natal_lagna_whole_sign?' • लग्न से भाव '+info.house_from_natal_lagna_whole_sign:'';lines.push([planet,info.rashi+' • '+info.degree_within_sign+'° • '+info.nakshatra+houses]);}}showCalcLines('transitCalcResult',lines);status.textContent='गोचर गणना पूरी • '+data.snapshot_count+' snapshots'}
  catch(error){status.textContent='त्रुटि: '+error.message}
 });
 document.getElementById('kundliForm').addEventListener('submit',async event=>{
