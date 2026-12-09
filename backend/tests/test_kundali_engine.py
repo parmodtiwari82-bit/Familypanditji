@@ -142,6 +142,16 @@ class VargaAndDashaTests(unittest.TestCase):
             self.assertGreaterEqual(result["nakshatra_progress_fraction"], 0)
             self.assertLessEqual(result["nakshatra_progress_fraction"], 1)
 
+    def test_advanced_engine_uses_location_aware_lagna_without_override(self):
+        result = calculate_advanced_jyotish(self.birth, 26.4499, 80.3319)
+        base = calculate_kundli(self.birth, 26.4499, 80.3319)
+        self.assertAlmostEqual(
+            result["lagna_sidereal_longitude_degrees"],
+            base["lagna"]["longitude_degrees"], places=3,
+        )
+        self.assertIn("Lagna", result["navamsa_d9"])
+        self.assertIn("Lagna", result["divisional_charts"]["d10_dashamsa"])
+
     def test_advanced_engine_accepts_supplied_positions_and_lagna(self):
         tropical = dict(self.positions)
         result = calculate_advanced_jyotish(
@@ -151,6 +161,7 @@ class VargaAndDashaTests(unittest.TestCase):
         )
         self.assertAlmostEqual(result["lagna_sidereal_longitude_degrees"], 123.456, places=3)
         self.assertIn("Moon", result["navamsa_d9"])
+        self.assertIn("Lagna", result["navamsa_d9"])
         self.assertIn("d10_dashamsa", result["divisional_charts"])
         self.assertIn("mahadasha_periods", result["vimshottari"])
         self.assertIn("approximate", result["calculation"])
