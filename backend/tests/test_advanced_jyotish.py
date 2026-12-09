@@ -69,7 +69,7 @@ class VimshottariProvenanceTests(unittest.TestCase):
         self.assertEqual(navamsa_sign(30.0), "मकर")      # fixed: ninth sign
         self.assertEqual(navamsa_sign(60.0), "तुला")     # dual: fifth sign
         self.assertEqual(navamsa_sign(90.0), "कर्क")     # movable: same sign
-        self.assertEqual(navamsa_sign(120.0), "मीन")     # fixed: ninth sign
+        self.assertEqual(navamsa_sign(120.0), "मेष")     # fixed: ninth sign
 
     def test_navamsa_rejects_invalid_longitudes(self):
         from advanced_jyotish import navamsa_sign
