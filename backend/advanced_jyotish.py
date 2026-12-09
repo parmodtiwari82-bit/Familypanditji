@@ -389,7 +389,9 @@ def calculate_graha_gochar(moment: datetime, tropical_override: dict[str, float]
 
 
 def calculate_transit_range(start: datetime, end: datetime, step_days: int = 1,
-                            ephemeris_path: str | None = None) -> dict:
+                            ephemeris_path: str | None = None,
+                            natal_lagna_sidereal_longitude: float | None = None,
+                            natal_moon_sidereal_longitude: float | None = None) -> dict:
     """Return bounded transit snapshots at a fixed UTC-day interval.
 
     The default path uses the dependency-free low-precision ephemeris. When a
@@ -426,7 +428,11 @@ def calculate_transit_range(start: datetime, end: datetime, step_days: int = 1,
             tropical = calculate_tropical_longitudes(local_moment, ephemeris_path)
         else:
             tropical = tropical_longitudes(local_moment)
-        snapshots.append(calculate_graha_gochar(local_moment, tropical))
+        snapshots.append(calculate_graha_gochar(
+            local_moment, tropical,
+            natal_lagna_sidereal_longitude=natal_lagna_sidereal_longitude,
+            natal_moon_sidereal_longitude=natal_moon_sidereal_longitude,
+        ))
     return {
         "start_local": start.isoformat(),
         "end_local": end.isoformat(),
