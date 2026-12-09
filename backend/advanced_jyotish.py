@@ -376,16 +376,17 @@ def calculate_advanced_jyotish(local_birth: datetime, latitude: float, longitude
             local_birth, latitude, longitude, tropical_override=tropical
         )
         sidereal["Lagna"] = float(base_chart["lagna"]["longitude_degrees"])
-    navamsa = {
-        name: {
-            "longitude_degrees": round(value, 4),
-            "rashi": navamsa_sign(value),
-            "degree_within_sign": round(norm(value) % 30.0, 6),
-            "nakshatra": nakshatra_name(value),
-            "nakshatra_pada": nakshatra_pada(value),
+    navamsa = {}
+    for name, value in sidereal.items():
+        position = divisional_position(value, 9, "navamsa")
+        navamsa[name] = {
+            "rashi": position["rashi"],
+            "degree_within_sign": position["degree_within_sign"],
+            "division_part": position["division_part"],
+            "source_longitude_degrees": round(value, 6),
+            "source_nakshatra": nakshatra_name(value),
+            "source_nakshatra_pada": nakshatra_pada(value),
         }
-        for name, value in sidereal.items()
-    }
     return {
         "birth_datetime_local": local_birth.isoformat(),
         "lagna_sidereal_longitude_degrees": round(sidereal["Lagna"], 4) if "Lagna" in sidereal else None,
