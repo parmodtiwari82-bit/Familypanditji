@@ -916,6 +916,17 @@ def test_transit_api_returns_sidereal_gochar_snapshots():
     assert payload["data_retention"] == "not_stored_by_this_endpoint"
 
 
+def test_kundali_panchang_and_transit_json_schemas_are_parseable_and_complete():
+    import json
+    root = Path(__file__).resolve().parents[1]
+    kundali = json.loads((root / "schemas/kundali-engine-response.schema.json").read_text(encoding="utf-8"))
+    panchang = json.loads((root / "schemas/panchang-response.schema.json").read_text(encoding="utf-8"))
+    transit = json.loads((root / "schemas/transit-range-request.schema.json").read_text(encoding="utf-8"))
+    assert len(kundali["properties"]["divisional_charts"]["required"]) == 16
+    assert set(panchang["properties"]["panchang_limbs"]["required"]) == {"tithi", "vara", "nakshatra", "yoga", "karana"}
+    assert transit["properties"]["engine"]["enum"] == ["auto", "approximate", "jpl"]
+
+
 def test_transit_api_rejects_reversed_date_range():
     response = client.post("/api/jyotish/transits", json={
         "start_date": "2026-12-11", "end_date": "2026-12-09",
