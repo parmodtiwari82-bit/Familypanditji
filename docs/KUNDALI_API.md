@@ -8,7 +8,7 @@ All relevant endpoints accept `auto`, `approximate`, or `jpl`.
 
 - `approximate`: dependency-free low-precision orbital approximation.
 - `jpl`: requires a locally installed DE440s kernel and Skyfield. Requests never download the kernel.
-- `auto`: selects JPL only when both the local kernel and Skyfield are present; otherwise it reports an approximate fallback.
+- `auto`: selects JPL only when both the local kernel and Skyfield are present; if JPL initialization or supported event calculations fail, it reports the affected approximate fallback instead of silently claiming JPL precision.
 
 The current sidereal conversion is a named linear Lahiri-like approximation, not an authoritative Lahiri implementation. Rahu/Ketu use the mean lunar node and are exactly opposite. True-node calculations are not implemented. Ascendant calculations use IAU 2006 mean obliquity without nutation and whole-sign houses. JPL sunrise/sunset uses a standard unobstructed horizon.
 
@@ -64,7 +64,7 @@ Request:
 }
 ```
 
-The response contains bounded sidereal Gochar snapshots, optionally including whole-sign house counts from the supplied natal Lagna and Moon. The range is limited to ten years and 500 snapshots. Retrograde status is not inferred because the current position payload does not provide planetary velocity.
+The response contains bounded sidereal Gochar snapshots, optionally including whole-sign house counts from the supplied natal Lagna and Moon. The range is limited to ten years and 500 snapshots. Auto mode can fall back to the dependency-free engine if a JPL range calculation fails. Retrograde status is not inferred because the current position payload does not provide planetary velocity.
 
 ## Accuracy and use
 
