@@ -16,7 +16,7 @@ from fastapi import FastAPI, Header, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from vedic_calc import calculate_kundli, calculate_panchang, parse_local_datetime
+from vedic_calc import (ayanamsa_metadata, calculate_kundli, calculate_panchang, parse_local_datetime)
 from advanced_jyotish import calculate_advanced_jyotish
 from precision_ephemeris import calculate_tropical_longitudes, calculate_tropical_ascendant, calculate_sunrise_sunset, calculate_panchang_limb_transitions, mean_node_longitudes
 from pandit_directory import create_pending_profile, erase_unverified_application, get_profile_status, list_pending_profiles, list_verified_profiles, reject_pending_profile, suspend_profile, verify_profile
@@ -1002,7 +1002,7 @@ def resolve_astronomy_engine(moment: datetime, requested: str) -> tuple[dict[str
             "id": "free_approximate", "status": "approximate",
             "fallback_reason": "JPL unavailable: " + ", ".join(missing) if missing else None,
             "planetary_positions": "dependency_free_low_precision_orbital_approximation",
-            "ayanamsa": "approximate_Lahiri", "nodes": "approximate_mean_nodes",
+            "ayanamsa": ayanamsa_metadata(), "nodes": "approximate_mean_nodes",
             "sunrise_sunset": "NOAA_simplified_approximation",
             "note_hi": "JPL ephemeris उपलब्ध/चयनित नहीं है; परिणाम प्रारंभिक अनुमान पर आधारित हैं।",
         }
@@ -1015,7 +1015,7 @@ def resolve_astronomy_engine(moment: datetime, requested: str) -> tuple[dict[str
     return tropical, {
         "id": "jpl_de440s_skyfield", "status": "astronomy_ephemeris_enabled_not_vedic_certified",
         "ephemeris": "NASA/JPL DE440s", "planetary_positions": "geocentric_apparent_tropical_longitudes",
-        "ayanamsa": "approximate_Lahiri", "nodes": "approximate_mean_Rahu_Ketu",
+        "ayanamsa": ayanamsa_metadata(), "nodes": "approximate_mean_Rahu_Ketu",
         "sunrise_sunset": "JPL_DE440s_apparent_solar_altitude_standard_horizon_minus_0.833_degrees",
         "panchang_transition_times": "JPL_DE440s_scan_and_binary_search_with_approximate_Lahiri_ayanamsa",
         "lagna_and_houses": "Skyfield_apparent_GMST_plus_approximate_obliquity_whole_sign",
@@ -1052,6 +1052,7 @@ def astronomy_status():
         "jpl_unavailable_reasons": ([reason for condition, reason in [(not JPL_EPHEMERIS_PATH.is_file(), "local DE440s file missing"), (importlib.util.find_spec("skyfield") is None, "Skyfield dependency missing")] if condition]),
         "available_modes": ["auto", "approximate", "jpl"],
         "certified_vedic_engine": False,
+        "ayanamsa_model": ayanamsa_metadata(),
         "limitations": ["approximate Lahiri ayanamsa", "JPL-mode nakshatra/yoga transition boundaries also use approximate Lahiri ayanamsa", "mean Rahu/Ketu", "JPL sunrise/sunset uses standard unobstructed horizon only; local terrain/buildings are not modeled", "approximate ascendant and whole-sign houses", "regional Panchang and Acharya validation pending"],
     }
 
