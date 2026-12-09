@@ -99,7 +99,7 @@ def _validated_position_map(positions: dict[str, float]) -> dict[str, float]:
     missing = required - clean.keys()
     if missing:
         raise ValueError(
-            "tropical positions missing required classical planets: "
+            "tropical positions must include Moon and all seven classical planets; missing: "
             + ", ".join(sorted(missing))
         )
     return clean
