@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from advanced_jyotish import calculate_vimshottari
 
@@ -101,7 +101,7 @@ def test_birth_mahadasha_exposes_full_cycle_and_remaining_balance_separately():
     first = result["mahadasha_periods"][0]
 
     assert first["is_birth_balance"] is True
-    assert datetime.fromisoformat(first["start"]) == birth
+    assert datetime.fromisoformat(first["start"]) == birth.replace(tzinfo=timezone.utc)
     assert datetime.fromisoformat(first["full_start"]) < birth
     assert datetime.fromisoformat(first["full_end"]) > birth
     assert first["full_duration_years_approx"] == 10.0
@@ -117,6 +117,7 @@ def test_vimshottari_golden_reference_nakshatra_lord_cycle():
     they do not independently validate the astronomical Moon position or ayanamsa.
     """
     birth = datetime(2000, 1, 1, 0, 0)
+    birth_utc = birth.replace(tzinfo=timezone.utc)
     cases = [
         (0.0, "अश्विनी", "Ketu", 7.0),
         (40.0 / 3.0, "भरणी", "Venus", 20.0),
@@ -134,10 +135,10 @@ def test_vimshottari_golden_reference_nakshatra_lord_cycle():
         assert first["lord"] == lord
         assert first["full_duration_years_approx"] == years
         assert first["is_birth_balance"] is True
-        assert first["full_start"] == birth.isoformat()
-        assert first["start"] == birth.isoformat()
+        assert first["full_start"] == birth_utc.isoformat()
+        assert first["start"] == birth_utc.isoformat()
         assert first["duration_years_approx"] == years
-        assert first["antardashas"][0]["start"] == birth.isoformat()
+        assert first["antardashas"][0]["start"] == birth_utc.isoformat()
         assert first["antardashas"][0]["active_at_birth"] is True
         assert first["antardashas"][0]["pratyantardashas"][0]["active_at_birth"] is True
         assert result["birth_antardasha"] == first["antardashas"][0]["lord"]
