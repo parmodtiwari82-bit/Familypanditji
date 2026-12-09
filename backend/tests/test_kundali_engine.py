@@ -123,6 +123,13 @@ class ChartInvariantTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "non-empty mapping"):
                     function(self.birth, 26.4499, 80.3319, tropical_override={})
 
+    def test_chart_and_panchang_reject_naive_datetime(self):
+        naive = datetime(1982, 1, 1, 0, 30)
+        for function in (calculate_kundli, calculate_panchang):
+            with self.subTest(function=function.__name__):
+                with self.assertRaisesRegex(ValueError, "valid timezone"):
+                    function(naive, 26.4499, 80.3319)
+
     def test_kundli_rejects_nonfinite_ascendant_override(self):
         with self.assertRaisesRegex(ValueError, "ascendant longitude"):
             calculate_kundli(self.birth, 26.4499, 80.3319,
