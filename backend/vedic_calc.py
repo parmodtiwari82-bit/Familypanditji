@@ -363,6 +363,50 @@ def calculate_panchang(local_dt: datetime, latitude: float, longitude: float,
         "accuracy_note_hi": "यह निःशुल्क प्रारंभिक खगोलीय गणना है। स्थानीय पंचांग, अयनांश, दृश्य क्षितिज और परंपरा के अनुसार अंतर हो सकता है। पूजा/व्रत के अंतिम निर्णय से पहले स्थानीय प्रमाणित पंचांग/आचार्य से मिलान करें।",
     }
 
+
+def calculate_panchang_day(local_date: date, timezone_name: str, latitude: float,
+                           longitude: float,
+                           tropical_override: dict[str, float] | None = None,
+                           sunrise_local_override: str | None = None) -> dict:
+    """Calculate the daily Panchang at local sunrise, falling back to local noon at polar dates."""
+    if not isinstance(local_date, date) or isinstance(local_date, datetime):
+        raise ValueError("local_date must be a calendar date")
+    # Local noon is an unambiguous anchor used to resolve the requested IANA zone.
+    local_noon = parse_local_datetime(local_date.isoformat(), "12:00", timezone_name)
+    if sunrise_local_override is not None:
+        if not isinstance(sunrise_local_override, str) or not sunrise_local_override.strip():
+            raise ValueError("sunrise_local_override must be a non-empty ISO datetime")
+        try:
+            sunrise = datetime.fromisoformat(sunrise_local_override)
+        except ValueError as exc:
+            raise ValueError("sunrise_local_override must be a valid ISO datetime") from exc
+        if sunrise.tzinfo is None or sunrise.utcoffset() is None:
+            raise ValueError("sunrise_local_override must include a timezone")
+        sunrise = sunrise.astimezone(local_noon.tzinfo)
+        if sunrise.date() != local_date:
+            raise ValueError("sunrise_local_override must fall on the requested local date")
+        reference = sunrise
+        boundary_status = "provided_ephemeris_local_sunrise"
+    else:
+        sunrise_utc = solar_event(local_date, latitude, longitude, True)
+        if sunrise_utc is None:
+            reference = local_noon
+            boundary_status = "no_sunrise_local_noon_fallback"
+        else:
+            reference = datetime.fromisoformat(sunrise_utc).astimezone(local_noon.tzinfo)
+            boundary_status = "noaa_approximate_local_sunrise"
+    result = calculate_panchang(reference, latitude, longitude, tropical_override)
+    result["date"] = local_date.isoformat()
+    result["panchang_day_date"] = local_date.isoformat()
+    result["day_boundary"] = {
+        "rule": "local_sunrise",
+        "reference_instant": reference.isoformat(),
+        "status": boundary_status,
+        "fallback": "local_noon_only_when_sunrise_is_unavailable",
+    }
+    return result
+
+
 def calculate_kundli(local_dt: datetime, latitude: float, longitude: float,
                      tropical_override: dict[str, float] | None = None,
                      ascendant_tropical_override: float | None = None) -> dict:
