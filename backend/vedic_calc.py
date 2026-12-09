@@ -303,10 +303,28 @@ def calculate_kundli(local_dt: datetime, latitude: float, longitude: float,
     }
 
 def parse_local_datetime(day: str, clock: str, timezone_name: str) -> datetime:
+    """Parse local civil birth time and reject DST gaps/folds that need user disambiguation."""
+    if not all(isinstance(value, str) and value.strip()
+               for value in (day, clock, timezone_name)):
+        raise ValueError("Birth date, birth time and IANA timezone must be non-empty strings.")
     try:
         zone = ZoneInfo(timezone_name)
         parsed_day = date.fromisoformat(day)
         parsed_time = time.fromisoformat(clock)
+        if parsed_time.tzinfo is not None:
+            raise ValueError("Enter local birth time without an embedded UTC offset; select an IANA timezone.")
     except (ValueError, ZoneInfoNotFoundError) as exc:
         raise ValueError("Use valid ISO date, local time and IANA timezone (e.g. Asia/Kolkata).") from exc
-    return datetime.combine(parsed_day, parsed_time, tzinfo=zone)
+
+    naive = datetime.combine(parsed_day, parsed_time)
+    candidates = [naive.replace(tzinfo=zone, fold=fold) for fold in (0, 1)]
+    valid = []
+    for candidate in candidates:
+        round_trip = candidate.astimezone(timezone.utc).astimezone(zone).replace(tzinfo=None)
+        if round_trip == naive:
+            valid.append(candidate)
+    if not valid:
+        raise ValueError("This local birth time does not exist because of a timezone clock change.")
+    if len(valid) == 2 and valid[0].utcoffset() != valid[1].utcoffset():
+        raise ValueError("This local birth time is ambiguous because of a timezone clock change; provide an unambiguous time.")
+    return valid[0]
