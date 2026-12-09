@@ -871,6 +871,59 @@ def test_free_kundli_rejects_invalid_birth_input():
     assert response.status_code == 422
 
 
+def test_daily_panchang_defaults_to_local_sunrise(monkeypatch):
+    import main
+    captured = {}
+
+    def fake_day(local_date, timezone_name, latitude, longitude, **kwargs):
+        captured["kwargs"] = kwargs
+        return {
+            "date": local_date.isoformat(),
+            "weekday": "बुधवार",
+            "vara": "बुधवार",
+            "tithi": "शुक्ल प्रतिपदा",
+            "nakshatra": "अश्विनी",
+            "yoga": "विष्कम्भ",
+            "karana": "किंस्तुघ्न",
+            "panchang_limbs": {"tithi": "शुक्ल प्रतिपदा", "vara": "बुधवार", "nakshatra": "अश्विनी", "yoga": "विष्कम्भ", "karana": "किंस्तुघ्न"},
+            "day_boundary": {"rule": "local_sunrise", "status": "noaa_approximate_local_sunrise", "reference_instant": "2026-12-09T06:20:00+05:30"},
+        }
+
+    monkeypatch.setattr(main, "calculate_panchang_day", fake_day)
+    response = client.get("/api/panchang/calculate", params={
+        "date": "2026-12-09", "latitude": 26.45, "longitude": 80.33,
+        "timezone_name": "Asia/Kolkata", "engine": "approximate",
+    })
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["reference_time_type"] == "local_sunrise"
+    assert payload["day_boundary"]["rule"] == "local_sunrise"
+    assert "sunrise_local_override" not in captured["kwargs"]
+
+
+def test_transit_api_returns_sidereal_gochar_snapshots():
+    response = client.post("/api/jyotish/transits", json={
+        "start_date": "2026-12-09", "start_time": "00:00",
+        "end_date": "2026-12-11", "end_time": "00:00",
+        "timezone": "Asia/Kolkata", "step_days": 1, "engine": "approximate",
+        "natal_lagna_sidereal_longitude": 0.0,
+        "natal_moon_sidereal_longitude": 180.0,
+    })
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["snapshot_count"] == 3
+    assert {"Sun", "Moon", "Rahu", "Ketu"} <= set(payload["snapshots"][0]["transits"])
+    assert payload["data_retention"] == "not_stored_by_this_endpoint"
+
+
+def test_transit_api_rejects_reversed_date_range():
+    response = client.post("/api/jyotish/transits", json={
+        "start_date": "2026-12-11", "end_date": "2026-12-09",
+        "timezone": "Asia/Kolkata", "step_days": 1, "engine": "approximate",
+    })
+    assert response.status_code == 422
+
+
 def test_frontend_exposes_free_panchang_and_kundli_forms_without_geolocation():
     html = (Path(__file__).resolve().parent.parent / "index.html").read_text(encoding="utf-8")
     for control in ("panchangForm", "pDate", "pLat", "pLon", "kundliForm", "kDate", "kTime", "kLat", "kLon"):
