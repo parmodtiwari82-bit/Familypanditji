@@ -72,12 +72,7 @@ def calculate_tropical_longitudes(moment: datetime, ephemeris_path: str | Path) 
     Skyfield is an optional dependency. The ephemeris file is never downloaded
     implicitly by this function; install it explicitly with scripts/download_ephemeris.py.
     """
-    if moment.tzinfo is None or moment.utcoffset() is None:
-        raise ValueError("moment must be timezone-aware")
-    if not EPHEMERIS_START_YEAR <= moment.year <= EPHEMERIS_END_YEAR:
-        raise ValueError(
-            f"DE440s supports dates from {EPHEMERIS_START_YEAR} through {EPHEMERIS_END_YEAR}"
-        )
+    _validate_moment(moment)
     path = Path(ephemeris_path).expanduser()
     if not path.is_file():
         raise FileNotFoundError(f"JPL ephemeris file not found: {path}")
@@ -158,12 +153,7 @@ def calculate_panchang_limb_transitions(moment: datetime, ephemeris_path: str | 
     tradition-certified Panchang. A 10-minute scan brackets each boundary and a
     binary search resolves the crossing to about one second.
     """
-    if moment.tzinfo is None or moment.utcoffset() is None:
-        raise ValueError("moment must be timezone-aware")
-    if not EPHEMERIS_START_YEAR <= moment.year <= EPHEMERIS_END_YEAR:
-        raise ValueError(
-            f"DE440s supports dates from {EPHEMERIS_START_YEAR} through {EPHEMERIS_END_YEAR}"
-        )
+    _validate_moment(moment)
     if isinstance(max_hours, bool) or not isinstance(max_hours, int) or not 1 <= max_hours <= 96:
         raise ValueError("max_hours must be an integer between 1 and 96")
     path = Path(ephemeris_path).expanduser()
