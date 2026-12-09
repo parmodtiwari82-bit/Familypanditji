@@ -108,6 +108,26 @@ class ChartInvariantTests(unittest.TestCase):
             self.assertEqual(planet["house"], expected_house)
             self.assertIn(name, chart["houses"][expected_house - 1]["planets"])
 
+    def test_chart_and_panchang_reject_invalid_coordinates_and_ephemeris(self):
+        for function in (calculate_kundli, calculate_panchang):
+            with self.subTest(function=function.__name__):
+                with self.assertRaisesRegex(ValueError, "latitude"):
+                    function(self.birth, 91, 80.3319)
+                with self.assertRaisesRegex(ValueError, "longitude"):
+                    function(self.birth, 26.4499, float("nan"))
+                with self.assertRaisesRegex(ValueError, "Sun and Moon"):
+                    function(self.birth, 26.4499, 80.3319, tropical_override={"Sun": 10.0})
+                with self.assertRaisesRegex(ValueError, "finite number"):
+                    function(self.birth, 26.4499, 80.3319,
+                             tropical_override={"Sun": 10.0, "Moon": float("inf")})
+                with self.assertRaisesRegex(ValueError, "non-empty mapping"):
+                    function(self.birth, 26.4499, 80.3319, tropical_override={})
+
+    def test_kundli_rejects_nonfinite_ascendant_override(self):
+        with self.assertRaisesRegex(ValueError, "ascendant longitude"):
+            calculate_kundli(self.birth, 26.4499, 80.3319,
+                             ascendant_tropical_override=float("nan"))
+
     def test_panchang_fields_are_in_valid_ranges(self):
         result = calculate_panchang(self.birth, 26.4499, 80.3319)
         self.assertIn(result["tithi"], __import__("vedic_calc").TITHIS)
