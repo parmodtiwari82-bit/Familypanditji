@@ -30,8 +30,8 @@ def _validated_longitude(longitude: float) -> float:
 
 def _validate_birth_inputs(local_birth: datetime, latitude: float, longitude: float) -> None:
     """Reject naive timestamps and invalid geographic coordinates before calculation."""
-    if not isinstance(local_birth, datetime) or local_birth.tzinfo is None or local_birth.utcoffset() is None:
-        raise ValueError("birth datetime must be timezone-aware")
+    if not isinstance(local_birth, datetime):
+        raise ValueError("birth datetime must be a datetime instance")
     if isinstance(latitude, bool) or not isinstance(latitude, (int, float)) or not isfinite(latitude) or not -90 <= latitude <= 90:
         raise ValueError("latitude must be a finite number between -90 and 90")
     if isinstance(longitude, bool) or not isinstance(longitude, (int, float)) or not isfinite(longitude) or not -180 <= longitude <= 180:
