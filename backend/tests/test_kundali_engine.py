@@ -60,7 +60,7 @@ class CoreAstronomyTests(unittest.TestCase):
         event = datetime.fromisoformat(
             solar_event(date(2026, 12, 9), 35.6762, 139.6503, True)
         )
-        self.assertEqual(event.tzinfo, ZoneInfo("UTC"))
+        self.assertEqual(event.utcoffset(), timedelta(0))
         self.assertEqual(event.date(), date(2026, 12, 8))
 
     def test_solar_event_preserves_utc_date_rollover_for_western_longitudes(self):
