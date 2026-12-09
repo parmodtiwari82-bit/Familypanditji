@@ -79,5 +79,25 @@ class VimshottariProvenanceTests(unittest.TestCase):
                     navamsa_sign(invalid)
 
 
+    def test_advanced_chart_includes_lagna_and_planets_in_d9(self):
+        from advanced_jyotish import calculate_advanced_jyotish
+        from vedic_calc import ayanamsa_lahiri_approx
+        ayan = ayanamsa_lahiri_approx(self.birth)
+        tropical = {
+            name: ayan
+            for name in ("Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn")
+        }
+        result = calculate_advanced_jyotish(
+            self.birth, 26.45, 80.35,
+            tropical_override=tropical,
+            ascendant_sidereal_override=0.0,
+        )
+        self.assertEqual(result["lagna_sidereal_longitude_degrees"], 0.0)
+        self.assertEqual(result["navamsa_d9"]["Lagna"]["rashi"], "मेष")
+        self.assertEqual(result["navamsa_d9"]["Moon"]["rashi"], "मेष")
+        self.assertIn("d10_dashamsa", result["divisional_charts"])
+        self.assertIn("vimshottari", result)
+
+
 if __name__ == "__main__":
     unittest.main()
