@@ -123,9 +123,46 @@ def mean_node_longitudes(dt: datetime) -> tuple[float, float]:
     return rahu, norm(rahu + 180.0)
 
 
+# Explicitly named approximation: linearized Lahiri-like model, not a
+# standards-grade implementation of the Lahiri/Chitrapaksha ayanamsa.
+AYANAMSA_MODEL_ID = "lahiri_linear_approx_j2000"
+AYANAMSA_REFERENCE_JD = 2451545.0
+AYANAMSA_REFERENCE_DEGREES = 23.85675
+AYANAMSA_PRECESSION_ARCSECONDS_PER_YEAR = 50.290966
+SIDEREAL_YEAR_DAYS = 365.2425
+
+
 def ayanamsa_lahiri_approx(dt: datetime) -> float:
-    years = (jd(dt)-2451545.0)/365.2425
-    return 23.85675 + years*(50.290966/3600)
+    """Return the project's linear Lahiri-like approximation in degrees.
+
+    The model is anchored at J2000.0 and advances at a fixed 50.290966
+    arcseconds/year. It is intentionally labeled approximate; it does not
+    implement nutation, a full precession model, or an authoritative Lahiri
+    realization for historical/future epochs.
+    """
+    years = (jd(dt) - AYANAMSA_REFERENCE_JD) / SIDEREAL_YEAR_DAYS
+    return AYANAMSA_REFERENCE_DEGREES + years * (
+        AYANAMSA_PRECESSION_ARCSECONDS_PER_YEAR / 3600.0
+    )
+
+
+def ayanamsa_metadata() -> dict:
+    """Machine-readable provenance and limitations for sidereal conversion."""
+    return {
+        "model_id": AYANAMSA_MODEL_ID,
+        "name": "Linear Lahiri-like approximation",
+        "status": "approximate_not_authoritative_lahiri",
+        "reference_epoch": "J2000.0",
+        "reference_julian_date": AYANAMSA_REFERENCE_JD,
+        "reference_value_degrees": AYANAMSA_REFERENCE_DEGREES,
+        "fixed_rate_arcseconds_per_year": AYANAMSA_PRECESSION_ARCSECONDS_PER_YEAR,
+        "year_length_days": SIDEREAL_YEAR_DAYS,
+        "limitations": [
+            "linear fixed-rate approximation",
+            "no nutation model",
+            "not independently calibrated against an authoritative Lahiri implementation",
+        ],
+    }
 
 def sign_name(lon: float) -> str:
     return SIGNS[int(norm(lon)//30)]
