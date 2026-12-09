@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 from math import floor, isfinite
 
 from vedic_calc import (NAKSHATRAS, norm, nakshatra_name, nakshatra_pada, tropical_longitudes,
-                       ayanamsa_lahiri_approx, mean_node_longitudes, calculate_kundli, sign_name)
+                       ayanamsa_lahiri_approx, ayanamsa_metadata, mean_node_longitudes, mean_node_metadata, calculate_kundli, sign_name)
 
 DASHA_LORDS = ["Ketu", "Venus", "Sun", "Moon", "Mars", "Rahu", "Jupiter", "Saturn", "Mercury"]
 DASHA_YEARS = {"Ketu": 7, "Venus": 20, "Sun": 6, "Moon": 10, "Mars": 7,
@@ -381,11 +381,11 @@ def calculate_graha_gochar(moment: datetime, tropical_override: dict[str, float]
     return {
         "moment_local": moment.isoformat(),
         "moment_utc": moment.astimezone(timezone.utc).isoformat(),
-        "ayanamsa_model": "lahiri_linear_approx_j2000",
-        "node_model": "linear_mean_lunar_node_j2000",
+        "ayanamsa_model": ayanamsa_metadata(),
+        "node_model": mean_node_metadata(),
         "transits": transits,
         "natal_reference": {"lagna_sidereal_longitude_degrees": natal_lagna, "moon_sidereal_longitude_degrees": natal_moon},
-        "house_method": "whole_sign_from_supplied_natal_reference",
+        "house_method": ("whole_sign_from_supplied_natal_reference" if natal_lagna is not None or natal_moon is not None else "not_calculated_no_natal_reference"),
         "accuracy_status": "approximate_sidereal_transits_not_tradition_certified",
     }
 
