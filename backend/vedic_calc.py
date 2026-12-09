@@ -200,7 +200,17 @@ def nakshatra_name(lon: float) -> str:
     return NAKSHATRAS[int(norm(lon)/(360/27))]
 
 def solar_event(day: date, latitude: float, longitude: float, sunrise: bool) -> str | None:
-    # NOAA simplified sunrise/sunset calculation; UTC result converted by caller.
+    """Return a NOAA-approximate sunrise/sunset instant as an ISO UTC timestamp."""
+    if not isinstance(day, date) or isinstance(day, datetime):
+        raise ValueError("day must be a calendar date")
+    if (isinstance(latitude, bool) or not isinstance(latitude, (int, float))
+            or not isfinite(latitude) or not -90 <= latitude <= 90):
+        raise ValueError("latitude must be a finite number between -90 and 90")
+    if (isinstance(longitude, bool) or not isinstance(longitude, (int, float))
+            or not isfinite(longitude) or not -180 <= longitude <= 180):
+        raise ValueError("longitude must be a finite number between -180 and 180")
+    if not isinstance(sunrise, bool):
+        raise ValueError("sunrise must be a boolean")
     n = day.timetuple().tm_yday
     lng_hour = longitude / 15
     t = n + ((6 if sunrise else 18) - lng_hour)/24
