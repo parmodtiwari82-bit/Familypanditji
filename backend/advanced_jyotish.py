@@ -106,18 +106,8 @@ def _validated_position_map(positions: dict[str, float]) -> dict[str, float]:
 
 
 def navamsa_sign(longitude: float) -> str:
-    """Return D9 sign using classical movable/fixed/dual sign starting points."""
-    from vedic_calc import SIGNS
-    value = _validated_longitude(longitude)
-    rashi = int(value // 30)
-    pada = min(8, int((value % 30) / NAVAMSA_SPAN))
-    if rashi % 3 == 0:       # movable: begin from same sign
-        start = rashi
-    elif rashi % 3 == 1:     # fixed: begin from ninth sign
-        start = (rashi + 8) % 12
-    else:                   # dual: begin from fifth sign
-        start = (rashi + 4) % 12
-    return SIGNS[(start + pada) % 12]
+    """Return D9 sign through the shared Shodashvarga mapping implementation."""
+    return divisional_sign(longitude, 9, "navamsa")
 
 
 def _period_record(lord: str, start: datetime, end: datetime, duration_years: float, birth: datetime) -> dict:
