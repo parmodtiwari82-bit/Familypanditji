@@ -6,7 +6,7 @@ Both paths still rely on approximate Lahiri ayanamsa and need expert validation.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from math import floor, isfinite
 
 from vedic_calc import (NAKSHATRAS, norm, nakshatra_name, nakshatra_pada, tropical_longitudes,
@@ -325,6 +325,90 @@ def divisional_position(longitude: float, division: int, method: str | None = No
         "source_longitude_degrees": round(value, 8),
     }
 
+
+
+
+def calculate_graha_gochar(moment: datetime, tropical_override: dict[str, float] | None = None) -> dict:
+    """Calculate sidereal transit positions for the seven classical planets and mean nodes."""
+    if not isinstance(moment, datetime) or moment.tzinfo is None or moment.utcoffset() is None:
+        raise ValueError("transit moment must be a timezone-aware datetime")
+    if tropical_override is None:
+        tropical = tropical_longitudes(moment)
+    else:
+        tropical = _validated_position_map(tropical_override)
+    if "Rahu" not in tropical or "Ketu" not in tropical:
+        rahu, ketu = mean_node_longitudes(moment)
+        tropical.setdefault("Rahu", rahu)
+        tropical.setdefault("Ketu", ketu)
+    ayan = ayanamsa_lahiri_approx(moment)
+    transits = {}
+    for planet, tropical_longitude in tropical.items():
+        sidereal_longitude = norm(tropical_longitude - ayan)
+        transits[planet] = {
+            "sidereal_longitude_degrees": round(sidereal_longitude, 6),
+            "rashi": sign_name(sidereal_longitude),
+            "degree_within_sign": round(sidereal_longitude % 30.0, 6),
+            "nakshatra": nakshatra_name(sidereal_longitude),
+            "nakshatra_pada": nakshatra_pada(sidereal_longitude),
+            "motion_status": "not_calculated_without_longitude_velocity",
+        }
+    return {
+        "moment_local": moment.isoformat(),
+        "moment_utc": moment.astimezone(timezone.utc).isoformat(),
+        "ayanamsa_model": "lahiri_linear_approx_j2000",
+        "node_model": "linear_mean_lunar_node_j2000",
+        "transits": transits,
+        "accuracy_status": "approximate_sidereal_transits_not_tradition_certified",
+    }
+
+
+def calculate_transit_range(start: datetime, end: datetime, step_days: int = 1,
+                            ephemeris_path: str | None = None) -> dict:
+    """Return bounded transit snapshots at a fixed UTC-day interval.
+
+    The default path uses the dependency-free low-precision ephemeris. When a
+    local ephemeris path is explicitly supplied, each snapshot uses DE440s.
+    No ephemeris download is attempted by this function.
+    """
+    for label, moment in (("start", start), ("end", end)):
+        if not isinstance(moment, datetime) or moment.tzinfo is None or moment.utcoffset() is None:
+            raise ValueError(f"{label} must be a timezone-aware datetime")
+    if isinstance(step_days, bool) or not isinstance(step_days, int) or not 1 <= step_days <= 365:
+        raise ValueError("step_days must be an integer between 1 and 365")
+    start_utc = start.astimezone(timezone.utc)
+    end_utc = end.astimezone(timezone.utc)
+    if end_utc < start_utc:
+        raise ValueError("end must be at or after start")
+    span_days = (end_utc - start_utc).total_seconds() / 86400.0
+    if span_days > 3660:
+        raise ValueError("transit range cannot exceed 10 years")
+    moments = []
+    cursor = start_utc
+    step = timedelta(days=step_days)
+    while cursor <= end_utc:
+        moments.append(cursor)
+        cursor += step
+    if moments[-1] != end_utc:
+        moments.append(end_utc)
+    if len(moments) > 3662:
+        raise ValueError("transit range produces too many snapshots")
+    snapshots = []
+    for utc_moment in moments:
+        local_moment = utc_moment.astimezone(start.tzinfo)
+        if ephemeris_path:
+            from precision_ephemeris import calculate_tropical_longitudes
+            tropical = calculate_tropical_longitudes(local_moment, ephemeris_path)
+        else:
+            tropical = tropical_longitudes(local_moment)
+        snapshots.append(calculate_graha_gochar(local_moment, tropical))
+    return {
+        "start_local": start.isoformat(),
+        "end_local": end.isoformat(),
+        "step_days": step_days,
+        "snapshot_count": len(snapshots),
+        "engine": "jpl_de440s" if ephemeris_path else "free_low_precision",
+        "snapshots": snapshots,
+    }
 
 def divisional_sign(longitude: float, division: int, method: str | None = None) -> str:
     """Map a sidereal longitude to its Parashari varga sign."""
