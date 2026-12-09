@@ -47,7 +47,9 @@ def planetary_dignity(planet: str, sign: str) -> dict:
     rules = PLANETARY_DIGNITIES.get(planet)
     if rules is None:
         return {"status": "not_assigned", "rule_scope": "classical_seven_planets_only"}
-    if sign == rules["exaltation"]:
+    if sign == rules["exaltation"] and sign in rules["own"]:
+        status = "exalted_and_own_sign"
+    elif sign == rules["exaltation"]:
         status = "exalted_sign"
     elif sign == rules["debilitation"]:
         status = "debilitated_sign"
