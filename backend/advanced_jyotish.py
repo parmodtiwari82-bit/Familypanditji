@@ -110,6 +110,11 @@ def navamsa_sign(longitude: float) -> str:
     return divisional_sign(longitude, 9, "navamsa")
 
 
+def _add_elapsed_days(moment: datetime, days: float) -> datetime:
+    """Add an elapsed duration in UTC, then express the result in birth timezone."""
+    return (moment.astimezone(timezone.utc) + timedelta(days=days)).astimezone(moment.tzinfo)
+
+
 def _period_record(lord: str, start: datetime, end: datetime, duration_years: float, birth: datetime) -> dict:
     return {
         "lord": lord,
@@ -130,7 +135,7 @@ def _subperiods(start: datetime, parent_lord: str, parent_years: float,
         lord = DASHA_LORDS[(first_index + offset) % 9]
         years = parent_years * DASHA_YEARS[lord] / DASHA_TOTAL
         end = (parent_end if offset == 8 and parent_end is not None
-               else cursor + timedelta(days=years * YEAR_DAYS))
+               else _add_elapsed_days(cursor, years * YEAR_DAYS))
         item = _period_record(lord, cursor, end, years, birth)
         if depth == 1:
             item["pratyantardashas"] = _subperiods(cursor, lord, years, birth, 2, parent_end=end)
@@ -154,15 +159,15 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
     first_lord = DASHA_LORDS[lord_index]
     first_balance = DASHA_YEARS[first_lord] * (1.0 - progress)
     elapsed_first_years = DASHA_YEARS[first_lord] - first_balance
-    first_md_origin = local_birth - timedelta(days=elapsed_first_years * YEAR_DAYS)
+    first_md_origin = _add_elapsed_days(local_birth, -elapsed_first_years * YEAR_DAYS)
     cursor = local_birth
     periods = []
     for offset in range(9):
         lord = DASHA_LORDS[(lord_index + offset) % 9]
         years = first_balance if offset == 0 else float(DASHA_YEARS[lord])
         md_origin = first_md_origin if offset == 0 else cursor
-        full_md_end = md_origin + timedelta(days=float(DASHA_YEARS[lord]) * YEAR_DAYS)
-        md_end = full_md_end if offset == 0 else cursor + timedelta(days=years * YEAR_DAYS)
+        full_md_end = _add_elapsed_days(md_origin, float(DASHA_YEARS[lord]) * YEAR_DAYS)
+        md_end = full_md_end if offset == 0 else _add_elapsed_days(cursor, years * YEAR_DAYS)
         period = {
             "lord": lord,
             # start/end describe the remaining period from birth for the first
