@@ -222,6 +222,12 @@ def sign_name(lon: float) -> str:
 def nakshatra_name(lon: float) -> str:
     return NAKSHATRAS[int(norm(lon)/(360/27))]
 
+
+def nakshatra_pada(lon: float) -> int:
+    """Return the 1–4 pada number within the longitude's nakshatra."""
+    value = norm(lon)
+    return min(4, int((value % (360.0 / 27.0)) / (360.0 / 108.0)) + 1)
+
 def solar_event(day: date, latitude: float, longitude: float, sunrise: bool) -> str | None:
     """Return a NOAA-approximate sunrise/sunset instant as an ISO UTC timestamp."""
     if not isinstance(day, date) or isinstance(day, datetime):
@@ -387,10 +393,13 @@ def calculate_kundli(local_dt: datetime, latitude: float, longitude: float,
         planet_sign_index = int(norm(value) // 30)
         house_number = ((planet_sign_index - lagna_sign_index) % 12) + 1
         planets[name] = {
-            "longitude_degrees": round(value, 4),
+            "longitude_degrees": round(value, 6),
             "rashi": sign_name(value),
+            "degree_within_sign": round(norm(value) % 30.0, 6),
             "nakshatra": nakshatra_name(value),
+            "nakshatra_pada": nakshatra_pada(value),
             "house": house_number,
+            "motion_status": "not_calculated_by_current_position_only_ephemeris",
         }
         houses[house_number - 1]["planets"].append(name)
     return {
@@ -405,7 +414,13 @@ def calculate_kundli(local_dt: datetime, latitude: float, longitude: float,
         },
         "birth_datetime_utc": local_dt.astimezone(timezone.utc).isoformat(),
         "coordinate_reference": "WGS84_geodetic_latitude_longitude",
-        "lagna": {"longitude_degrees": round(asc_sidereal,4), "rashi": sign_name(asc_sidereal)},
+        "lagna": {
+            "longitude_degrees": round(asc_sidereal, 6),
+            "rashi": sign_name(asc_sidereal),
+            "degree_within_sign": round(norm(asc_sidereal) % 30.0, 6),
+            "nakshatra": nakshatra_name(asc_sidereal),
+            "nakshatra_pada": nakshatra_pada(asc_sidereal),
+        },
         "planets": planets,
         "houses": houses,
         "house_system": ("whole_sign_from_skyfield_GAST_and_IAU2006_mean_obliquity" if ascendant_tropical_override is not None else "whole_sign_from_approximate_GMST_and_IAU2006_mean_obliquity_ascendant"),
