@@ -1011,7 +1011,7 @@ def resolve_astronomy_engine(moment: datetime, requested: str) -> tuple[dict[str
         if not skyfield_available:
             missing.append("Skyfield dependency")
         return None, {
-            "id": "free_approximate", "status": "approximate",
+            "id": "free_approximate", "status": "approximate", "requested_mode": requested,
             "fallback_reason": "JPL unavailable: " + ", ".join(missing) if missing else None,
             "planetary_positions": "dependency_free_low_precision_orbital_approximation",
             "ayanamsa": ayanamsa_metadata(), "nodes": mean_node_metadata(),
@@ -1021,13 +1021,25 @@ def resolve_astronomy_engine(moment: datetime, requested: str) -> tuple[dict[str
     try:
         tropical = calculate_tropical_longitudes(moment, JPL_EPHEMERIS_PATH)
     except (FileNotFoundError, RuntimeError, ValueError) as exc:
+        if requested == "auto":
+            return None, {
+                "id": "free_approximate",
+                "status": "approximate",
+                "requested_mode": requested,
+                "fallback_reason": f"JPL initialization failed: {exc}",
+                "planetary_positions": "dependency_free_low_precision_orbital_approximation",
+                "ayanamsa": ayanamsa_metadata(),
+                "nodes": mean_node_metadata(),
+                "sunrise_sunset": "NOAA_simplified_approximation",
+                "note_hi": "JPL गणना शुरू नहीं हो सकी; auto मोड ने स्पष्ट रूप से निम्न-सटीकता अनुमान पर fallback किया।",
+            }
         raise HTTPException(status_code=503, detail=f"JPL engine unavailable: {exc}") from exc
     except Exception as exc:
         raise HTTPException(status_code=503, detail=f"JPL engine calculation failed safely: {exc}") from exc
     rahu, ketu = mean_node_longitudes(moment)
     tropical.update({"Rahu": rahu, "Ketu": ketu})
     return tropical, {
-        "id": "jpl_de440s_skyfield", "status": "astronomy_ephemeris_enabled_not_vedic_certified",
+        "id": "jpl_de440s_skyfield", "status": "astronomy_ephemeris_enabled_not_vedic_certified", "requested_mode": requested,
         "ephemeris": "NASA/JPL DE440s", "planetary_positions": "geocentric_apparent_tropical_longitudes",
         "ayanamsa": ayanamsa_metadata(), "nodes": mean_node_metadata(),
         "sunrise_sunset": "JPL_DE440s_apparent_solar_altitude_standard_horizon_minus_0.833_degrees",
@@ -1048,8 +1060,16 @@ def resolve_ascendant(moment: datetime, latitude: float, longitude: float,
     try:
         return calculate_tropical_ascendant(moment, latitude, longitude, JPL_EPHEMERIS_PATH)
     except (FileNotFoundError, RuntimeError, ValueError) as exc:
+        if engine_info.get("requested_mode") == "auto":
+            engine_info["ascendant_fallback"] = f"approximate_GMST_IAU2006_mean_obliquity: {exc}"
+            engine_info["status"] = "mixed_jpl_planets_approximate_ascendant_not_vedic_certified"
+            return None
         raise HTTPException(status_code=503, detail=f"JPL ascendant calculation unavailable: {exc}") from exc
     except Exception as exc:
+        if engine_info.get("requested_mode") == "auto":
+            engine_info["ascendant_fallback"] = f"approximate_GMST_IAU2006_mean_obliquity: {exc}"
+            engine_info["status"] = "mixed_jpl_planets_approximate_ascendant_not_vedic_certified"
+            return None
         raise HTTPException(status_code=503, detail=f"JPL ascendant calculation failed safely: {exc}") from exc
 
 def build_complete_kundali(local_dt: datetime, latitude: float, longitude: float,
