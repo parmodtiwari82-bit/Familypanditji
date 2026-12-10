@@ -150,7 +150,8 @@ def _subperiods(start: datetime, parent_lord: str, parent_years: float,
     return result
 
 
-def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float) -> dict:
+def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float,
+                          uses_supplied_ephemeris: bool = False) -> dict:
     """Build Mahadasha, Antardasha and Pratyantardasha dates from the birth Moon."""
     if not isinstance(local_birth, datetime):
         raise ValueError("birth datetime must be a datetime instance")
@@ -209,7 +210,7 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
         "birth_period": birth_md["lord"],
         "birth_antardasha": birth_ad["lord"],
         "birth_pratyantardasha": birth_pd["lord"],
-        "calculation": "approximate_dates_from_low_precision_moon_longitude",
+        "calculation": ("vimshottari_dates_from_supplied_ephemeris_moon_longitude_with_approximate_lahiri_ayanamsa" if uses_supplied_ephemeris else "vimshottari_dates_from_low_precision_moon_longitude"),
     }
 
 
@@ -540,7 +541,7 @@ def calculate_advanced_jyotish(local_birth: datetime, latitude: float, longitude
             if planet in sidereal
         },
         "relationship_scope": "natural_seven_planet_friendship_only; temporary_relationships_not_calculated",
-        "vimshottari": calculate_vimshottari(local_birth, sidereal["Moon"]),
+        "vimshottari": calculate_vimshottari(local_birth, sidereal["Moon"], uses_supplied_ephemeris=uses_supplied_ephemeris),
         "calculation": (
             "advanced_derivations_from_supplied_ephemeris_with_approximate_lahiri"
             if uses_supplied_ephemeris
