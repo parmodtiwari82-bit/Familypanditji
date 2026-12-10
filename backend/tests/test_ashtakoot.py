@@ -76,13 +76,13 @@ if __name__ == "__main__":
 def test_navamsa_sign_mapping_for_all_sign_modalities():
     from advanced_jyotish import divisional_sign
     expected_starts = {
-        0: "Mesha", 1: "Makara", 2: "Tula",
-        3: "Karka", 4: "Mesha", 5: "Kumbha",
-        6: "Tula", 7: "Mithuna", 8: "Meena",
-        9: "Makara", 10: "Kanya", 11: "Vrischika",
+        0: "मेष", 1: "मकर", 2: "तुला",
+        3: "कर्क", 4: "मेष", 5: "मकर",
+        6: "तुला", 7: "कर्क", 8: "मेष",
+        9: "मकर", 10: "तुला", 11: "कर्क",
     }
     for rashi, expected in expected_starts.items():
         assert divisional_sign(rashi * 30.0 + 0.001, 9, "navamsa") == expected
-    assert divisional_sign(0.0, 9, "navamsa") == "Mesha"
-    assert divisional_sign(30.0, 9, "navamsa") == "Makara"
-    assert divisional_sign(60.0, 9, "navamsa") == "Tula"
+    assert divisional_sign(0.0, 9, "navamsa") == "मेष"
+    assert divisional_sign(30.0, 9, "navamsa") == "मकर"
+    assert divisional_sign(60.0, 9, "navamsa") == "तुला"
