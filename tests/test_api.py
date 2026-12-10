@@ -1923,3 +1923,41 @@ def test_openai_provider_still_requires_api_key():
     with pytest.raises(ValueError, match="AI_API_KEY"):
         validate_ai_provider_config("openai", "", "gpt-model", "development", "https://api.openai.com/v1")
     validate_ai_provider_config("openai", "test-key", "gpt-model", "development", "https://api.openai.com/v1")
+
+
+def test_kundli_match_api_returns_eight_koots_and_does_not_store_birth_data(monkeypatch):
+    import main as backend_main
+    from ashtakoot import NatalMoon
+
+    fixtures = iter([
+        (NatalMoon(4, 9, lagna_rashi=0, navamsa_rashi=3, nakshatra_pada=2),
+         {"moon_rashi": "सिंह", "moon_nakshatra": "मघा", "engine": {"id": "fixture"}}),
+        (NatalMoon(0, 1, lagna_rashi=1, navamsa_rashi=4, nakshatra_pada=1),
+         {"moon_rashi": "मेष", "moon_nakshatra": "भरणी", "engine": {"id": "fixture"}}),
+    ])
+    monkeypatch.setattr(backend_main, "_natal_moon_for_matching", lambda payload: next(fixtures))
+    person = {
+        "birth_date": "1982-01-01", "birth_time": "00:30",
+        "latitude": 26.4499, "longitude": 80.3319,
+        "timezone": "Asia/Kolkata", "engine": "approximate",
+    }
+    response = client.post("/api/kundli/match", json={"groom": person, "bride": person})
+    assert response.status_code == 200
+    payload = response.json()
+    assert len(payload["koots"]) == 8
+    assert payload["max_score"] == 36
+    assert payload["total_score"] == sum(item["score"] for item in payload["koots"])
+    assert payload["groom"]["moon_nakshatra"] == "मघा"
+    assert payload["bride"]["moon_nakshatra"] == "भरणी"
+    assert payload["data_retention"] == "not_stored_by_this_endpoint"
+    assert payload["calculation_status"] == "computed_from_local_chart_engine_not_vedic_certified"
+
+
+def test_kundli_match_api_rejects_invalid_birth_details():
+    person = {
+        "birth_date": "not-a-date", "birth_time": "00:30",
+        "latitude": 26.4499, "longitude": 80.3319,
+        "timezone": "Asia/Kolkata", "engine": "approximate",
+    }
+    response = client.post("/api/kundli/match", json={"groom": person, "bride": person})
+    assert response.status_code == 422
