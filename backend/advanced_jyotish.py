@@ -141,6 +141,11 @@ def divisional_sign(longitude: float, division: int, method: str) -> str:
         target = (rashi + part) % 12 if rashi % 2 == 0 else (rashi + 8 + part) % 12
     elif method == "dwadasamsa":
         target = (rashi + part) % 12
+    elif method == "navamsa":
+        # Movable signs start from themselves, fixed signs from the 9th,
+        # and dual signs from the 5th; each pada spans 3°20'.
+        start = rashi if rashi % 3 == 0 else (rashi + 8) % 12 if rashi % 3 == 1 else (rashi + 4) % 12
+        target = (start + part) % 12
     else:
         raise ValueError("unsupported varga method")
     return SIGNS[target]
