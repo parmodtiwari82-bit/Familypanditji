@@ -128,8 +128,14 @@ jobs:
               headers={"Content-Type": "application/json"},
               method="POST",
           )
-          with urlopen(match_request, timeout=30) as response:
-              match = json.load(response)
+          try:
+              with urlopen(match_request, timeout=30) as response:
+                  match = json.load(response)
+          except HTTPError as error:
+              print("Ashtakoota API HTTP error:", error.code, error.read().decode("utf-8", "replace"))
+              print("Container application logs:")
+              subprocess.run(["docker", "logs", "ai-family-pandit-ji-ci"], check=False)
+              raise
           assert len(match["koots"]) == 8, match
           assert match["max_score"] == 36.0, match
           assert match["total_score"] == 36.0, match
