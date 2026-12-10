@@ -1,5 +1,5 @@
 import unittest
-from backend.ashtakoot import NatalMoon, calculate_ashtakoot
+from ashtakoot import NatalMoon, calculate_ashtakoot
 
 class AshtakootTests(unittest.TestCase):
     def test_identical_moon_positions_score_36(self):
