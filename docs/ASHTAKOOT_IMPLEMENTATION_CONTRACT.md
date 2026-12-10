@@ -1,6 +1,6 @@
 # Ashtakoota Guna Milan — implementation contract
 
-Status: specification only; this document does not claim that a scoring engine or API is implemented.
+Status: initial offline scoring core and unit-test suite added on the feature branch. API integration, full regression execution and chart-to-chart end-to-end validation remain pending.
 
 ## Scope
 
