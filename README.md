@@ -125,11 +125,12 @@ The `GET /api/trust/status` endpoint reports whether the optional AI provider is
 
 ## Panchang, Jyotish and Pandit directory foundations
 
-- `GET /api/panchang/overview` is an educational explanation only; it does not calculate a live Panchang or muhurta.
-- `GET /api/jyotish/guide` documents the consent-based birth details required by a future chart engine. No kundli or prediction calculations are performed.
-- `GET /api/pandits` reads the verified-first directory catalogue. It currently returns an empty list and does not accept bookings. No sample or fictional pandit profiles are displayed.
-- Directory verification, secure birth-data handling, a validated ephemeris/calculation engine, and expert review are prerequisites before these become live services.
-
+- `GET /api/panchang/overview` provides an educational explanation of the five Panchang limbs.
+- `GET /api/panchang/calculate` calculates Panchang fields for a supplied date and location; accuracy depends on the selected astronomy engine and the explicitly disclosed Vedic convention limitations.
+- `POST /api/kundli/calculate` and `POST /api/jyotish/advanced` calculate preliminary D1, configured divisional charts and Vimshottari periods. The Kundali Engine v1 implementation and automated validation are documented in `docs/KUNDALI_TEST_REPORT.md`; the API continues to report `certified_vedic_engine: false`.
+- `GET /api/astronomy/status` reports whether the optional JPL DE440s/Skyfield path is available and identifies the selected engine's limitations. The dependency-free path is low precision.
+- `GET /api/pandits` returns only records that have been explicitly verified by an authenticated platform admin. The repository currently provides application intake and a private review queue, not a complete booking lifecycle; do not imply that bookings are available.
+- These calculation endpoints do not persist birth details. City quick-fill presets are approximate city-centre coordinates and should be refined to the actual birth location.
 
 ## Daily Sadhana and Sankalp
 

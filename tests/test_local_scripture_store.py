@@ -53,6 +53,27 @@ def test_bhagavad_gita_is_stored_as_a_complete_local_verse_collection():
     }
     assert len(local_text_by_location) == 701
 
+    # Pin the chapter/verse distribution of this exact upstream artefact.
+    # This guards against a valid-length file that silently drops or duplicates
+    # verses in one chapter while retaining the overall 701-record count.
+    expected_chapter_counts = {
+        1: 47, 2: 72, 3: 43, 4: 42, 5: 29, 6: 47,
+        7: 30, 8: 28, 9: 34, 10: 42, 11: 55, 12: 20,
+        13: 35, 14: 27, 15: 20, 16: 24, 17: 28, 18: 78,
+    }
+    actual_chapter_counts = {}
+    for chapter, _verse in local_text_by_location:
+        actual_chapter_counts[chapter] = actual_chapter_counts.get(chapter, 0) + 1
+    assert actual_chapter_counts == expected_chapter_counts
+    for chapter, expected_count in expected_chapter_counts.items():
+        verse_numbers = sorted(
+            verse for (chapter_number, verse) in local_text_by_location
+            if chapter_number == chapter
+        )
+        assert verse_numbers == list(range(1, expected_count + 1)), (
+            f"Chapter {chapter} has missing, duplicated or non-contiguous verse numbers"
+        )
+
     for passage in indexed_passages:
         chapter, verse = map(int, passage["passage_id"].removeprefix("bg-").split("-"))
         assert local_text_by_location[(chapter, verse)] == passage["text_original"]
