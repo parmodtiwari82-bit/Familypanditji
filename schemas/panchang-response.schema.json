@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Family Pandit Ji Panchang Response",
+  "type": "object",
+  "required": ["date", "weekday", "vara", "tithi", "nakshatra", "yoga", "karana", "panchang_limbs", "latitude", "longitude", "timezone", "engine"],
+  "properties": {
+    "date": {"type": "string", "format": "date"},
+    "panchang_day_date": {"type": "string", "format": "date"},
+    "weekday": {"type": "string"},
+    "vara": {"type": "string"},
+    "tithi": {"type": "string"},
+    "tithi_number": {"type": "integer", "minimum": 1, "maximum": 30},
+    "nakshatra": {"type": "string"},
+    "yoga": {"type": "string"},
+    "karana": {"type": "string"},
+    "panchang_limbs": {
+      "type": "object",
+      "required": ["tithi", "vara", "nakshatra", "yoga", "karana"],
+      "properties": {
+        "tithi": {"type": "string"},
+        "vara": {"type": "string"},
+        "nakshatra": {"type": "string"},
+        "yoga": {"type": "string"},
+        "karana": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "day_boundary": {"type": "object"},
+    "reference_time_type": {"type": "string"},
+    "sunrise": {"type": ["string", "null"], "format": "date-time"},
+    "sunset": {"type": ["string", "null"], "format": "date-time"},
+    "limb_ends_at": {"type": ["object", "null"]},
+    "latitude": {"type": "number", "minimum": -90, "maximum": 90},
+    "longitude": {"type": "number", "minimum": -180, "maximum": 180},
+    "timezone": {"type": "string"},
+    "engine": {"type": "object"},
+    "ayanamsa_model": {"type": "object"},
+    "node_model": {"type": "object"},
+    "transition_times_status": {"type": "string"},
+    "sunrise_sunset_status": {"type": "string"},
+    "accuracy_note_hi": {"type": "string"}
+  },
+  "additionalProperties": true
+}

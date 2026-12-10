@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://familypanditji.example/schemas/kundali-engine-response.schema.json",
+  "title": "Family Pandit Ji Unified Kundali Response",
+  "description": "D1, Shodashvarga, Vimshottari, birth Panchang and calculation provenance. Accuracy is engine- and convention-dependent.",
+  "type": "object",
+  "required": [
+    "birth_datetime_local",
+    "birth_datetime_utc",
+    "latitude",
+    "longitude",
+    "lagna",
+    "planets",
+    "houses",
+    "ayanamsa_model",
+    "node_model",
+    "divisional_charts",
+    "vimshottari",
+    "panchang_at_birth",
+    "engine",
+    "data_retention"
+  ],
+  "properties": {
+    "birth_datetime_local": {"type": "string", "format": "date-time"},
+    "birth_datetime_utc": {"type": "string", "format": "date-time"},
+    "latitude": {"type": "number", "minimum": -90, "maximum": 90},
+    "longitude": {"type": "number", "minimum": -180, "maximum": 180},
+    "timezone": {"type": "string"},
+    "coordinate_reference": {"const": "WGS84_geodetic_latitude_longitude"},
+    "lagna": {
+      "type": "object",
+      "required": ["longitude_degrees", "rashi", "degree_within_sign", "nakshatra", "nakshatra_pada"],
+      "properties": {
+        "longitude_degrees": {"type": "number", "minimum": 0, "maximum": 360},
+        "rashi": {"type": "string"},
+        "degree_within_sign": {"type": "number", "minimum": 0, "maximum": 30},
+        "nakshatra": {"type": "string"},
+        "nakshatra_pada": {"type": "integer", "minimum": 1, "maximum": 4}
+      },
+      "additionalProperties": true
+    },
+    "planets": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["longitude_degrees", "rashi", "degree_within_sign", "nakshatra", "nakshatra_pada", "house", "motion_status"],
+        "properties": {
+          "longitude_degrees": {"type": "number", "minimum": 0, "exclusiveMaximum": 360},
+          "rashi": {"type": "string"},
+          "degree_within_sign": {"type": "number", "minimum": 0, "exclusiveMaximum": 30},
+          "nakshatra": {"type": "string"},
+          "nakshatra_pada": {"type": "integer", "minimum": 1, "maximum": 4},
+          "house": {"type": "integer", "minimum": 1, "maximum": 12},
+          "motion_status": {"type": "string"}
+        },
+        "additionalProperties": true
+      }
+    },
+    "houses": {
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "required": ["number", "rashi", "planets"],
+        "properties": {
+          "number": {"type": "integer", "minimum": 1, "maximum": 12},
+          "rashi": {"type": "string"},
+          "planets": {"type": "array", "items": {"type": "string"}}
+        },
+        "additionalProperties": true
+      }
+    },
+    "ayanamsa_model": {"type": "object"},
+    "node_model": {"type": "object"},
+    "obliquity_model": {"type": "object"},
+    "house_system": {"type": "string"},
+    "ascendant_calculation": {"type": "string"},
+    "d1_rashi_chart": {"type": "object"},
+    "navamsa_d9": {"type": "object"},
+    "divisional_charts": {
+      "type": "object",
+      "required": [
+        "d1_rashi", "d2_hora", "d3_drekkana", "d4_chaturthamsa",
+        "d7_saptamsa", "d9_navamsa", "d10_dashamsa", "d12_dwadasamsa",
+        "d16_shodashamsa", "d20_vimshamsa", "d24_siddhamsa",
+        "d27_bhamsa", "d30_trimsamsa", "d40_khavedamsa",
+        "d45_akshavedamsa", "d60_shashtiamsa"
+      ],
+      "additionalProperties": {"type": "object"}
+    },
+    "varga_metadata": {"type": "object"},
+    "vimshottari": {"type": "object"},
+    "planetary_dignities": {"type": "object"},
+    "natural_relationships": {"type": "object"},
+    "relationship_scope": {"type": "string"},
+    "panchang_at_birth": {"type": "object"},
+    "engine": {"type": "object"},
+    "calculation": {"type": "string"},
+    "accuracy_note_hi": {"type": "string"},
+    "data_retention": {"const": "not_stored_by_this_endpoint"}
+  },
+  "additionalProperties": true
+}

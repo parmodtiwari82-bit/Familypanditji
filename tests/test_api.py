@@ -860,13 +860,77 @@ def test_free_kundli_calculation_returns_nine_planets_and_no_storage_claim():
     assert len(data["planets"]) == 9
     assert data["data_retention"] == "not_stored_by_this_endpoint"
     assert data["calculation"] == "free_low_precision_orbital_approximation"
-    assert data["house_system"] == "whole_sign_from_approximate_ascendant"
+    assert data["house_system"] == "whole_sign_from_approximate_GMST_and_IAU2006_mean_obliquity_ascendant"
 
 
 def test_free_kundli_rejects_invalid_birth_input():
     response = client.post("/api/kundli/calculate", json={
         "birth_date": "10/12/1990", "birth_time": "25:61",
         "latitude": 26.4, "longitude": 80.3, "timezone": "Asia/Kolkata",
+    })
+    assert response.status_code == 422
+
+
+def test_daily_panchang_defaults_to_local_sunrise(monkeypatch):
+    import main
+    captured = {}
+
+    def fake_day(local_date, timezone_name, latitude, longitude, **kwargs):
+        captured["kwargs"] = kwargs
+        return {
+            "date": local_date.isoformat(),
+            "weekday": "बुधवार",
+            "vara": "बुधवार",
+            "tithi": "शुक्ल प्रतिपदा",
+            "nakshatra": "अश्विनी",
+            "yoga": "विष्कम्भ",
+            "karana": "किंस्तुघ्न",
+            "panchang_limbs": {"tithi": "शुक्ल प्रतिपदा", "vara": "बुधवार", "nakshatra": "अश्विनी", "yoga": "विष्कम्भ", "karana": "किंस्तुघ्न"},
+            "day_boundary": {"rule": "local_sunrise", "status": "noaa_approximate_local_sunrise", "reference_instant": "2026-12-09T06:20:00+05:30"},
+        }
+
+    monkeypatch.setattr(main, "calculate_panchang_day", fake_day)
+    response = client.get("/api/panchang/calculate", params={
+        "date": "2026-12-09", "latitude": 26.45, "longitude": 80.33,
+        "timezone_name": "Asia/Kolkata", "engine": "approximate",
+    })
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["reference_time_type"] == "local_sunrise"
+    assert payload["day_boundary"]["rule"] == "local_sunrise"
+    assert "sunrise_local_override" not in captured["kwargs"]
+
+
+def test_transit_api_returns_sidereal_gochar_snapshots():
+    response = client.post("/api/jyotish/transits", json={
+        "start_date": "2026-12-09", "start_time": "00:00",
+        "end_date": "2026-12-11", "end_time": "00:00",
+        "timezone": "Asia/Kolkata", "step_days": 1, "engine": "approximate",
+        "natal_lagna_sidereal_longitude": 0.0,
+        "natal_moon_sidereal_longitude": 180.0,
+    })
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["snapshot_count"] == 3
+    assert {"Sun", "Moon", "Rahu", "Ketu"} <= set(payload["snapshots"][0]["transits"])
+    assert payload["data_retention"] == "not_stored_by_this_endpoint"
+
+
+def test_kundali_panchang_and_transit_json_schemas_are_parseable_and_complete():
+    import json
+    root = Path(__file__).resolve().parents[1]
+    kundali = json.loads((root / "schemas/kundali-engine-response.schema.json").read_text(encoding="utf-8"))
+    panchang = json.loads((root / "schemas/panchang-response.schema.json").read_text(encoding="utf-8"))
+    transit = json.loads((root / "schemas/transit-range-request.schema.json").read_text(encoding="utf-8"))
+    assert len(kundali["properties"]["divisional_charts"]["required"]) == 16
+    assert set(panchang["properties"]["panchang_limbs"]["required"]) == {"tithi", "vara", "nakshatra", "yoga", "karana"}
+    assert transit["properties"]["engine"]["enum"] == ["auto", "approximate", "jpl"]
+
+
+def test_transit_api_rejects_reversed_date_range():
+    response = client.post("/api/jyotish/transits", json={
+        "start_date": "2026-12-11", "end_date": "2026-12-09",
+        "timezone": "Asia/Kolkata", "step_days": 1, "engine": "approximate",
     })
     assert response.status_code == 422
 
@@ -923,7 +987,7 @@ def test_advanced_jyotish_returns_supported_divisional_charts():
     assert response.status_code == 200
     payload = response.json()
     charts = payload["divisional_charts"]
-    assert set(charts) == {"d2_hora", "d3_drekkana", "d7_saptamsa", "d10_dashamsa", "d12_dwadasamsa"}
+    assert set(charts) == {"d1_rashi", "d2_hora", "d3_drekkana", "d4_chaturthamsa", "d7_saptamsa", "d9_navamsa", "d10_dashamsa", "d12_dwadasamsa", "d16_shodashamsa", "d20_vimshamsa", "d24_siddhamsa", "d27_bhamsa", "d30_trimsamsa", "d40_khavedamsa", "d45_akshavedamsa", "d60_shashtiamsa"}
     for chart in charts.values():
         assert len(chart) == 10  # nine grahas plus Lagna
         assert all(item["rashi"] for item in chart.values())
@@ -1025,6 +1089,8 @@ def test_jpl_mode_uses_injected_ephemeris_positions_and_labels_remaining_approxi
         "Mars": 50.0, "Jupiter": 60.0, "Saturn": 70.0,
     })
     monkeypatch.setattr(main, "calculate_tropical_ascendant", lambda moment, lat, lon, path: 123.4)
+    monkeypatch.setattr(main, "calculate_sunrise_sunset", lambda moment, lat, lon, path: {"sunrise": "1990-12-10T06:00:00+05:30", "sunset": "1990-12-10T17:30:00+05:30"})
+    monkeypatch.setattr(main, "calculate_panchang_limb_transitions", lambda moment, path: {"tithi": None, "nakshatra": None, "yoga": None, "karana": None})
     response = client.post("/api/kundli/calculate", json={
         "birth_date": "1990-12-10", "birth_time": "00:40",
         "latitude": 26.45, "longitude": 80.33, "timezone": "Asia/Kolkata",
@@ -1033,9 +1099,9 @@ def test_jpl_mode_uses_injected_ephemeris_positions_and_labels_remaining_approxi
     assert response.status_code == 200
     payload = response.json()
     assert payload["engine"]["id"] == "jpl_de440s_skyfield"
-    assert payload["engine"]["ayanamsa"] == "approximate_Lahiri"
-    assert payload["ascendant_calculation"] == "Skyfield_apparent_GMST_plus_approximate_obliquity"
-    assert payload["house_system"] == "whole_sign_from_skyfield_apparent_sidereal_time_approximate_obliquity"
+    assert payload["engine"]["ayanamsa"]["status"] == "approximate_not_authoritative_lahiri"
+    assert payload["ascendant_calculation"] == "Skyfield_apparent_GAST_plus_IAU2006_mean_obliquity"
+    assert payload["house_system"] == "whole_sign_from_skyfield_GAST_and_IAU2006_mean_obliquity"
     assert payload["planets"]["Sun"]["longitude_degrees"] != 10.0
     assert "lagna_and_houses" in payload["engine"]
 
@@ -1552,6 +1618,8 @@ def test_jpl_kundli_and_advanced_endpoints_wire_ephemeris_and_ascendant(monkeypa
         backend_main, "resolve_ascendant",
         lambda moment, latitude, longitude, info: 45.0,
     )
+    monkeypatch.setattr(backend_main, "calculate_sunrise_sunset", lambda moment, lat, lon, path: {"sunrise": "2001-04-15T05:55:00+05:30", "sunset": "2001-04-15T18:30:00+05:30"})
+    monkeypatch.setattr(backend_main, "calculate_panchang_limb_transitions", lambda moment, path: {"tithi": None, "nakshatra": None, "yoga": None, "karana": None})
     payload = {
         "birth_date": "2001-04-15",
         "birth_time": "06:20",
@@ -1565,7 +1633,7 @@ def test_jpl_kundli_and_advanced_endpoints_wire_ephemeris_and_ascendant(monkeypa
     assert chart_response.status_code == 200
     chart = chart_response.json()
     assert chart["engine"]["id"] == "jpl_de440s_skyfield"
-    assert chart["ascendant_calculation"] == "Skyfield_apparent_GMST_plus_approximate_obliquity"
+    assert chart["ascendant_calculation"] == "Skyfield_apparent_GAST_plus_IAU2006_mean_obliquity"
     assert chart["lagna"]["longitude_degrees"] != 45.0
     assert {"Sun", "Moon", "Rahu", "Ketu"} <= set(chart["planets"])
     assert len(chart["houses"]) == 12

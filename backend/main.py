@@ -16,8 +16,8 @@ from fastapi import FastAPI, Header, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from vedic_calc import calculate_kundli, calculate_panchang, parse_local_datetime
-from advanced_jyotish import calculate_advanced_jyotish
+from vedic_calc import (ayanamsa_metadata, mean_node_metadata, calculate_kundli, calculate_panchang, calculate_panchang_day, parse_local_datetime)
+from advanced_jyotish import calculate_advanced_jyotish, calculate_transit_range
 from precision_ephemeris import calculate_tropical_longitudes, calculate_tropical_ascendant, calculate_sunrise_sunset, calculate_panchang_limb_transitions, mean_node_longitudes
 from pandit_directory import create_pending_profile, erase_unverified_application, get_profile_status, list_pending_profiles, list_verified_profiles, reject_pending_profile, suspend_profile, verify_profile
 from scripture_citations import load_and_resolve
@@ -194,6 +194,18 @@ class BirthChartRequest(BaseModel):
     longitude: float = Field(ge=-180, le=180)
     timezone: str = Field(default="Asia/Kolkata", min_length=3, max_length=64)
     engine: str = Field(default="auto", pattern="^(auto|approximate|jpl)$")
+
+
+class TransitRangeRequest(BaseModel):
+    start_date: str = Field(min_length=10, max_length=10)
+    start_time: str = Field(default="00:00", min_length=4, max_length=8)
+    end_date: str = Field(min_length=10, max_length=10)
+    end_time: str = Field(default="23:59", min_length=4, max_length=8)
+    timezone: str = Field(default="Asia/Kolkata", min_length=3, max_length=64)
+    step_days: int = Field(default=1, ge=1, le=365)
+    engine: str = Field(default="auto", pattern="^(auto|approximate|jpl)$")
+    natal_lagna_sidereal_longitude: float | None = Field(default=None, ge=0, le=360)
+    natal_moon_sidereal_longitude: float | None = Field(default=None, ge=0, le=360)
 
 
 class PanditProfileCreate(BaseModel):
@@ -999,28 +1011,42 @@ def resolve_astronomy_engine(moment: datetime, requested: str) -> tuple[dict[str
         if not skyfield_available:
             missing.append("Skyfield dependency")
         return None, {
-            "id": "free_approximate", "status": "approximate",
+            "id": "free_approximate", "status": "approximate", "requested_mode": requested,
             "fallback_reason": "JPL unavailable: " + ", ".join(missing) if missing else None,
             "planetary_positions": "dependency_free_low_precision_orbital_approximation",
-            "ayanamsa": "approximate_Lahiri", "nodes": "approximate_mean_nodes",
+            "ayanamsa": ayanamsa_metadata(), "nodes": mean_node_metadata(),
             "sunrise_sunset": "NOAA_simplified_approximation",
             "note_hi": "JPL ephemeris उपलब्ध/चयनित नहीं है; परिणाम प्रारंभिक अनुमान पर आधारित हैं।",
         }
     try:
         tropical = calculate_tropical_longitudes(moment, JPL_EPHEMERIS_PATH)
     except (FileNotFoundError, RuntimeError, ValueError) as exc:
+        if requested == "auto":
+            return None, {
+                "id": "free_approximate",
+                "status": "approximate",
+                "requested_mode": requested,
+                "fallback_reason": f"JPL initialization failed: {exc}",
+                "planetary_positions": "dependency_free_low_precision_orbital_approximation",
+                "ayanamsa": ayanamsa_metadata(),
+                "nodes": mean_node_metadata(),
+                "sunrise_sunset": "NOAA_simplified_approximation",
+                "note_hi": "JPL गणना शुरू नहीं हो सकी; auto मोड ने स्पष्ट रूप से निम्न-सटीकता अनुमान पर fallback किया।",
+            }
         raise HTTPException(status_code=503, detail=f"JPL engine unavailable: {exc}") from exc
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"JPL engine calculation failed safely: {exc}") from exc
     rahu, ketu = mean_node_longitudes(moment)
     tropical.update({"Rahu": rahu, "Ketu": ketu})
     return tropical, {
-        "id": "jpl_de440s_skyfield", "status": "astronomy_ephemeris_enabled_not_vedic_certified",
+        "id": "jpl_de440s_skyfield", "status": "astronomy_ephemeris_enabled_not_vedic_certified", "requested_mode": requested,
         "ephemeris": "NASA/JPL DE440s", "planetary_positions": "geocentric_apparent_tropical_longitudes",
-        "ayanamsa": "approximate_Lahiri", "nodes": "approximate_mean_Rahu_Ketu",
+        "ayanamsa": ayanamsa_metadata(), "nodes": mean_node_metadata(),
         "sunrise_sunset": "JPL_DE440s_apparent_solar_altitude_standard_horizon_minus_0.833_degrees",
         "panchang_transition_times": "JPL_DE440s_scan_and_binary_search_with_approximate_Lahiri_ayanamsa",
-        "lagna_and_houses": "Skyfield_apparent_GMST_plus_approximate_obliquity_whole_sign",
-        "limitations": ["approximate Lahiri ayanamsa", "mean Rahu/Ketu", "standard unobstructed horizon; local terrain/buildings are not modeled", "approximate obliquity in Skyfield ascendant and whole-sign houses", "regional Panchang conventions and Acharya validation pending"],
-        "note_hi": "ग्रहों के दीर्घांश JPL DE440s और लग्न का sidereal time Skyfield से है; अयनांश, obliquity, राहु-केतु और भाव-प्रणाली अभी अनुमानित हैं। स्थानीय पहाड़/इमारतें शामिल नहीं हैं। इसे प्रमाणित पंचांग/कुंडली न मानें।",
+        "lagna_and_houses": "Skyfield_apparent_GAST_plus_IAU2006_mean_obliquity_whole_sign",
+        "limitations": ["approximate Lahiri ayanamsa", "mean Rahu/Ketu", "standard unobstructed horizon; local terrain/buildings are not modeled", "IAU 2006 mean obliquity (nutation/true obliquity omitted) and whole-sign houses", "regional Panchang conventions and Acharya validation pending"],
+        "note_hi": "ग्रहों के दीर्घांश JPL DE440s और लग्न का sidereal time Skyfield से है; अयनांश व राहु-केतु अनुमानित हैं; लग्न में IAU 2006 mean obliquity और whole-sign भाव उपयोग होते हैं। स्थानीय पहाड़/इमारतें शामिल नहीं हैं। इसे प्रमाणित पंचांग/कुंडली न मानें।",
     }
 
 
@@ -1034,7 +1060,75 @@ def resolve_ascendant(moment: datetime, latitude: float, longitude: float,
     try:
         return calculate_tropical_ascendant(moment, latitude, longitude, JPL_EPHEMERIS_PATH)
     except (FileNotFoundError, RuntimeError, ValueError) as exc:
+        if engine_info.get("requested_mode") == "auto":
+            engine_info["ascendant_fallback"] = f"approximate_GMST_IAU2006_mean_obliquity: {exc}"
+            engine_info["lagna_and_houses"] = "approximate_GMST_plus_IAU2006_mean_obliquity_whole_sign"
+            engine_info["status"] = "mixed_jpl_planets_approximate_ascendant_not_vedic_certified"
+            engine_info["note_hi"] = "ग्रहों के लिए JPL DE440s, लेकिन लग्न के लिए approximate GMST fallback हुआ; परिणाम मिश्रित-सटीकता का है।"
+            return None
         raise HTTPException(status_code=503, detail=f"JPL ascendant calculation unavailable: {exc}") from exc
+    except Exception as exc:
+        if engine_info.get("requested_mode") == "auto":
+            engine_info["ascendant_fallback"] = f"approximate_GMST_IAU2006_mean_obliquity: {exc}"
+            engine_info["status"] = "mixed_jpl_planets_approximate_ascendant_not_vedic_certified"
+            return None
+        raise HTTPException(status_code=503, detail=f"JPL ascendant calculation failed safely: {exc}") from exc
+
+def build_complete_kundali(local_dt: datetime, latitude: float, longitude: float,
+                           tropical: dict[str, float] | None,
+                           engine_info: dict[str, Any],
+                           ascendant_tropical: float | None,
+                           timezone_name: str) -> dict:
+    """Build one complete birth-chart response from shared D1 and advanced modules."""
+    chart = calculate_kundli(
+        local_dt, latitude, longitude,
+        tropical_override=tropical,
+        ascendant_tropical_override=ascendant_tropical,
+    )
+    advanced = calculate_advanced_jyotish(
+        local_dt, latitude, longitude,
+        tropical_override=tropical,
+        ascendant_sidereal_override=chart["lagna"]["longitude_degrees"],
+    )
+    panchang = calculate_panchang(
+        local_dt, latitude, longitude, tropical_override=tropical
+    )
+    if engine_info.get("id") == "jpl_de440s_skyfield":
+        try:
+            panchang.update(calculate_sunrise_sunset(
+                local_dt, latitude, longitude, JPL_EPHEMERIS_PATH
+            ))
+            panchang["limb_ends_at"] = calculate_panchang_limb_transitions(
+                local_dt, JPL_EPHEMERIS_PATH
+            )
+        except (FileNotFoundError, RuntimeError, ValueError) as exc:
+            if engine_info.get("requested_mode") != "auto":
+                raise HTTPException(status_code=503, detail=f"JPL birth Panchang calculation unavailable: {exc}") from exc
+            engine_info["panchang_event_fallback_reason"] = str(exc)
+            panchang["limb_ends_at"] = None
+            panchang["transition_times_status"] = "unavailable_after_auto_fallback"
+            panchang["sunrise_sunset_status"] = "noaa_fallback_after_jpl_error"
+        else:
+            panchang["transition_times_status"] = "jpl_de440s_with_approximate_lahiri_conventions"
+            panchang["sunrise_sunset_status"] = "jpl_de440s_standard_horizon"
+    else:
+        panchang["sunrise_sunset_status"] = "noaa_simplified_approximation"
+    chart.update({
+        "timezone": timezone_name,
+        "engine": engine_info,
+        "d1_rashi_chart": advanced["divisional_charts"]["d1_rashi"],
+        "navamsa_d9": advanced["navamsa_d9"],
+        "divisional_charts": advanced["divisional_charts"],
+        "varga_metadata": advanced["varga_metadata"],
+        "vimshottari": advanced["vimshottari"],
+        "planetary_dignities": advanced["planetary_dignities"],
+        "natural_relationships": advanced["natural_relationships"],
+        "relationship_scope": advanced["relationship_scope"],
+        "panchang_at_birth": panchang,
+        "data_retention": "not_stored_by_this_endpoint",
+    })
+    return chart
+
 
 @app.get("/api/astronomy/status")
 def astronomy_status():
@@ -1044,6 +1138,7 @@ def astronomy_status():
         "jpl_ephemeris_configured": JPL_EPHEMERIS_PATH.is_file(),
         "skyfield_installed": importlib.util.find_spec("skyfield") is not None,
         "jpl_ready": JPL_EPHEMERIS_PATH.is_file() and importlib.util.find_spec("skyfield") is not None,
+        "jpl_readiness_scope": "prerequisites_present_only; kernel targets are validated during calculation",
         "ephemeris_file_size_bytes": JPL_EPHEMERIS_PATH.stat().st_size if JPL_EPHEMERIS_PATH.is_file() else None,
         "jpl_ephemeris_path_configured": bool(os.getenv("JPL_EPHEMERIS_PATH", "").strip()),
         "default_ephemeris_path": str(JPL_EPHEMERIS_PATH),
@@ -1052,80 +1147,194 @@ def astronomy_status():
         "jpl_unavailable_reasons": ([reason for condition, reason in [(not JPL_EPHEMERIS_PATH.is_file(), "local DE440s file missing"), (importlib.util.find_spec("skyfield") is None, "Skyfield dependency missing")] if condition]),
         "available_modes": ["auto", "approximate", "jpl"],
         "certified_vedic_engine": False,
-        "limitations": ["approximate Lahiri ayanamsa", "JPL-mode nakshatra/yoga transition boundaries also use approximate Lahiri ayanamsa", "mean Rahu/Ketu", "JPL sunrise/sunset uses standard unobstructed horizon only; local terrain/buildings are not modeled", "approximate ascendant and whole-sign houses", "regional Panchang and Acharya validation pending"],
+        "ayanamsa_model": ayanamsa_metadata(),
+        "limitations": ["approximate Lahiri ayanamsa", "JPL-mode nakshatra/yoga transition boundaries also use approximate Lahiri ayanamsa", "mean Rahu/Ketu", "JPL sunrise/sunset uses standard unobstructed horizon only; local terrain/buildings are not modeled", "mean-obliquity ascendant model and whole-sign houses", "regional Panchang and Acharya validation pending"],
     }
 
 
 @app.get("/api/panchang/calculate")
 def calculate_daily_panchang(
     date: str = Query(..., description="Local date YYYY-MM-DD"),
-    time: str = Query(default="12:00"),
+    time: str | None = Query(default=None, description="Optional local clock time; omitted means calculate at local sunrise"),
     latitude: float = Query(..., ge=-90, le=90),
     longitude: float = Query(..., ge=-180, le=180),
     timezone_name: str = Query(default="Asia/Kolkata"),
     engine: str = Query(default="auto", pattern="^(auto|approximate|jpl)$"),
 ):
-    """Calculate Panchang limbs with a reported ephemeris and convention scope."""
+    """Calculate the daily Panchang at local sunrise, or at an explicitly requested instant."""
     try:
-        local_dt = parse_local_datetime(date, time, timezone_name)
-        tropical, engine_info = resolve_astronomy_engine(local_dt, engine)
-        result = calculate_panchang(local_dt, latitude, longitude, tropical_override=tropical)
-        if tropical is not None:
-            try:
-                solar_events = calculate_sunrise_sunset(local_dt, latitude, longitude, JPL_EPHEMERIS_PATH)
-            except (FileNotFoundError, RuntimeError, ValueError) as exc:
-                raise HTTPException(status_code=503, detail=f"JPL sunrise/sunset unavailable: {exc}") from exc
-            result.update(solar_events)
-            try:
-                result["limb_ends_at"] = calculate_panchang_limb_transitions(local_dt, JPL_EPHEMERIS_PATH)
-            except (FileNotFoundError, RuntimeError, ValueError) as exc:
-                raise HTTPException(status_code=503, detail=f"JPL Panchang transition calculation unavailable: {exc}") from exc
-            result["transition_times_status"] = "jpl_de440s_with_approximate_lahiri_conventions"
-            result["sunrise_sunset_status"] = "jpl_de440s_standard_horizon"
+        local_noon = parse_local_datetime(date, "12:00", timezone_name)
+        if time is None:
+            jpl_candidate = (
+                engine == "jpl"
+                or (engine == "auto" and JPL_EPHEMERIS_PATH.is_file()
+                    and importlib.util.find_spec("skyfield") is not None)
+            )
+            if jpl_candidate:
+                try:
+                    solar_events = calculate_sunrise_sunset(
+                        local_noon, latitude, longitude, JPL_EPHEMERIS_PATH
+                    )
+                except (FileNotFoundError, RuntimeError, ValueError) as exc:
+                    if engine != "auto":
+                        raise HTTPException(status_code=503, detail=f"JPL sunrise/sunset unavailable: {exc}") from exc
+                    _unused, engine_info = resolve_astronomy_engine(local_noon, "approximate")
+                    engine_info["requested_mode"] = "auto"
+                    engine_info["fallback_reason"] = f"JPL sunrise/sunset unavailable: {exc}"
+                    result = calculate_panchang_day(
+                        local_noon.date(), timezone_name, latitude, longitude
+                    )
+                    result["sunrise_sunset_status"] = "noaa_fallback_after_jpl_error"
+                    result["reference_time_type"] = (
+                        "local_noon_fallback"
+                        if "no_sunrise" in result["day_boundary"]["status"]
+                        else "local_sunrise"
+                    )
+                else:
+                    reference_dt = (
+                        datetime.fromisoformat(solar_events["sunrise"])
+                        if solar_events.get("sunrise") else local_noon
+                    )
+                    tropical, engine_info = resolve_astronomy_engine(reference_dt, engine)
+                    result = calculate_panchang_day(
+                        local_noon.date(), timezone_name, latitude, longitude,
+                        tropical_override=tropical,
+                        sunrise_local_override=solar_events.get("sunrise"),
+                        use_provided_sunrise=True,
+                    )
+                    result.update(solar_events)
+                    try:
+                        result["limb_ends_at"] = calculate_panchang_limb_transitions(
+                            reference_dt, JPL_EPHEMERIS_PATH
+                        )
+                    except (FileNotFoundError, RuntimeError, ValueError) as exc:
+                        if engine != "auto":
+                            raise HTTPException(status_code=503, detail=f"JPL Panchang transition calculation unavailable: {exc}") from exc
+                        result["limb_ends_at"] = None
+                        engine_info["transition_fallback_reason"] = str(exc)
+                    result["transition_times_status"] = (
+                        "jpl_de440s_with_approximate_lahiri_conventions"
+                        if result.get("limb_ends_at") is not None
+                        else "transition_times_unavailable_after_auto_fallback"
+                    )
+                    result["sunrise_sunset_status"] = "jpl_de440s_standard_horizon"
+                    result["reference_time_type"] = (
+                        "local_noon_fallback"
+                        if not solar_events.get("sunrise") else "local_sunrise"
+                    )
+            else:
+                tropical, engine_info = resolve_astronomy_engine(local_noon, engine)
+                result = calculate_panchang_day(
+                    local_noon.date(), timezone_name, latitude, longitude,
+                    tropical_override=tropical,
+                )
+                result["sunrise_sunset_status"] = "noaa_simplified_approximation"
+                result["reference_time_type"] = (
+                    "local_noon_fallback"
+                    if "no_sunrise" in result["day_boundary"]["status"]
+                    else "local_sunrise"
+                )
         else:
-            result["sunrise_sunset_status"] = "noaa_simplified_approximation"
+            local_dt = parse_local_datetime(date, time, timezone_name)
+            tropical, engine_info = resolve_astronomy_engine(local_dt, engine)
+            result = calculate_panchang(local_dt, latitude, longitude, tropical_override=tropical)
+            result["reference_time_type"] = "requested_local_instant"
+            if tropical is not None:
+                try:
+                    solar_events = calculate_sunrise_sunset(
+                        local_dt, latitude, longitude, JPL_EPHEMERIS_PATH
+                    )
+                    transitions = calculate_panchang_limb_transitions(
+                        local_dt, JPL_EPHEMERIS_PATH
+                    )
+                except (FileNotFoundError, RuntimeError, ValueError) as exc:
+                    if engine != "auto":
+                        raise HTTPException(status_code=503, detail=f"JPL Panchang event calculation unavailable: {exc}") from exc
+                    engine_info["panchang_event_fallback_reason"] = str(exc)
+                    result["limb_ends_at"] = None
+                    result["transition_times_status"] = "unavailable_after_auto_fallback"
+                    result["sunrise_sunset_status"] = "noaa_fallback_after_jpl_error"
+                else:
+                    result.update(solar_events)
+                    result["limb_ends_at"] = transitions
+                    result["transition_times_status"] = "jpl_de440s_with_approximate_lahiri_conventions"
+                    result["sunrise_sunset_status"] = "jpl_de440s_standard_horizon"
+            else:
+                result["sunrise_sunset_status"] = "noaa_simplified_approximation"
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
-    result.update({"latitude": latitude, "longitude": longitude, "timezone": timezone_name, "engine": engine_info})
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Panchang calculation failed safely: {exc}") from exc
+    result.update({
+        "latitude": latitude, "longitude": longitude,
+        "timezone": timezone_name, "engine": engine_info,
+    })
     return result
 
 
 @app.post("/api/kundli/calculate")
 def calculate_birth_chart(payload: BirthChartRequest):
-    """Calculate a free, low-precision starter birth chart; no birth data is stored."""
+    """Calculate D1, Shodashvarga, Vimshottari and birth Panchang without storing birth data."""
     try:
         local_dt = parse_local_datetime(payload.birth_date, payload.birth_time, payload.timezone)
         tropical, engine_info = resolve_astronomy_engine(local_dt, payload.engine)
         ascendant = resolve_ascendant(local_dt, payload.latitude, payload.longitude, engine_info)
-        result = calculate_kundli(local_dt, payload.latitude, payload.longitude, tropical_override=tropical, ascendant_tropical_override=ascendant)
+        return build_complete_kundali(
+            local_dt, payload.latitude, payload.longitude,
+            tropical, engine_info, ascendant, payload.timezone,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
-    result["timezone"] = payload.timezone
-    result["engine"] = engine_info
-    result["data_retention"] = "not_stored_by_this_endpoint"
-    return result
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Kundali calculation failed safely: {exc}") from exc
 
 
 @app.post("/api/jyotish/advanced")
 def calculate_advanced_birth_chart(payload: BirthChartRequest):
-    """Calculate approximate D9 and Vimshottari foundations; birth data is not stored."""
+    """Return the same unified D1, Shodashvarga, Dasha and Panchang calculation payload."""
+    return calculate_birth_chart(payload)
+
+
+@app.post("/api/jyotish/transits")
+def calculate_transit_range_api(payload: TransitRangeRequest):
+    """Calculate bounded Graha Gochar snapshots for a local date/time range."""
     try:
-        local_dt = parse_local_datetime(payload.birth_date, payload.birth_time, payload.timezone)
-        tropical, engine_info = resolve_astronomy_engine(local_dt, payload.engine)
-        ascendant = resolve_ascendant(local_dt, payload.latitude, payload.longitude, engine_info)
-        kundli = calculate_kundli(local_dt, payload.latitude, payload.longitude, tropical_override=tropical, ascendant_tropical_override=ascendant)
-        result = calculate_advanced_jyotish(
-            local_dt, payload.latitude, payload.longitude,
-            tropical_override=tropical,
-            ascendant_sidereal_override=kundli["lagna"]["longitude_degrees"],
+        start = parse_local_datetime(payload.start_date, payload.start_time, payload.timezone)
+        end = parse_local_datetime(payload.end_date, payload.end_time, payload.timezone)
+        _start_positions, engine_info = resolve_astronomy_engine(start, payload.engine)
+        ephemeris_path = (
+            str(JPL_EPHEMERIS_PATH)
+            if engine_info.get("id") == "jpl_de440s_skyfield" else None
         )
-        result["lagna"] = kundli["lagna"]
-        result["house_system"] = kundli["house_system"]
-        result["ascendant_calculation"] = kundli["ascendant_calculation"]
+        try:
+            result = calculate_transit_range(
+                start, end, payload.step_days, ephemeris_path,
+                natal_lagna_sidereal_longitude=payload.natal_lagna_sidereal_longitude,
+                natal_moon_sidereal_longitude=payload.natal_moon_sidereal_longitude,
+            )
+        except Exception as exc:
+            if payload.engine != "auto" or ephemeris_path is None:
+                raise
+            result = calculate_transit_range(
+                start, end, payload.step_days, None,
+                natal_lagna_sidereal_longitude=payload.natal_lagna_sidereal_longitude,
+                natal_moon_sidereal_longitude=payload.natal_moon_sidereal_longitude,
+            )
+            _unused, engine_info = resolve_astronomy_engine(start, "approximate")
+            engine_info["requested_mode"] = "auto"
+            engine_info["fallback_reason"] = f"JPL transit range failed: {exc}"
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Transit calculation unavailable: {exc}") from exc
     result["timezone"] = payload.timezone
-    result["engine"] = engine_info
+    result["engine_info"] = engine_info
     result["data_retention"] = "not_stored_by_this_endpoint"
     return result
 

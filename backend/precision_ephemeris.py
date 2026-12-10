@@ -9,9 +9,9 @@ from __future__ import annotations
 
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from math import atan2, cos, degrees, radians, sin, tan
+from math import atan2, cos, degrees, isfinite, radians, sin, tan
 
-from vedic_calc import ayanamsa_lahiri_approx, jd, norm
+from vedic_calc import (ayanamsa_lahiri_approx, mean_node_longitudes, mean_obliquity_degrees, norm)
 
 EPHEMERIS_START_YEAR = 1849
 EPHEMERIS_END_YEAR = 2150
@@ -26,15 +26,64 @@ BODY_KEYS = {
 }
 
 
-def mean_node_longitudes(moment: datetime) -> tuple[float, float]:
-    """Return approximate mean Rahu and opposite Ketu longitudes."""
-    days_since_j2000 = jd(moment) - 2451545.0
-    rahu = norm(125.04452 - 0.0529538083 * days_since_j2000)
-    return rahu, norm(rahu + 180.0)
+def _validate_moment(moment: datetime) -> None:
+    """Require a real, timezone-aware datetime within the bundled kernel's range."""
+    if not isinstance(moment, datetime):
+        raise ValueError("moment must be a datetime instance")
+    if moment.tzinfo is None or moment.utcoffset() is None:
+        raise ValueError("moment must be timezone-aware")
+    utc_year = moment.astimezone(timezone.utc).year
+    if not EPHEMERIS_START_YEAR <= utc_year <= EPHEMERIS_END_YEAR:
+        raise ValueError(
+            f"DE440s supports dates in UTC from {EPHEMERIS_START_YEAR} through {EPHEMERIS_END_YEAR}"
+        )
+
+
+def _validate_observer(latitude: float, longitude: float) -> None:
+    """Reject booleans, strings, infinities and out-of-range coordinates."""
+    from math import isfinite
+    if (isinstance(latitude, bool) or not isinstance(latitude, (int, float))
+            or not isfinite(latitude) or not -90 <= latitude <= 90):
+        raise ValueError("latitude/longitude validation: latitude must be a finite number between -90 and 90")
+    if (isinstance(longitude, bool) or not isinstance(longitude, (int, float))
+            or not isfinite(longitude) or not -180 <= longitude <= 180):
+        raise ValueError("latitude/longitude validation: longitude must be a finite number between -180 and 180")
+
+
+def _open_kernel(load_file, path: Path, required_targets: tuple[str, ...]):
+    """Open a local SPK kernel and fail clearly when required targets are absent."""
+    try:
+        kernel = load_file(str(path))
+    except Exception as exc:
+        raise RuntimeError(f"Unable to read local DE440s ephemeris: {exc}") from exc
+    missing = []
+    for target in required_targets:
+        try:
+            kernel[target]
+        except KeyError:
+            missing.append(target)
+    if missing:
+        close = getattr(kernel, "close", None)
+        if callable(close):
+            close()
+        raise RuntimeError(
+            "Ephemeris kernel is missing required target(s): " + ", ".join(missing)
+        )
+    return kernel
 
 
 def to_sidereal_longitudes(tropical: dict[str, float], moment: datetime) -> dict[str, float]:
-    """Apply the existing approximate Lahiri ayanamsa consistently to all bodies."""
+    """Apply the same approximate Lahiri model to validated tropical positions."""
+    if not isinstance(tropical, dict) or not tropical:
+        raise ValueError("tropical positions must be a non-empty mapping")
+    for name, value in tropical.items():
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("planet names must be non-empty strings")
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
+            raise ValueError(f"{name} longitude must be a finite number")
+    missing = {"Sun", "Moon"} - tropical.keys()
+    if missing:
+        raise ValueError("tropical positions must include Sun and Moon")
     ayanamsa = ayanamsa_lahiri_approx(moment)
     result = {name: norm(value - ayanamsa) for name, value in tropical.items()}
     rahu, ketu = mean_node_longitudes(moment)
@@ -49,12 +98,7 @@ def calculate_tropical_longitudes(moment: datetime, ephemeris_path: str | Path) 
     Skyfield is an optional dependency. The ephemeris file is never downloaded
     implicitly by this function; install it explicitly with scripts/download_ephemeris.py.
     """
-    if moment.tzinfo is None or moment.utcoffset() is None:
-        raise ValueError("moment must be timezone-aware")
-    if not EPHEMERIS_START_YEAR <= moment.year <= EPHEMERIS_END_YEAR:
-        raise ValueError(
-            f"DE440s supports dates from {EPHEMERIS_START_YEAR} through {EPHEMERIS_END_YEAR}"
-        )
+    _validate_moment(moment)
     path = Path(ephemeris_path).expanduser()
     if not path.is_file():
         raise FileNotFoundError(f"JPL ephemeris file not found: {path}")
@@ -67,7 +111,7 @@ def calculate_tropical_longitudes(moment: datetime, ephemeris_path: str | Path) 
             "Optional astronomy dependencies are missing; install backend/requirements-astronomy.txt"
         ) from exc
 
-    kernel = load_file(str(path))
+    kernel = _open_kernel(load_file, path, ("earth", *BODY_KEYS.values()))
     try:
         timescale = load.timescale(builtin=True)
         instant = timescale.from_datetime(moment.astimezone(timezone.utc))
@@ -92,14 +136,8 @@ def calculate_sunrise_sunset(moment: datetime, latitude: float, longitude: float
     approximately -0.833 degrees) with the local DE440s kernel. This is a geometric
     horizon calculation; terrain, buildings and local horizon obstructions are excluded.
     """
-    if moment.tzinfo is None or moment.utcoffset() is None:
-        raise ValueError("moment must be timezone-aware")
-    if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
-        raise ValueError("latitude/longitude are outside valid ranges")
-    if not EPHEMERIS_START_YEAR <= moment.year <= EPHEMERIS_END_YEAR:
-        raise ValueError(
-            f"DE440s supports dates from {EPHEMERIS_START_YEAR} through {EPHEMERIS_END_YEAR}"
-        )
+    _validate_moment(moment)
+    _validate_observer(latitude, longitude)
     path = Path(ephemeris_path).expanduser()
     if not path.is_file():
         raise FileNotFoundError(f"JPL ephemeris file not found: {path}")
@@ -111,7 +149,7 @@ def calculate_sunrise_sunset(moment: datetime, latitude: float, longitude: float
             "Optional astronomy dependencies are missing; install backend/requirements-astronomy.txt"
         ) from exc
 
-    kernel = load_file(str(path))
+    kernel = _open_kernel(load_file, path, ("earth", "sun"))
     try:
         timescale = load.timescale(builtin=True)
         observer = wgs84.latlon(latitude_degrees=latitude, longitude_degrees=longitude)
@@ -141,14 +179,9 @@ def calculate_panchang_limb_transitions(moment: datetime, ephemeris_path: str | 
     tradition-certified Panchang. A 10-minute scan brackets each boundary and a
     binary search resolves the crossing to about one second.
     """
-    if moment.tzinfo is None or moment.utcoffset() is None:
-        raise ValueError("moment must be timezone-aware")
-    if not EPHEMERIS_START_YEAR <= moment.year <= EPHEMERIS_END_YEAR:
-        raise ValueError(
-            f"DE440s supports dates from {EPHEMERIS_START_YEAR} through {EPHEMERIS_END_YEAR}"
-        )
-    if not 1 <= max_hours <= 96:
-        raise ValueError("max_hours must be between 1 and 96")
+    _validate_moment(moment)
+    if isinstance(max_hours, bool) or not isinstance(max_hours, int) or not 1 <= max_hours <= 96:
+        raise ValueError("max_hours must be an integer between 1 and 96")
     path = Path(ephemeris_path).expanduser()
     if not path.is_file():
         raise FileNotFoundError(f"JPL ephemeris file not found: {path}")
@@ -177,7 +210,7 @@ def calculate_panchang_limb_transitions(moment: datetime, ephemeris_path: str | 
             "karana": min(59, int(separation / 6.0)),
         }
 
-    kernel = load_file(str(path))
+    kernel = _open_kernel(load_file, path, ("earth", "sun", "moon"))
     try:
         timescale = load.timescale(builtin=True)
         earth = kernel["earth"]
@@ -221,44 +254,31 @@ def calculate_tropical_ascendant(moment: datetime, latitude: float, longitude: f
                                  ephemeris_path: str | Path) -> float:
     """Calculate tropical ascendant using Skyfield apparent Greenwich sidereal time.
 
-    The sidereal-time angle is taken from Skyfield's time scale. Obliquity of date
-    still uses the project's compact polynomial approximation, so this is an
-    improved ascendant input, not a certified high-precision house calculation.
+    The sidereal-time angle is taken from Skyfield's time scale and mean obliquity
+    uses the IAU 2006 polynomial. Nutation, true obliquity, topocentric effects,
+    and non-whole-sign house systems are not included.
     """
-    if moment.tzinfo is None or moment.utcoffset() is None:
-        raise ValueError("moment must be timezone-aware")
-    if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
-        raise ValueError("latitude/longitude are outside valid ranges")
-    if not EPHEMERIS_START_YEAR <= moment.year <= EPHEMERIS_END_YEAR:
-        raise ValueError(
-            f"DE440s supports dates from {EPHEMERIS_START_YEAR} through {EPHEMERIS_END_YEAR}"
-        )
+    _validate_moment(moment)
+    _validate_observer(latitude, longitude)
     path = Path(ephemeris_path).expanduser()
     if not path.is_file():
         raise FileNotFoundError(f"JPL ephemeris file not found: {path}")
     try:
-        from skyfield.api import load, load_file
+        from skyfield.api import load
     except ImportError as exc:
         raise RuntimeError(
             "Optional astronomy dependencies are missing; install backend/requirements-astronomy.txt"
         ) from exc
 
-    kernel = load_file(str(path))
-    try:
-        timescale = load.timescale(builtin=True)
-        instant = timescale.from_datetime(moment.astimezone(timezone.utc))
-        local_sidereal_degrees = norm(float(instant.gast) * 15.0 + longitude)
-        centuries = (jd(moment) - 2451545.0) / 36525.0
-        obliquity = radians(23.439291 - 0.0130042 * centuries)
-        local_sidereal = radians(local_sidereal_degrees)
-        geographic_latitude = radians(latitude)
-        ascendant = degrees(atan2(
-            -cos(local_sidereal),
-            sin(local_sidereal) * cos(obliquity)
-            + tan(geographic_latitude) * sin(obliquity),
-        ))
-        return norm(ascendant)
-    finally:
-        close = getattr(kernel, "close", None)
-        if callable(close):
-            close()
+    timescale = load.timescale(builtin=True)
+    instant = timescale.from_datetime(moment.astimezone(timezone.utc))
+    local_sidereal_degrees = norm(float(instant.gast) * 15.0 + longitude)
+    obliquity = radians(mean_obliquity_degrees(moment))
+    local_sidereal = radians(local_sidereal_degrees)
+    geographic_latitude = radians(latitude)
+    ascendant = degrees(atan2(
+        -cos(local_sidereal),
+        sin(local_sidereal) * cos(obliquity)
+        + tan(geographic_latitude) * sin(obliquity),
+    ))
+    return norm(ascendant)
