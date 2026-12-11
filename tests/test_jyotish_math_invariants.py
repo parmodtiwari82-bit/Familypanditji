@@ -191,3 +191,20 @@ def test_advanced_jyotish_rejects_invalid_coordinates_and_ascendant_override():
         calculate_advanced_jyotish(birth, 0.0, 0.0, ascendant_sidereal_override=float("nan"))
     with pytest.raises(ValueError, match="ascendant_sidereal_override"):
         calculate_advanced_jyotish(birth, 0.0, 0.0, ascendant_sidereal_override=360.0)
+
+
+def test_low_precision_sun_vector_uses_geocentric_schlyter_convention():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from vedic_calc import tropical_longitudes
+
+    zone = ZoneInfo("Asia/Kolkata")
+    jan_1982 = tropical_longitudes(datetime(1982, 1, 1, 0, 30, tzinfo=zone))
+    dec_1990 = tropical_longitudes(datetime(1990, 12, 10, 0, 40, tzinfo=zone))
+
+    # The Schlyter Earth-elements tuple is the geocentric Sun vector.
+    # These broad seasonal ranges catch the previous 180-degree sign inversion.
+    assert 270.0 < jan_1982["Sun"] < 290.0
+    assert 250.0 < dec_1990["Sun"] < 270.0
+    assert 0.0 <= jan_1982["Mercury"] < 360.0
+    assert 0.0 <= dec_1990["Venus"] < 360.0
