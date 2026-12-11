@@ -1936,10 +1936,11 @@ def test_kundli_match_api_returns_eight_koots_and_does_not_store_birth_data(monk
          {"moon_rashi": "मेष", "moon_nakshatra": "भरणी", "engine": {"id": "fixture"}}),
     ])
     monkeypatch.setattr(backend_main, "_natal_moon_for_matching", lambda payload: next(fixtures))
+    # Synthetic fixture only: never commit a real person's birth details.
     person = {
-        "birth_date": "1982-01-01", "birth_time": "00:30",
-        "latitude": 26.4499, "longitude": 80.3319,
-        "timezone": "Asia/Kolkata", "engine": "approximate",
+        "birth_date": "2000-01-01", "birth_time": "12:00",
+        "latitude": 0.0, "longitude": 0.0,
+        "timezone": "UTC", "engine": "approximate",
     }
     response = client.post("/api/kundli/match", json={"groom": person, "bride": person})
     assert response.status_code == 200
