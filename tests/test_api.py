@@ -1962,3 +1962,31 @@ def test_kundli_match_api_rejects_invalid_birth_details():
     }
     response = client.post("/api/kundli/match", json={"groom": person, "bride": person})
     assert response.status_code == 422
+
+
+def test_kundli_match_runs_real_local_chart_pipeline_with_synthetic_birth_data():
+    """Integration test: exercise astronomy -> natal Moon -> eight-koota API without mocks."""
+    groom = {
+        "birth_date": "2000-01-01", "birth_time": "12:00",
+        "latitude": 26.4499, "longitude": 80.3319,
+        "timezone": "Asia/Kolkata", "engine": "approximate",
+    }
+    bride = {
+        "birth_date": "2001-06-15", "birth_time": "06:45",
+        "latitude": 28.6139, "longitude": 77.2090,
+        "timezone": "Asia/Kolkata", "engine": "approximate",
+    }
+    response = client.post("/api/kundli/match", json={"groom": groom, "bride": bride})
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert len(result["koots"]) == 8
+    assert result["max_score"] == 36.0
+    assert result["total_score"] == sum(item["score"] for item in result["koots"])
+    assert 0 <= result["total_score"] <= 36
+    for person in ("groom", "bride"):
+        assert 0 <= result[person]["moon_sidereal_longitude_degrees"] < 360
+        assert result[person]["engine"]["id"] == "approximate"
+        assert result[person]["moon_nakshatra"]
+        assert 1 <= result[person]["moon_nakshatra_pada"] <= 4
+    assert result["data_retention"] == "not_stored_by_this_endpoint"
+    assert result["calculation_status"] == "computed_from_local_chart_engine_not_vedic_certified"
