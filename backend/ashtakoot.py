@@ -145,9 +145,22 @@ def calculate_ashtakoot(boy: NatalMoon, girl: NatalMoon, *, gana_cancellation: b
     bn, gn = NAKSHATRA_NADI[boy.nakshatra], NAKSHATRA_NADI[girl.nakshatra]
     nadi=0.0 if bn == gn else 8.0
     nadi_desc=f"{bn} ↔ {gn}"
-    if nadi == 0 and (boy.nakshatra == girl.nakshatra or boy.rashi == girl.rashi):
-        reason="same nakshatra" if boy.nakshatra == girl.nakshatra else "same rashi"
-        nadi=8.0; nadi_desc += f", cancelled by {reason}"; cancellations.append(f"Nadi: {reason}")
+    nadi_cancelled = False
+    if nadi == 0:
+        # Commonly cited exceptions: same Moon sign with different stars, or
+        # same star spanning two Moon signs. Keep the raw 0/8 score unchanged.
+        if boy.rashi == girl.rashi and boy.nakshatra != girl.nakshatra:
+            nadi_cancelled = True
+            cancellations.append("Nadi: same rashi with different nakshatras (raw score remains 0/8)")
+        elif boy.nakshatra == girl.nakshatra and boy.rashi != girl.rashi:
+            nadi_cancelled = True
+            cancellations.append("Nadi: same nakshatra across different rashis (raw score remains 0/8)")
+        elif (boy.nakshatra == girl.nakshatra and boy.rashi == girl.rashi
+              and boy.nakshatra_pada is not None and girl.nakshatra_pada is not None
+              and boy.nakshatra_pada != girl.nakshatra_pada):
+            # Different-pada cancellation is accepted by some traditions only;
+            # do not silently apply it in the default convention.
+            nadi_desc += ", different pada noted; tradition-specific exception not auto-applied"
     values=(varna,vashya,tara,yoni,maitri,gana,bhakoot,nadi)
     descriptions=(
         f"Groom varna {bvar} vs bride varna {gvar}",
@@ -159,7 +172,7 @@ def calculate_ashtakoot(boy: NatalMoon, girl: NatalMoon, *, gana_cancellation: b
     koots=[{"name":n,"score":float(s),"max_score":float(mx),"description":d} for n,s,mx,d in zip(KOTA_NAMES,values,KOTA_MAX,descriptions)]
     return {"total_score":sum(values),"max_score":36.0,"koots":koots,"cancellations":cancellations,
             "convention":"north_indian_ashtakoota_panchang_5.4.0_tables",
-            "doshas":{"nadi":bn==gn and not any(x.startswith("Nadi:") for x in cancellations),
+            "doshas":{"nadi":bn==gn and not nadi_cancelled,
                       "bhakoot":(dist_bg,dist_gb) in BHAKOOT_DOSHIC_DISTANCES and not any(x.startswith("Bhakoot:") for x in cancellations),
                       "gana":GANA_SCORE[bg][gg] <= 1 and not any(x.startswith("Gana:") for x in cancellations)},
             "warnings":["Tradition-specific table set; other Panchang traditions may score differently.",
