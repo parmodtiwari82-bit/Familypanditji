@@ -47,7 +47,7 @@ jobs:
         run: python scripts/verify_scripture_artifacts.py
       - name: Run API tests
         working-directory: backend
-        run: PYTHONPATH=. pytest -q ../tests tests
+        run: PYTHONPATH=. pytest -q --import-mode=importlib ../tests tests
 
   container-build:
     runs-on: ubuntu-latest
