@@ -37,14 +37,18 @@ def test_tara_direction_swap_is_symmetric():
 def test_nadi_same_sign_different_stars_keeps_raw_score():
     result = calculate_ashtakoot(NatalMoon(2, 5), NatalMoon(2, 6))
     assert result["koots"][7]["score"] == 0
-    assert result["doshas"]["nadi"] is False
+    # Keep the raw dosha visible; exception is disclosed separately, never
+    # silently converted into points or erased from the underlying score.
+    assert result["doshas"]["nadi"] is True
+    assert result["parihara"]["nadi_exception_reported"] is True
     assert any("raw score remains 0/8" in item for item in result["cancellations"])
 
 
 def test_nadi_same_star_different_signs_keeps_raw_score():
     result = calculate_ashtakoot(NatalMoon(0, 2), NatalMoon(1, 2))
     assert result["koots"][7]["score"] == 0
-    assert result["doshas"]["nadi"] is False
+    assert result["doshas"]["nadi"] is True
+    assert result["parihara"]["nadi_exception_reported"] is True
     assert any("different rashis" in item for item in result["cancellations"])
 
 
@@ -62,7 +66,8 @@ def test_bhakoot_raw_dosha_and_friendship_cancellation():
     raw = calculate_ashtakoot(NatalMoon(0, 0), NatalMoon(5, 0))
     assert raw["koots"][6]["score"] == 0
     cancelled = calculate_ashtakoot(NatalMoon(0, 0), NatalMoon(7, 0))
-    assert cancelled["koots"][6]["score"] == 7
+    assert cancelled["koots"][6]["score"] == 0
+    assert cancelled["parihara"]["bhakoot_cancellation_reported"] is True
     assert any(item.startswith("Bhakoot:") for item in cancelled["cancellations"])
 
 
@@ -71,7 +76,8 @@ def test_gana_cancellation_is_opt_in():
     raw = calculate_ashtakoot(boy, girl)
     opted = calculate_ashtakoot(boy, girl, gana_cancellation=True)
     assert raw["koots"][5]["score"] == 0
-    assert opted["koots"][5]["score"] == 6
+    assert opted["koots"][5]["score"] == 0
+    assert opted["parihara"]["gana_cancellation_reported"] is True
     assert any(item.startswith("Gana:") for item in opted["cancellations"])
 
 
