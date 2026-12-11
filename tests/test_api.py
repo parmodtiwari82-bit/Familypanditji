@@ -997,7 +997,8 @@ def test_kundli_auto_engine_falls_back_transparently_when_ephemeris_absent(monke
     response = client.post("/api/kundli/calculate", json={
         "birth_date": "1990-12-10", "birth_time": "00:40",
         "latitude": 26.45, "longitude": 80.33, "timezone": "Asia/Kolkata",
-    })    assert response.status_code == 200
+    })
+    assert response.status_code == 200
     assert response.json()["engine"]["id"] == "free_approximate"
 
 
