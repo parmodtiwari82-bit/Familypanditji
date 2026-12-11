@@ -97,10 +97,13 @@ def tropical_longitudes(dt: datetime) -> dict[str, float]:
     d = jd(dt) - 2451543.5
     earth = kepler_position("Earth", d)
     result = {}
+    # The legacy "Earth" elements are the geocentric Sun vector from the
+    # Schlyter low-precision model (not an Earth heliocentric position).
+    # Geocentric planet = heliocentric planet + geocentric Sun vector.
     for planet in ("Mercury","Venus","Mars","Jupiter","Saturn"):
         p = kepler_position(planet,d)
-        result[planet] = norm(degrees(atan2(p[1]-earth[1],p[0]-earth[0])))
-    result["Sun"] = norm(degrees(atan2(-earth[1],-earth[0])))
+        result[planet] = norm(degrees(atan2(p[1]+earth[1],p[0]+earth[0])))
+    result["Sun"] = norm(degrees(atan2(earth[1],earth[0])))
     result["Moon"] = moon_longitude(d)
     # Mean ascending lunar node (Rahu); Ketu is exactly opposite.
     result["Rahu"] = norm(125.04452 - 0.0529538083*d)
