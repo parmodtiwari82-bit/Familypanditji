@@ -1,11 +1,11 @@
 # Ashtakoota Guna Milan — implementation contract
 
-Status (2026-12-11): the offline scoring core, FastAPI `/api/kundli/match` integration, unit tests and CI smoke-test path are present on this feature branch. CI run 48716672782 passed on head `d4736ab77dfef245b5fa5b531f313459d7300691` (backend/API test job and production container build). This verifies the automated synthetic-data path only; real user birth-data validation and independent traditional reference fixtures remain pending.
+Status (2026-12-11): the offline scoring core, FastAPI `/api/kundli/match` integration, unit tests and CI smoke-test path are present on this feature branch. CI run `48730059626` passed on head `6ad1b0101c7a5a1f880a765464aeccf0a54c240d` (backend/API test job and production container build, including the bundled JPL chart and synthetic identical-chart matching smoke tests). This verifies automated synthetic-data paths only; it does not certify traditional scoring accuracy or real-user birth-data results. Independent traditional reference fixtures and a real two-person chart comparison remain pending.
 
 ## Scope and current implementation boundary
 The API calculates each chart's Moon position locally and passes 0-based rashi and nakshatra indices to the deterministic scoring module. The scoring module itself accepts indices, not sidereal longitude or full chart provenance. The API response includes Moon longitude and selected engine metadata, but it does not yet expose a complete versioned provenance record for the ayanamsa and source data.
 
-**Known scoring limitation:** current Vashya scoring maps each Moon sign to one broad category and looks up a category-pair score. It does not yet implement sign-subdivision rules that require the exact Moon longitude. Do not describe the current Vashya implementation as degree-accurate.
+**Known scoring limitations:** (1) current Vashya scoring maps each Moon sign to one broad category and looks up a category-pair score; it does not implement longitude-based sign subdivisions and is not degree-accurate; (2) cancellation rules are currently a limited, explicitly coded subset and have not been independently reviewed against the selected textual tradition; (3) the current table set has exhaustive range/structure tests but not independent oracle fixtures for all 324 × 324 input pairs. Do not describe the current score as traditionally certified.
 
 The matching module must not recalculate astronomy or silently substitute approximate positions. The API can select the approximate or JPL engine; the response must disclose which engine was used and that the approximate Lahiri ayanamsa and Vedic convention set are not certified.
 
