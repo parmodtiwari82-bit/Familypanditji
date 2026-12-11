@@ -122,14 +122,17 @@ def calculate_ashtakoot(boy: NatalMoon, girl: NatalMoon, *, gana_cancellation: b
     bg, gg = GANA_INDEX[NAKSHATRA_GANA[boy.nakshatra]], GANA_INDEX[NAKSHATRA_GANA[girl.nakshatra]]
     gana=GANA_SCORE[bg][gg]
     gana_desc=f"{NAKSHATRA_GANA[boy.nakshatra]} ↔ {NAKSHATRA_GANA[girl.nakshatra]}"
+    gana_cancelled = False
     if gana_cancellation and gana <= 1:
         if bl == gl or (NAISARGIKA_MAITRI[bl][gl] == 1 and NAISARGIKA_MAITRI[gl][bl] == 1):
             reason="same rashi-lord" if bl == gl else "mutual friendship of rashi-lords"
-            gana=6; gana_desc += f", cancelled by {reason}"; cancellations.append(f"Gana: {reason}")
+            gana_cancelled = True
+            cancellations.append(f"Gana: {reason} (raw score remains {gana}/6)")
     dist_bg=((girl.rashi-boy.rashi+12)%12)+1
     dist_gb=((boy.rashi-girl.rashi+12)%12)+1
     bhakoot=0.0 if (dist_bg,dist_gb) in BHAKOOT_DOSHIC_DISTANCES else 7.0
     bh_desc=f"Rashi distances ({dist_bg}, {dist_gb})"
+    bhakoot_cancelled = False
     if bhakoot == 0:
         reason=None
         if bl == gl: reason="same rashi-lord"
@@ -141,7 +144,8 @@ def calculate_ashtakoot(boy: NatalMoon, girl: NatalMoon, *, gana_cancellation: b
             if reason is None and boy.navamsa_rashi is not None and girl.navamsa_rashi is not None and RASHI_LORD[boy.navamsa_rashi] == RASHI_LORD[girl.navamsa_rashi]:
                 reason="same Navamsa lord"
         if reason:
-            bhakoot=7.0; bh_desc += f", cancelled by {reason}"; cancellations.append(f"Bhakoot: {reason}")
+            bhakoot_cancelled = True
+            cancellations.append(f"Bhakoot: {reason} (raw score remains 0/7)")
     bn, gn = NAKSHATRA_NADI[boy.nakshatra], NAKSHATRA_NADI[girl.nakshatra]
     nadi=0.0 if bn == gn else 8.0
     nadi_desc=f"{bn} ↔ {gn}"
@@ -172,8 +176,11 @@ def calculate_ashtakoot(boy: NatalMoon, girl: NatalMoon, *, gana_cancellation: b
     koots=[{"name":n,"score":float(s),"max_score":float(mx),"description":d} for n,s,mx,d in zip(KOTA_NAMES,values,KOTA_MAX,descriptions)]
     return {"total_score":sum(values),"max_score":36.0,"koots":koots,"cancellations":cancellations,
             "convention":"north_indian_ashtakoota_panchang_5.4.0_tables",
-            "doshas":{"nadi":bn==gn and not nadi_cancelled,
-                      "bhakoot":(dist_bg,dist_gb) in BHAKOOT_DOSHIC_DISTANCES and not any(x.startswith("Bhakoot:") for x in cancellations),
-                      "gana":GANA_SCORE[bg][gg] <= 1 and not any(x.startswith("Gana:") for x in cancellations)},
+            "doshas":{"nadi":bn==gn,
+                      "bhakoot":(dist_bg,dist_gb) in BHAKOOT_DOSHIC_DISTANCES,
+                      "gana":GANA_SCORE[bg][gg] <= 1},
+            "parihara":{"nadi_exception_reported":nadi_cancelled,
+                        "bhakoot_cancellation_reported":bhakoot_cancelled,
+                        "gana_cancellation_reported":gana_cancelled},
             "warnings":["Tradition-specific table set; other Panchang traditions may score differently.",
                         "Guna Milan is one traditional compatibility measure, not a verdict on a marriage."]}
