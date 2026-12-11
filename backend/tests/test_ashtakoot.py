@@ -2,9 +2,11 @@ import unittest
 from ashtakoot import NatalMoon, calculate_ashtakoot
 
 class AshtakootTests(unittest.TestCase):
-    def test_identical_moon_positions_score_36(self):
+    def test_identical_moon_positions_score_28_due_to_nadi_dosha(self):
         result = calculate_ashtakoot(NatalMoon(4, 11), NatalMoon(4, 11))
-        self.assertEqual(result["total_score"], 36)
+        self.assertEqual(result["total_score"], 28)
+        self.assertEqual(result["koots"][7]["score"], 0)
+        self.assertTrue(result["doshas"]["nadi"])
         self.assertEqual(len(result["koots"]), 8)
         self.assertEqual([x["max_score"] for x in result["koots"]], [1,2,3,4,5,6,7,8])
 
