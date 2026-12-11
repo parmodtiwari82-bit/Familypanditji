@@ -997,8 +997,7 @@ def test_kundli_auto_engine_falls_back_transparently_when_ephemeris_absent(monke
     response = client.post("/api/kundli/calculate", json={
         "birth_date": "1990-12-10", "birth_time": "00:40",
         "latitude": 26.45, "longitude": 80.33, "timezone": "Asia/Kolkata",
-    })
-    assert response.status_code == 200
+    })    assert response.status_code == 200
     assert response.json()["engine"]["id"] == "free_approximate"
 
 
@@ -1985,7 +1984,7 @@ def test_kundli_match_runs_real_local_chart_pipeline_with_synthetic_birth_data()
     assert 0 <= result["total_score"] <= 36
     for person in ("groom", "bride"):
         assert 0 <= result[person]["moon_sidereal_longitude_degrees"] < 360
-        assert result[person]["engine"]["id"] == "approximate"
+        assert result[person]["engine"]["id"] == "free_approximate"
         assert result[person]["moon_nakshatra"]
         assert 1 <= result[person]["moon_nakshatra_pada"] <= 4
     assert result["data_retention"] == "not_stored_by_this_endpoint"
