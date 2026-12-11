@@ -1,9 +1,12 @@
 """Optional JPL DE440s ephemeris adapter.
 
-This supplies high-precision *tropical geocentric apparent* longitudes for the
-Sun, Moon and visible planets. Sidereal conversion still uses the project's
-approximate Lahiri ayanamsa; Rahu/Ketu are mean-node approximations. Therefore
-this module is an astronomy upgrade component, not a certified Vedic engine.
+This supplies DE440s-based *tropical geocentric apparent* longitudes. The
+DE440s kernel used by this project provides Mars, Jupiter and Saturn system
+barycenters (NAIF IDs 4, 5 and 6), not the planet-center targets (499, 599
+and 699). Those three results must therefore be described as barycenter-based,
+not exact planet-center positions. Sidereal conversion still uses the project's
+approximate Lahiri ayanamsa; Rahu/Ketu are mean-node approximations. This is
+an astronomy component, not a certified Vedic engine.
 """
 from __future__ import annotations
 
@@ -23,6 +26,19 @@ BODY_KEYS = {
     "Mars": "mars barycenter",
     "Jupiter": "jupiter barycenter",
     "Saturn": "saturn barycenter",
+}
+
+# NAIF SPK target IDs actually used by BODY_KEYS in the DE440s kernel.
+# Mars/Jupiter/Saturn are system barycenters (4/5/6), not planet centers
+# (499/599/699); keep this explicit for API provenance and regression checks.
+BODY_TARGET_NAIF_IDS = {
+    "Sun": 10,
+    "Moon": 301,
+    "Mercury": 199,
+    "Venus": 299,
+    "Mars": 4,
+    "Jupiter": 5,
+    "Saturn": 6,
 }
 
 
