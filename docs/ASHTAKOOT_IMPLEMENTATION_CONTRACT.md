@@ -1,12 +1,13 @@
 # Ashtakoota Guna Milan — implementation contract
 
-Status: initial offline scoring core and unit-test suite added on the feature branch. API integration, full regression execution and chart-to-chart end-to-end validation remain pending.
+Status (2026-12-11): the offline scoring core, FastAPI `/api/kundli/match` integration, unit tests and CI smoke-test path are present on this feature branch. The latest previously recorded CI run passed on the earlier head commit; the privacy-fixture edits made on 2026-12-11 have not yet been covered by a new CI run. Real user birth-data validation and independent traditional reference fixtures remain pending.
 
-## Scope
+## Scope and current implementation boundary
+The API calculates each chart's Moon position locally and passes 0-based rashi and nakshatra indices to the deterministic scoring module. The scoring module itself accepts indices, not sidereal longitude or full chart provenance. The API response includes Moon longitude and selected engine metadata, but it does not yet expose a complete versioned provenance record for the ayanamsa and source data.
 
-Implement North-Indian Ashtakoota matching from two already-calculated natal Moon positions. Each chart must supply the sidereal Moon longitude (0 <= longitude < 360), the selected ayanamsa/model provenance, and the birth-data provenance. The matching module must not recalculate astronomy or silently substitute approximate positions.
+**Known scoring limitation:** current Vashya scoring maps each Moon sign to one broad category and looks up a category-pair score. It does not yet implement sign-subdivision rules that require the exact Moon longitude. Do not describe the current Vashya implementation as degree-accurate.
 
-The module derives each Moon's rashi, nakshatra and pada from the same sidereal-longitude conventions used by `vedic_calc.py`. Vashya tables that depend on sign subdivisions must receive the exact Moon longitude, not just a sign index.
+The matching module must not recalculate astronomy or silently substitute approximate positions. The API can select the approximate or JPL engine; the response must disclose which engine was used and that the approximate Lahiri ayanamsa and Vedic convention set are not certified.
 
 ## Eight kootas and maximum points
 
