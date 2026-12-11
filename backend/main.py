@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from vedic_calc import calculate_kundli, calculate_panchang, parse_local_datetime
 from advanced_jyotish import calculate_advanced_jyotish
-from precision_ephemeris import calculate_tropical_longitudes, calculate_tropical_ascendant, calculate_sunrise_sunset, calculate_panchang_limb_transitions, mean_node_longitudes
+from precision_ephemeris import calculate_tropical_longitudes, calculate_tropical_ascendant, calculate_sunrise_sunset, calculate_panchang_limb_transitions, mean_node_longitudes, BODY_TARGET_NAIF_IDS
 from pandit_directory import create_pending_profile, erase_unverified_application, get_profile_status, list_pending_profiles, list_verified_profiles, reject_pending_profile, suspend_profile, verify_profile
 from scripture_citations import load_and_resolve
 
@@ -1014,12 +1014,12 @@ def resolve_astronomy_engine(moment: datetime, requested: str) -> tuple[dict[str
     tropical.update({"Rahu": rahu, "Ketu": ketu})
     return tropical, {
         "id": "jpl_de440s_skyfield", "status": "astronomy_ephemeris_enabled_not_vedic_certified",
-        "ephemeris": "NASA/JPL DE440s", "planetary_positions": "geocentric_apparent_tropical_longitudes",
+        "ephemeris": "NASA/JPL DE440s", "planetary_positions": "geocentric_apparent_tropical_longitudes", "planetary_target_naif_ids": BODY_TARGET_NAIF_IDS, "outer_planet_reference": "Mars/Jupiter/Saturn system barycenters (NAIF 4/5/6), not planet centers (499/599/699)",
         "ayanamsa": "approximate_Lahiri", "nodes": "approximate_mean_Rahu_Ketu",
         "sunrise_sunset": "JPL_DE440s_apparent_solar_altitude_standard_horizon_minus_0.833_degrees",
         "panchang_transition_times": "JPL_DE440s_scan_and_binary_search_with_approximate_Lahiri_ayanamsa",
         "lagna_and_houses": "Skyfield_apparent_GMST_plus_approximate_obliquity_whole_sign",
-        "limitations": ["approximate Lahiri ayanamsa", "mean Rahu/Ketu", "standard unobstructed horizon; local terrain/buildings are not modeled", "approximate obliquity in Skyfield ascendant and whole-sign houses", "regional Panchang conventions and Acharya validation pending"],
+        "limitations": ["Mars/Jupiter/Saturn use system barycenter targets rather than planet centers", "approximate Lahiri ayanamsa", "mean Rahu/Ketu", "standard unobstructed horizon; local terrain/buildings are not modeled", "approximate obliquity in Skyfield ascendant and whole-sign houses", "regional Panchang conventions and Acharya validation pending"],
         "note_hi": "ग्रहों के दीर्घांश JPL DE440s और लग्न का sidereal time Skyfield से है; अयनांश, obliquity, राहु-केतु और भाव-प्रणाली अभी अनुमानित हैं। स्थानीय पहाड़/इमारतें शामिल नहीं हैं। इसे प्रमाणित पंचांग/कुंडली न मानें।",
     }
 
@@ -1052,6 +1052,8 @@ def astronomy_status():
         "jpl_unavailable_reasons": ([reason for condition, reason in [(not JPL_EPHEMERIS_PATH.is_file(), "local DE440s file missing"), (importlib.util.find_spec("skyfield") is None, "Skyfield dependency missing")] if condition]),
         "available_modes": ["auto", "approximate", "jpl"],
         "certified_vedic_engine": False,
+        "planetary_target_naif_ids": BODY_TARGET_NAIF_IDS,
+        "outer_planet_reference": "Mars/Jupiter/Saturn system barycenters (NAIF 4/5/6); planet centers (499/599/699) are not present in the configured DE440s kernel.",
         "limitations": ["approximate Lahiri ayanamsa", "JPL-mode nakshatra/yoga transition boundaries also use approximate Lahiri ayanamsa", "mean Rahu/Ketu", "JPL sunrise/sunset uses standard unobstructed horizon only; local terrain/buildings are not modeled", "approximate ascendant and whole-sign houses", "regional Panchang and Acharya validation pending"],
     }
 
