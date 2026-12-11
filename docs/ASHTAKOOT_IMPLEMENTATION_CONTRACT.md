@@ -1,6 +1,6 @@
 # Ashtakoota Guna Milan — implementation contract
 
-Status (2026-12-11): the offline scoring core, FastAPI `/api/kundli/match` integration, unit tests and CI smoke-test path are present on this feature branch. The latest previously recorded CI run passed on the earlier head commit; the privacy-fixture edits made on 2026-12-11 have not yet been covered by a new CI run. Real user birth-data validation and independent traditional reference fixtures remain pending.
+Status (2026-12-11): the offline scoring core, FastAPI `/api/kundli/match` integration, unit tests and CI smoke-test path are present on this feature branch. CI run 48716672782 passed on head `d4736ab77dfef245b5fa5b531f313459d7300691` (backend/API test job and production container build). This verifies the automated synthetic-data path only; real user birth-data validation and independent traditional reference fixtures remain pending.
 
 ## Scope and current implementation boundary
 The API calculates each chart's Moon position locally and passes 0-based rashi and nakshatra indices to the deterministic scoring module. The scoring module itself accepts indices, not sidereal longitude or full chart provenance. The API response includes Moon longitude and selected engine metadata, but it does not yet expose a complete versioned provenance record for the ayanamsa and source data.
@@ -42,7 +42,7 @@ Never silently add cancellation points to the raw score. Preserve raw points and
 - Reject missing Moon data and inconsistent chart provenance.
 - Test all 27 nakshatras, all 12 rashis and boundary longitudes on both sides of every nakshatra/rashi boundary.
 - Test directionality by swapping groom and bride where the relevant koota is asymmetric.
-- Test all 36 x 36 possible rashi/nakshatra combinations (including straddling nakshatras) against independently pinned reference fixtures.
+- Test all 324 x 324 possible rashi/nakshatra combinations (12 rashis × 27 nakshatras per chart) (including straddling nakshatras) against independently pinned reference fixtures.
 - Assert each koota stays within its maximum and the total equals the sum of the eight scores and stays in [0, 36].
 - Keep the selected tradition/table version explicit: published tables differ, particularly for Vashya, Yoni and Gana.
 
