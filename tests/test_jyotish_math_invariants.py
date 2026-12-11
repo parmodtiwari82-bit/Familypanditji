@@ -99,3 +99,35 @@ def test_jpl_mode_kundli_and_advanced_charts_include_mean_rahu_ketu():
     assert {"Rahu", "Ketu", "Lagna"} <= set(advanced["divisional_charts"]["d10_dashamsa"])
     assert advanced["navamsa_d9"]["Lagna"]["rashi"] == navamsa_sign(45.0)
     assert advanced["lagna_sidereal_longitude_degrees"] == 45.0
+
+
+
+@pytest.mark.parametrize("longitude", [float("nan"), float("inf"), float("-inf"), "12", True, None])
+def test_vimshottari_rejects_invalid_moon_longitude(longitude):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from advanced_jyotish import calculate_vimshottari
+
+    birth = datetime(1982, 1, 1, 0, 30, tzinfo=ZoneInfo("Asia/Kolkata"))
+    with pytest.raises(ValueError, match="longitude must be a finite number"):
+        calculate_vimshottari(birth, longitude)
+
+
+def test_vimshottari_rejects_naive_birth_datetime():
+    from datetime import datetime
+    from advanced_jyotish import calculate_vimshottari
+
+    with pytest.raises(ValueError, match="timezone-aware datetime"):
+        calculate_vimshottari(datetime(1982, 1, 1, 0, 30), 100.0)
+
+
+def test_vimshottari_accepts_wrapped_finite_moon_longitude():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from advanced_jyotish import calculate_vimshottari
+
+    birth = datetime(1982, 1, 1, 0, 30, tzinfo=ZoneInfo("Asia/Kolkata"))
+    normalized = calculate_vimshottari(birth, 100.0)
+    wrapped = calculate_vimshottari(birth, 460.0)
+    assert normalized["birth_nakshatra"] == wrapped["birth_nakshatra"]
+    assert normalized["birth_period"] == wrapped["birth_period"]
