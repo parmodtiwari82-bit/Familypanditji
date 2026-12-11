@@ -139,7 +139,12 @@ jobs:
               raise
           assert len(match["koots"]) == 8, match
           assert match["max_score"] == 36.0, match
-          assert match["total_score"] == 36.0, match
+          assert sum(koot["max_score"] for koot in match["koots"]) == 36.0, match
+          assert 0.0 <= match["total_score"] <= match["max_score"], match
+          assert all(0.0 <= koot["score"] <= koot["max_score"] for koot in match["koots"]), match
+          # Identical charts can legitimately score below 36 when a dosha applies.
+          nadi = next(koot for koot in match["koots"] if koot["name"] == "Nadi")
+          assert nadi["score"] == 0.0 and match["doshas"]["nadi"] is True, match
           assert match["data_retention"] == "not_stored_by_this_endpoint", match
-          print("Ashtakoota API smoke test passed:", match["total_score"], "/ 36")
+          print("Ashtakoota API smoke test passed:", match["total_score"], "/ 36; Nadi dosha surfaced")
           PY
