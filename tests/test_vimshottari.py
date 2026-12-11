@@ -1,10 +1,13 @@
 from datetime import datetime
+from zoneinfo import ZoneInfo
+
+IST = ZoneInfo("Asia/Kolkata")
 
 from advanced_jyotish import calculate_vimshottari
 
 
 def test_vimshottari_has_nine_antardashas_and_pratyantardashas_per_period():
-    birth = datetime(1990, 12, 10, 0, 40)
+    birth = datetime(1990, 12, 10, 0, 40, tzinfo=IST)
     result = calculate_vimshottari(birth, 42.5)
     periods = result["mahadasha_periods"]
     assert len(periods) == 9
@@ -14,7 +17,7 @@ def test_vimshottari_has_nine_antardashas_and_pratyantardashas_per_period():
 
 
 def test_vimshottari_identifies_birth_antardasha_and_pratyantardasha():
-    birth = datetime(1990, 12, 10, 0, 40)
+    birth = datetime(1990, 12, 10, 0, 40, tzinfo=IST)
     result = calculate_vimshottari(birth, 42.5)
     md = next(p for p in result["mahadasha_periods"] if p["active_at_birth"] if "active_at_birth" in p)
     ad = next(p for p in md["antardashas"] if p["active_at_birth"])
@@ -25,7 +28,7 @@ def test_vimshottari_identifies_birth_antardasha_and_pratyantardasha():
 
 
 def test_complete_future_subperiods_sum_to_parent_duration():
-    result = calculate_vimshottari(datetime(1990, 12, 10, 0, 40), 42.5)
+    result = calculate_vimshottari(datetime(1990, 12, 10, 0, 40, tzinfo=IST), 42.5)
     for md in result["mahadasha_periods"][1:]:
         ad_total = sum(p["duration_years_approx"] for p in md["antardashas"])
         assert abs(ad_total - md["duration_years_approx"]) < 0.0001
@@ -71,7 +74,7 @@ def test_panchang_ui_displays_estimated_limb_end_times():
 def test_advanced_jyotish_uses_supplied_ephemeris_and_discloses_limits():
     from advanced_jyotish import calculate_advanced_jyotish
 
-    birth = datetime(1990, 12, 10, 0, 40)
+    birth = datetime(1990, 12, 10, 0, 40, tzinfo=IST)
     supplied = {
         "Sun": 250.0, "Moon": 42.5, "Mars": 120.0, "Mercury": 260.0,
         "Jupiter": 80.0, "Venus": 280.0, "Saturn": 290.0,
@@ -90,13 +93,13 @@ def test_advanced_jyotish_uses_supplied_ephemeris_and_discloses_limits():
 def test_advanced_jyotish_marks_low_precision_fallback_when_no_override():
     from advanced_jyotish import calculate_advanced_jyotish
 
-    result = calculate_advanced_jyotish(datetime(1990, 12, 10, 0, 40), 26.45, 80.33)
+    result = calculate_advanced_jyotish(datetime(1990, 12, 10, 0, 40, tzinfo=IST), 26.45, 80.33)
     assert result["calculation"] == "advanced_derivations_from_low_precision_starter_ephemeris"
 
 
 
 def test_birth_mahadasha_exposes_full_cycle_and_remaining_balance_separately():
-    birth = datetime(1990, 12, 10, 0, 40)
+    birth = datetime(1990, 12, 10, 0, 40, tzinfo=IST)
     result = calculate_vimshottari(birth, 42.5)
     first = result["mahadasha_periods"][0]
 
@@ -116,7 +119,7 @@ def test_vimshottari_golden_reference_nakshatra_lord_cycle():
     These validate the dasha derivation given a supplied sidereal Moon longitude;
     they do not independently validate the astronomical Moon position or ayanamsa.
     """
-    birth = datetime(2000, 1, 1, 0, 0)
+    birth = datetime(2000, 1, 1, 0, 0, tzinfo=IST)
     cases = [
         (0.0, "अश्विनी", "Ketu", 7.0),
         (40.0 / 3.0, "भरणी", "Venus", 20.0),
@@ -145,7 +148,7 @@ def test_vimshottari_golden_reference_nakshatra_lord_cycle():
 
 
 def test_vimshottari_nakshatra_boundary_changes_lord_on_exact_boundary():
-    birth = datetime(2000, 1, 1, 0, 0)
+    birth = datetime(2000, 1, 1, 0, 0, tzinfo=IST)
     before = calculate_vimshottari(birth, (40.0 / 3.0) - 1e-8)
     at = calculate_vimshottari(birth, 40.0 / 3.0)
     assert before["birth_nakshatra"] == "अश्विनी"
