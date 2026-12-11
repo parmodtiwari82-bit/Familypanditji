@@ -175,3 +175,19 @@ def test_panchang_rejects_invalid_coordinates_even_with_external_positions():
 
     with pytest.raises(ValueError, match="latitude must be between"):
         calculate_panchang(datetime(2000, 1, 1, tzinfo=timezone.utc), 90.1, 0.0, tropical_override={"Sun": 10.0, "Moon": 20.0})
+
+
+
+def test_advanced_jyotish_rejects_invalid_coordinates_and_ascendant_override():
+    from datetime import datetime, timezone
+    from advanced_jyotish import calculate_advanced_jyotish
+
+    birth = datetime(2000, 1, 1, tzinfo=timezone.utc)
+    with pytest.raises(ValueError, match="longitude must be between"):
+        calculate_advanced_jyotish(birth, 0.0, 181.0)
+    with pytest.raises(ValueError, match="timezone-aware datetime"):
+        calculate_advanced_jyotish(datetime(2000, 1, 1), 0.0, 0.0)
+    with pytest.raises(ValueError, match="ascendant_sidereal_override"):
+        calculate_advanced_jyotish(birth, 0.0, 0.0, ascendant_sidereal_override=float("nan"))
+    with pytest.raises(ValueError, match="ascendant_sidereal_override"):
+        calculate_advanced_jyotish(birth, 0.0, 0.0, ascendant_sidereal_override=360.0)
