@@ -131,3 +131,47 @@ def test_vimshottari_accepts_wrapped_finite_moon_longitude():
     wrapped = calculate_vimshottari(birth, 460.0)
     assert normalized["birth_nakshatra"] == wrapped["birth_nakshatra"]
     assert normalized["birth_period"] == wrapped["birth_period"]
+
+
+@pytest.mark.parametrize("latitude,longitude", [
+    (float("nan"), 80.0), (float("inf"), 80.0), (91.0, 80.0),
+    (26.0, float("nan")), (26.0, float("-inf")), (26.0, 181.0),
+    (True, 80.0), (26.0, False),
+])
+def test_kundli_rejects_invalid_coordinates(latitude, longitude):
+    from datetime import datetime, timezone
+    from vedic_calc import calculate_kundli
+
+    with pytest.raises(ValueError):
+        calculate_kundli(datetime(2000, 1, 1, tzinfo=timezone.utc), latitude, longitude)
+
+
+def test_kundli_rejects_naive_datetime_and_invalid_astronomy_overrides():
+    from datetime import datetime, timezone
+    from vedic_calc import calculate_kundli
+
+    with pytest.raises(ValueError, match="timezone-aware datetime"):
+        calculate_kundli(datetime(2000, 1, 1), 0.0, 0.0)
+    birth = datetime(2000, 1, 1, tzinfo=timezone.utc)
+    with pytest.raises(ValueError, match="Sun and Moon"):
+        calculate_kundli(birth, 0.0, 0.0, tropical_override={"Sun": 1.0})
+    with pytest.raises(ValueError, match="Moon longitude must be a finite number"):
+        calculate_kundli(birth, 0.0, 0.0, tropical_override={"Sun": 1.0, "Moon": float("nan")})
+    with pytest.raises(ValueError, match="Moon longitude must be in \[0, 360\)"):
+        calculate_kundli(birth, 0.0, 0.0, tropical_override={"Sun": 1.0, "Moon": 360.0})
+
+
+def test_kundli_rejects_non_finite_ascendant_override():
+    from datetime import datetime, timezone
+    from vedic_calc import calculate_kundli
+
+    with pytest.raises(ValueError, match="ascendant_tropical_override must be a finite number"):
+        calculate_kundli(datetime(2000, 1, 1, tzinfo=timezone.utc), 0.0, 0.0, ascendant_tropical_override=float("nan"))
+
+
+def test_panchang_rejects_invalid_coordinates_even_with_external_positions():
+    from datetime import datetime, timezone
+    from vedic_calc import calculate_panchang
+
+    with pytest.raises(ValueError, match="latitude must be between"):
+        calculate_panchang(datetime(2000, 1, 1, tzinfo=timezone.utc), 90.1, 0.0, tropical_override={"Sun": 10.0, "Moon": 20.0})
