@@ -35,11 +35,34 @@ class AshtakootTests(unittest.TestCase):
         swapped = calculate_ashtakoot(NatalMoon(0,2), NatalMoon(0,0))
         self.assertEqual(result["koots"][2]["score"], swapped["koots"][2]["score"])
 
-    def test_nadi_same_star_cancellation_is_explicit(self):
+    def test_nadi_same_star_same_sign_is_not_automatically_cancelled(self):
         result = calculate_ashtakoot(NatalMoon(0,0), NatalMoon(0,0))
-        self.assertEqual(result["koots"][7]["score"], 8)
-        self.assertIn("Nadi: same nakshatra", result["cancellations"])
+        self.assertEqual(result["koots"][7]["score"], 0)
+        self.assertTrue(result["doshas"]["nadi"])
+        self.assertFalse(any(x.startswith("Nadi:") for x in result["cancellations"]))
+
+    def test_nadi_same_sign_different_stars_is_not_scored_back(self):
+        # Both stars are Adi Nadi and both fall within Gemini in this fixture.
+        result = calculate_ashtakoot(NatalMoon(2,5), NatalMoon(2,6))
+        self.assertEqual(result["koots"][7]["score"], 0)
         self.assertFalse(result["doshas"]["nadi"])
+        self.assertIn("raw score remains 0/8", result["cancellations"][0])
+
+    def test_nadi_same_star_different_rashis_is_not_scored_back(self):
+        # Krittika spans Aries and Taurus and belongs to Antya Nadi.
+        result = calculate_ashtakoot(NatalMoon(0,2), NatalMoon(1,2))
+        self.assertEqual(result["koots"][7]["score"], 0)
+        self.assertFalse(result["doshas"]["nadi"])
+        self.assertIn("different rashis", result["cancellations"][0])
+
+    def test_nadi_different_pada_exception_is_disclosed_but_not_assumed(self):
+        result = calculate_ashtakoot(
+            NatalMoon(1,3,nakshatra_pada=1),
+            NatalMoon(1,3,nakshatra_pada=2),
+        )
+        self.assertEqual(result["koots"][7]["score"], 0)
+        self.assertTrue(result["doshas"]["nadi"])
+        self.assertIn("different pada noted", result["koots"][7]["description"])
 
     def test_bhakoot_dosha_and_lord_friendship_cancellation(self):
         raw = calculate_ashtakoot(NatalMoon(0,0), NatalMoon(5,0))
