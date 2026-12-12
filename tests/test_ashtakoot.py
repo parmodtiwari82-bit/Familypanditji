@@ -129,3 +129,34 @@ def test_sidereal_longitude_must_match_rashi_nakshatra_and_pada():
             pass
         else:
             raise AssertionError(f"Inconsistent Moon metadata accepted: {moon!r}")
+
+
+def test_vashya_uses_sagittarius_15_degree_subdivision():
+    # Sagittarius 0–15° is Manava; 15–30° is Chatushpada.
+    bride = NatalMoon(2, 5, sidereal_longitude_degrees=71.0)  # Gemini / Manava
+    groom_first_half = NatalMoon(8, 18, sidereal_longitude_degrees=250.0)
+    groom_second_half = NatalMoon(8, 19, sidereal_longitude_degrees=260.0)
+    first = calculate_ashtakoot(groom_first_half, bride)
+    second = calculate_ashtakoot(groom_second_half, bride)
+    assert first["koots"][1]["score"] == 2.0
+    assert second["koots"][1]["score"] == 0.0
+    assert "human" in first["koots"][1]["description"]
+    assert "quadruped" in second["koots"][1]["description"]
+
+
+def test_vashya_uses_capricorn_15_degree_subdivision():
+    # Capricorn 0–15° is Chatushpada; 15–30° is Jalachara.
+    bride = NatalMoon(2, 5, sidereal_longitude_degrees=71.0)  # Gemini / Manava
+    cap_first_half = NatalMoon(9, 20, sidereal_longitude_degrees=280.0)
+    cap_second_half = NatalMoon(9, 21, sidereal_longitude_degrees=290.0)
+    first = calculate_ashtakoot(cap_first_half, bride)
+    second = calculate_ashtakoot(cap_second_half, bride)
+    assert first["koots"][1]["score"] == 0.0
+    assert second["koots"][1]["score"] == 0.5
+    assert "quadruped" in first["koots"][1]["description"]
+    assert "water" in second["koots"][1]["description"]
+
+
+def test_vashya_discloses_whole_sign_fallback_when_longitude_missing():
+    result = calculate_ashtakoot(NatalMoon(8, 18), NatalMoon(2, 5))
+    assert "whole-sign fallback: longitude unavailable" in result["koots"][1]["description"]
