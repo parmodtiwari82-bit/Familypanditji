@@ -32,7 +32,14 @@ def navamsa_sign(longitude: float) -> str:
     from vedic_calc import SIGNS
     value = _validated_longitude(longitude)
     rashi = int(value // 30)
-    pada = min(8, int((value % 30) / NAVAMSA_SPAN))
+    # Compare against the same representable global boundaries used by the
+    # longitude input, rather than adding an epsilon that can move a genuine
+    # just-before-boundary value into the next pada.
+    navamsa_span = 30.0 / 9.0
+    pada = sum(
+        1 for part in range(1, 9)
+        if value >= rashi * 30.0 + part * navamsa_span
+    )
     if rashi % 3 == 0:       # movable: begin from same sign
         start = rashi
     elif rashi % 3 == 1:     # fixed: begin from ninth sign
@@ -57,11 +64,16 @@ def _subperiods(start: datetime, parent_lord: str, parent_years: float,
     """Return mathematically proportional Antardasha (depth 1) or Pratyantardasha (depth 2)."""
     first_index = DASHA_LORDS.index(parent_lord)
     cursor = start
+    parent_end = start + timedelta(days=parent_years * YEAR_DAYS)
     result = []
     for offset in range(9):
         lord = DASHA_LORDS[(first_index + offset) % 9]
         years = parent_years * DASHA_YEARS[lord] / DASHA_TOTAL
-        end = cursor + timedelta(days=years * YEAR_DAYS)
+        # Pin the final subperiod to the exact parent endpoint. Repeated
+        # floating-point day additions can otherwise accumulate microsecond
+        # drift and leave the last child slightly short of its parent.
+        end = (parent_end if offset == 8
+               else cursor + timedelta(days=years * YEAR_DAYS))
         item = _period_record(lord, cursor, end, years, birth)
         if depth == 1:
             item["pratyantardashas"] = _subperiods(cursor, lord, years, birth, 2)
@@ -71,13 +83,27 @@ def _subperiods(start: datetime, parent_lord: str, parent_years: float,
 
 
 def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float) -> dict:
-    """Build Mahadasha, Antardasha and Pratyantardasha dates from the birth Moon."""
-    moon = norm(moon_sidereal_longitude)
-    # Add a tiny degree-scale tolerance so mathematically exact nakshatra boundaries
-    # are assigned to the new nakshatra despite binary floating-point rounding.
-    nak_index = min(26, int((moon * 27.0 + 1e-10) // 360.0))
+    """Build Mahadasha, Antardasha and Pratyantardasha dates from a validated birth Moon."""
+    if not isinstance(local_birth, datetime):
+        raise ValueError("local_birth must be a datetime")
+    # Legacy callers may supply a naive local wall-clock value. The API layer
+    # validates and localizes birth times before calling this calculation.
+    if (isinstance(moon_sidereal_longitude, bool)
+            or not isinstance(moon_sidereal_longitude, (int, float))
+            or not isfinite(moon_sidereal_longitude)):
+        raise ValueError("moon_sidereal_longitude must be a finite number")
+    moon = norm(float(moon_sidereal_longitude))
+    # A sub-pic degree tolerance absorbs representational differences between
+    # equivalent float expressions at exact classical boundaries (e.g. 280/3
+    # versus 7 * (360/27)); it is far smaller than meaningful birth-Moon precision.
+    nak_position = (moon + 1e-12) / NAKSHATRA_SPAN
+    nak_index = min(26, int(nak_position))
     lord_index = nak_index % 9
-    progress = max(0.0, min(1.0, (moon - nak_index * NAKSHATRA_SPAN) / NAKSHATRA_SPAN))
+    progress = float(
+        (moon_decimal - Decimal(nak_index) * nakshatra_span_decimal)
+        / nakshatra_span_decimal
+    )
+    progress = max(0.0, min(1.0, progress))
     first_lord = DASHA_LORDS[lord_index]
     first_balance = DASHA_YEARS[first_lord] * (1.0 - progress)
     elapsed_first_years = DASHA_YEARS[first_lord] - first_balance
@@ -88,8 +114,12 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
         lord = DASHA_LORDS[(lord_index + offset) % 9]
         years = first_balance if offset == 0 else float(DASHA_YEARS[lord])
         md_origin = first_md_origin if offset == 0 else cursor
-        md_end = cursor + timedelta(days=years * YEAR_DAYS)
         full_md_end = md_origin + timedelta(days=float(DASHA_YEARS[lord]) * YEAR_DAYS)
+        # For the birth Mahadasha, use the same full-period endpoint rather
+        # than recomputing it from the remaining balance and accumulating a
+        # possible microsecond discrepancy.
+        md_end = (full_md_end if offset == 0
+                  else cursor + timedelta(days=years * YEAR_DAYS))
         period = {
             "lord": lord,
             # start/end describe the remaining period from birth for the first
@@ -125,21 +155,58 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
 def divisional_sign(longitude: float, division: int, method: str) -> str:
     """Map a sidereal longitude to a classical varga sign for supported methods."""
     from vedic_calc import SIGNS
-    if isinstance(division, bool) or not isinstance(division, int) or division < 1 or division > 30:
-        raise ValueError("division must be an integer between 1 and 30")
+    if isinstance(division, bool) or not isinstance(division, int) or division < 1 or division > 60:
+        raise ValueError("division must be an integer between 1 and 60")
     value = _validated_longitude(longitude)
     rashi = int(value // 30)
-    part = min(division - 1, int((value % 30) / (30.0 / division)))
+    part_position = (value % 30.0) * division / 30.0
+    part = min(division - 1, int(part_position + 1e-10))
+    if method == "navamsa":
+        return navamsa_sign(value)
     if method == "hora":
         # Parashara Hora: odd signs alternate Leo/Cancer; even signs Cancer/Leo.
         target = (4 if part == 0 else 3) if rashi % 2 == 0 else (3 if part == 0 else 4)
     elif method == "drekkana":
         target = (rashi + (0, 4, 8)[part]) % 12
+    elif method == "chaturthamsa":
+        # Parashara D4: movable starts from itself, fixed from the 4th,
+        # and dual from the 7th sign; each quarter advances by three signs.
+        start_offset = (0, 3, 6)[rashi % 3]
+        target = (rashi + start_offset + 3 * part) % 12
     elif method == "saptamsa":
         target = (rashi + part) % 12 if rashi % 2 == 0 else (rashi + 6 + part) % 12
     elif method == "dashamsa":
         target = (rashi + part) % 12 if rashi % 2 == 0 else (rashi + 8 + part) % 12
     elif method == "dwadasamsa":
+        target = (rashi + part) % 12
+    elif method == "shodashamsa":
+        # D16: movable signs start from Aries, fixed from Leo, dual from Sagittarius.
+        starts = (0, 4, 8)
+        target = (starts[rashi % 3] + part) % 12
+    elif method == "vimshamsa":
+        # D20: movable signs start from Aries, fixed from Sagittarius, dual from Leo.
+        starts = (0, 8, 4)
+        target = (starts[rashi % 3] + part) % 12
+    elif method == "chaturvimshamsa":
+        # D24: odd signs start from Leo; even signs start from Cancer.
+        target = ((4 if rashi % 2 == 0 else 3) + part) % 12
+    elif method == "bhamsa":
+        # D27: movable signs start from Aries, fixed from Cancer, dual from Libra.
+        starts = (0, 3, 6)
+        target = (starts[rashi % 3] + part) % 12
+    elif method == "trimsamsa":
+        # Parashari unequal 5-part D30 scheme; return the sign owned by the segment lord.
+        degree = value % 30
+        if rashi % 2 == 0:  # odd rashi (Aries, Gemini, ...)
+            segments = ((5, 0), (10, 10), (18, 8), (25, 2), (30, 6))
+        else:               # even rashi (Taurus, Cancer, ...)
+            segments = ((5, 1), (12, 5), (20, 11), (25, 9), (30, 7))
+        target = next(sign for upper, sign in segments if degree < upper)
+    elif method == "shashtiamsa":
+        # D60 sign mapping counts each half-degree part forward from the
+        # occupied natal sign for both odd and even signs. BPHS reverses the
+        # sequence of the sixty amsha names in even signs; that name sequence
+        # is distinct from the divisional-sign mapping returned by this API.
         target = (rashi + part) % 12
     else:
         raise ValueError("unsupported varga method")
@@ -147,13 +214,27 @@ def divisional_sign(longitude: float, division: int, method: str) -> str:
 
 
 def calculate_divisional_charts(sidereal: dict[str, float]) -> dict:
-    """Calculate selected Parashari vargas from sidereal longitudes."""
+    """Calculate selected Parashari vargas from validated sidereal longitudes."""
+    if not isinstance(sidereal, dict) or not sidereal:
+        raise ValueError("sidereal must be a non-empty mapping")
+    for body, longitude in sidereal.items():
+        if not isinstance(body, str) or not body.strip():
+            raise ValueError("sidereal body names must be non-empty strings")
+        _validated_longitude(longitude)
     specs = {
         "d2_hora": (2, "hora"),
         "d3_drekkana": (3, "drekkana"),
+        "d4_chaturthamsa": (4, "chaturthamsa"),
+        "d9_navamsa": (9, "navamsa"),
         "d7_saptamsa": (7, "saptamsa"),
         "d10_dashamsa": (10, "dashamsa"),
         "d12_dwadasamsa": (12, "dwadasamsa"),
+        "d16_shodashamsa": (16, "shodashamsa"),
+        "d20_vimshamsa": (20, "vimshamsa"),
+        "d24_chaturvimshamsa": (24, "chaturvimshamsa"),
+        "d27_bhamsa": (27, "bhamsa"),
+        "d30_trimsamsa": (30, "trimsamsa"),
+        "d60_shashtiamsa": (60, "shashtiamsa"),
     }
     charts = {}
     for chart_id, (division, method) in specs.items():
@@ -170,18 +251,48 @@ def calculate_divisional_charts(sidereal: dict[str, float]) -> dict:
 def calculate_advanced_jyotish(local_birth: datetime, latitude: float, longitude: float,
                                tropical_override: dict[str, float] | None = None,
                                ascendant_sidereal_override: float | None = None) -> dict:
-    """Return selected varga charts and a birth-anchored Vimshottari sequence."""
+    """Return selected varga charts and a birth-anchored Vimshottari sequence.
+
+    Validate the complete input boundary here as this function is also called
+    directly by integrations that may bypass the HTTP request schema.
+    """
+    if not isinstance(local_birth, datetime):
+        raise ValueError("local_birth must be a datetime")
+    if local_birth.tzinfo is None or local_birth.utcoffset() is None:
+        raise ValueError("local_birth must be timezone-aware")
+    for label, coordinate, lower, upper in (
+        ("latitude", latitude, -90.0, 90.0),
+        ("longitude", longitude, -180.0, 180.0),
+    ):
+        if (isinstance(coordinate, bool) or not isinstance(coordinate, (int, float))
+                or not isfinite(coordinate)):
+            raise ValueError(f"{label} must be a finite number")
+        if not lower <= coordinate <= upper:
+            raise ValueError(f"{label} is outside valid range")
+    if tropical_override is not None:
+        if not isinstance(tropical_override, dict) or not tropical_override:
+            raise ValueError("tropical_override must be a non-empty mapping")
+        for body, value in tropical_override.items():
+            if not isinstance(body, str) or not body.strip():
+                raise ValueError("tropical body names must be non-empty strings")
+            _validated_longitude(value)
+    if ascendant_sidereal_override is not None:
+        ascendant_sidereal_override = _validated_longitude(ascendant_sidereal_override)
+
     uses_supplied_ephemeris = tropical_override is not None
     tropical = dict(tropical_override) if uses_supplied_ephemeris else tropical_longitudes(local_birth)
-    if uses_supplied_ephemeris:
-        # The JPL kernel provides planetary positions; lunar nodes use the documented mean-node model.
+    if "Moon" not in tropical:
+        raise ValueError("tropical positions must include Moon for Vimshottari calculation")
+    if uses_supplied_ephemeris and ("Rahu" not in tropical or "Ketu" not in tropical):
+        # JPL supplies planetary positions; calculate missing mean lunar nodes only
+        # when required. Avoid needless time conversion when both nodes are supplied.
         rahu, ketu = mean_node_longitudes(local_birth)
         tropical.setdefault("Rahu", rahu)
         tropical.setdefault("Ketu", ketu)
     ayan = ayanamsa_lahiri_approx(local_birth)
     sidereal = {name: norm(value - ayan) for name, value in tropical.items()}
     if ascendant_sidereal_override is not None:
-        sidereal["Lagna"] = norm(ascendant_sidereal_override)
+        sidereal["Lagna"] = ascendant_sidereal_override
     navamsa = {
         name: {
             "longitude_degrees": round(value, 4),

@@ -1,13 +1,42 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from vedic_calc import (calculate_kundli, jd, ayanamsa_lahiri_approx,
+                        tropical_longitudes as low_precision_tropical_longitudes)
+
 from precision_ephemeris import (
     calculate_tropical_longitudes,
+    signed_angular_difference,
+    longitude_motion_state,
     mean_node_longitudes,
     to_sidereal_longitudes,
     BODY_KEYS,
 )
+
+
+@pytest.mark.parametrize(
+    "start,end,expected",
+    [(359.0, 1.0, 2.0), (1.0, 359.0, -2.0), (10.0, 15.5, 5.5),
+     (15.5, 10.0, -5.5), (0.0, 180.0, -180.0)],
+)
+def test_signed_angular_difference_handles_wraparound(start, end, expected):
+    assert signed_angular_difference(end, start) == pytest.approx(expected)
+
+
+@pytest.mark.parametrize(
+    "speed,state",
+    [(0.25, "direct"), (0.0, "stationary"), (0.00005, "stationary"),
+     (-0.00005, "stationary"), (-0.25, "retrograde")],
+)
+def test_longitude_motion_state_classification(speed, state):
+    assert longitude_motion_state(speed) == state
+
+
+@pytest.mark.parametrize("bad_speed", [float("nan"), float("inf"), True, "0.2"])
+def test_longitude_motion_state_rejects_invalid_speed(bad_speed):
+    with pytest.raises(ValueError, match="finite number"):
+        longitude_motion_state(bad_speed)
 
 
 def test_mean_lunar_nodes_are_opposite_and_normalized():
@@ -17,6 +46,14 @@ def test_mean_lunar_nodes_are_opposite_and_normalized():
     assert abs(((ketu - rahu) % 360) - 180) < 1e-9
 
 
+def test_low_precision_engine_uses_shared_mean_node_epoch_and_rate():
+    moment = datetime(2026, 11, 21, tzinfo=timezone.utc)
+    longitudes = low_precision_tropical_longitudes(moment)
+    expected_rahu, expected_ketu = mean_node_longitudes(moment)
+    assert longitudes["Rahu"] == pytest.approx(expected_rahu, abs=1e-10)
+    assert longitudes["Ketu"] == pytest.approx(expected_ketu, abs=1e-10)
+
+
 def test_sidereal_conversion_applies_same_ayanamsa_and_adds_mean_nodes():
     moment = datetime(2026, 11, 21, tzinfo=timezone.utc)
     tropical = {"Sun": 240.0, "Moon": 120.0}
@@ -24,6 +61,100 @@ def test_sidereal_conversion_applies_same_ayanamsa_and_adds_mean_nodes():
     assert set(result) == {"Sun", "Moon", "Rahu", "Ketu"}
     assert abs(((result["Ketu"] - result["Rahu"]) % 360) - 180) < 1e-9
     assert all(0 <= value < 360 for value in result.values())
+
+
+@pytest.mark.parametrize("bad_value", [float("nan"), float("inf"), float("-inf"), True, "120.0", None])
+def test_sidereal_conversion_rejects_invalid_tropical_longitudes(bad_value):
+    moment = datetime(2026, 11, 21, tzinfo=timezone.utc)
+    with pytest.raises(ValueError, match="finite number"):
+        to_sidereal_longitudes({"Moon": bad_value}, moment)
+
+
+def test_sidereal_conversion_rejects_empty_or_invalid_mapping():
+    moment = datetime(2026, 11, 21, tzinfo=timezone.utc)
+    with pytest.raises(ValueError, match="non-empty mapping"):
+        to_sidereal_longitudes({}, moment)
+    with pytest.raises(ValueError, match="body names"):
+        to_sidereal_longitudes({"": 120.0}, moment)
+
+
+def test_sidereal_conversion_rejects_naive_datetime():
+    with pytest.raises(ValueError, match="timezone-aware"):
+        to_sidereal_longitudes({"Moon": 120.0}, datetime(2026, 11, 21))
+
+
+@pytest.mark.parametrize("bad_value", [float("nan"), float("inf"), float("-inf"), True, "26.4"])
+def test_kundli_rejects_invalid_latitude(bad_value):
+    moment = datetime(1982, 1, 1, 0, 30, tzinfo=timezone.utc)
+    with pytest.raises(ValueError, match="latitude"):
+        calculate_kundli(moment, bad_value, 80.33)
+
+
+@pytest.mark.parametrize("bad_value", [float("nan"), float("inf"), float("-inf"), True, "80.3"])
+def test_kundli_rejects_invalid_longitude(bad_value):
+    moment = datetime(1982, 1, 1, 0, 30, tzinfo=timezone.utc)
+    with pytest.raises(ValueError, match="longitude"):
+        calculate_kundli(moment, 26.45, bad_value)
+
+
+def test_kundli_rejects_naive_birth_datetime():
+    with pytest.raises(ValueError, match="timezone-aware"):
+        calculate_kundli(datetime(1982, 1, 1, 0, 30), 26.45, 80.33)
+
+
+def test_kundli_whole_sign_houses_are_complete_and_consistent():
+    moment = datetime(1982, 1, 1, 0, 30, tzinfo=timezone.utc)
+    chart = calculate_kundli(
+        moment, 26.45, 80.33,
+        tropical_override={"Sun": 280.0, "Moon": 15.0, "Mars": 210.0},
+        ascendant_tropical_override=100.0,
+    )
+    assert len(chart["houses"]) == 12
+    assert [house["number"] for house in chart["houses"]] == list(range(1, 13))
+    assert len({house["rashi"] for house in chart["houses"]}) == 12
+    assert set(chart["planets"]) == {"Sun", "Moon", "Mars", "Rahu", "Ketu"}
+    for name, planet in chart["planets"].items():
+        assert 0.0 <= planet["longitude_degrees"] < 360.0
+        assert 1 <= planet["house"] <= 12
+        assert name in chart["houses"][planet["house"] - 1]["planets"]
+    for house in chart["houses"]:
+        for name in house["planets"]:
+            assert chart["planets"][name]["house"] == house["number"]
+
+
+def test_kundli_normalizes_wrapped_tropical_and_ascendant_longitudes():
+    moment = datetime(1982, 1, 1, 0, 30, tzinfo=timezone.utc)
+    normal = calculate_kundli(
+        moment, 26.45, 80.33,
+        tropical_override={"Sun": 10.0},
+        ascendant_tropical_override=20.0,
+    )
+    wrapped = calculate_kundli(
+        moment, 26.45, 80.33,
+        tropical_override={"Sun": 370.0},
+        ascendant_tropical_override=380.0,
+    )
+    assert wrapped["lagna"] == normal["lagna"]
+    assert wrapped["planets"]["Sun"] == normal["planets"]["Sun"]
+
+
+@pytest.mark.parametrize("bad_value", [float("nan"), float("inf"), float("-inf"), True, "120.0", None])
+def test_kundli_rejects_invalid_planetary_override(bad_value):
+    moment = datetime(1982, 1, 1, 0, 30, tzinfo=timezone.utc)
+    with pytest.raises(ValueError, match="finite number"):
+        calculate_kundli(moment, 26.45, 80.33, {"Moon": bad_value})
+
+
+def test_kundli_rejects_empty_planetary_override():
+    moment = datetime(1982, 1, 1, 0, 30, tzinfo=timezone.utc)
+    with pytest.raises(ValueError, match="non-empty mapping"):
+        calculate_kundli(moment, 26.45, 80.33, {})
+
+
+def test_kundli_rejects_invalid_tropical_ascendant_override():
+    moment = datetime(1982, 1, 1, 0, 30, tzinfo=timezone.utc)
+    with pytest.raises(ValueError, match="ascendant tropical longitude"):
+        calculate_kundli(moment, 26.45, 80.33, ascendant_tropical_override=float("nan"))
 
 
 def test_ephemeris_rejects_naive_datetime_before_loading_file(tmp_path):
@@ -53,7 +184,7 @@ def test_jpl_sunrise_requires_timezone_aware_datetime(tmp_path):
 
 def test_jpl_sunrise_rejects_invalid_coordinates(tmp_path):
     from precision_ephemeris import calculate_sunrise_sunset
-    with pytest.raises(ValueError, match="latitude/longitude"):
+    with pytest.raises(ValueError, match="latitude"):
         calculate_sunrise_sunset(datetime(2026, 11, 21, 12, 0, tzinfo=timezone.utc), 91, 80.33, tmp_path / "missing.bsp")
 
 
@@ -93,16 +224,29 @@ def test_jpl_panchang_transitions_validate_scan_horizon(tmp_path):
         calculate_panchang_limb_transitions(datetime(2026, 11, 21, tzinfo=timezone.utc), tmp_path / "missing.bsp", max_hours=0)
 
 
-def test_jpl_ascendant_requires_timezone_aware_datetime(tmp_path):
+@pytest.mark.parametrize("bad_moment", [
+    datetime(2026, 11, 21),
+    None,
+    "2026-11-21T00:00:00Z",
+])
+def test_jpl_ascendant_requires_timezone_aware_datetime(tmp_path, bad_moment):
     from precision_ephemeris import calculate_tropical_ascendant
     with pytest.raises(ValueError, match="timezone-aware"):
-        calculate_tropical_ascendant(datetime(2026, 11, 21), 26.45, 80.33, tmp_path / "missing.bsp")
+        calculate_tropical_ascendant(bad_moment, 26.45, 80.33, tmp_path / "missing.bsp")
 
 
-def test_jpl_ascendant_rejects_invalid_coordinates(tmp_path):
+@pytest.mark.parametrize("latitude,longitude", [
+    (91, 80.33), (-91, 80.33), (90, 80.33), (-90, 80.33), (26.45, 181), (26.45, -181),
+    (True, 80.33), (26.45, False), (float("nan"), 80.33),
+    (26.45, float("inf")), ("26.45", 80.33), (26.45, "80.33"),
+])
+def test_jpl_ascendant_rejects_invalid_coordinates(tmp_path, latitude, longitude):
     from precision_ephemeris import calculate_tropical_ascendant
-    with pytest.raises(ValueError, match="latitude/longitude"):
-        calculate_tropical_ascendant(datetime(2026, 11, 21, tzinfo=timezone.utc), 91, 80.33, tmp_path / "missing.bsp")
+    with pytest.raises(ValueError):
+        calculate_tropical_ascendant(
+            datetime(2026, 11, 21, tzinfo=timezone.utc),
+            latitude, longitude, tmp_path / "missing.bsp"
+        )
 
 
 def test_jpl_ascendant_enforces_de440s_date_range(tmp_path):
@@ -121,3 +265,134 @@ def test_de440s_body_targets_use_supported_kernel_names():
     assert BODY_KEYS["Mars"] == "mars barycenter"
     assert BODY_KEYS["Jupiter"] == "jupiter barycenter"
     assert BODY_KEYS["Saturn"] == "saturn barycenter"
+
+
+@pytest.mark.parametrize("bad_moment", [None, "2026-11-21T00:00:00Z", datetime(2026, 11, 21)])
+def test_jpl_longitudes_reject_invalid_moments_before_file_access(tmp_path, bad_moment):
+    with pytest.raises(ValueError, match="timezone-aware datetime"):
+        calculate_tropical_longitudes(bad_moment, tmp_path / "missing.bsp")
+
+
+@pytest.mark.parametrize("bad_datetime", [
+    datetime(2000, 1, 1),
+    None,
+    "2000-01-01T00:00:00Z",
+])
+def test_julian_date_requires_explicit_timezone_aware_datetime(bad_datetime):
+    with pytest.raises(ValueError, match="timezone-aware"):
+        jd(bad_datetime)
+
+
+def test_julian_date_uses_utc_equivalent_instants():
+    utc = datetime(2000, 1, 1, 12, 0, tzinfo=timezone.utc)
+    india = datetime(2000, 1, 1, 17, 30, tzinfo=timezone(timedelta(hours=5, minutes=30)))
+    assert jd(utc) == pytest.approx(2451545.0)
+    assert jd(india) == pytest.approx(jd(utc), abs=1e-10)
+
+
+def test_approximate_lahiri_ayanamsa_is_finite_and_advances_slowly():
+    first = datetime(2000, 1, 1, 12, 0, tzinfo=timezone.utc)
+    later = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    value = ayanamsa_lahiri_approx(first)
+    assert value == pytest.approx(23.857092333333, abs=1e-10)
+    assert later > first
+    assert ayanamsa_lahiri_approx(later) > value
+    assert 23.0 < value < 25.0
+
+
+
+def test_mean_rahu_ketu_daily_motion_is_retrograde_and_equal():
+    from precision_ephemeris import mean_node_longitudes, signed_angular_difference
+
+    start = datetime(2026, 12, 6, tzinfo=timezone.utc)
+    end = start + timedelta(days=1)
+    rahu_start, ketu_start = mean_node_longitudes(start)
+    rahu_end, ketu_end = mean_node_longitudes(end)
+
+    rahu_speed = signed_angular_difference(rahu_end, rahu_start)
+    ketu_speed = signed_angular_difference(ketu_end, ketu_start)
+
+    assert rahu_speed == pytest.approx(-0.0529538083, abs=1e-8)
+    assert ketu_speed == pytest.approx(rahu_speed, abs=1e-10)
+
+@pytest.mark.parametrize(
+    "moment,expected_degrees",
+    [
+        # Published Swiss Ephemeris Lahiri mean-ayanamsa reference values.
+        (datetime(2019, 1, 1, 12, 0, tzinfo=timezone.utc), 24 + 7 / 60 + 21.1353 / 3600),
+        (datetime(2020, 1, 1, 12, 0, tzinfo=timezone.utc), 24 + 8 / 60 + 11.3962 / 3600),
+    ],
+)
+def test_approximate_lahiri_matches_published_swiss_ephemeris_mean_reference_values(
+    moment, expected_degrees
+):
+    # Reference values are for 12:00 TT; UTC is within about 70 seconds here,
+    # far below the precision of this linear approximation.
+    assert ayanamsa_lahiri_approx(moment) == pytest.approx(expected_degrees, abs=0.00002)
+
+@pytest.mark.parametrize(
+    "sidereal,latitude,obliquity",
+    [(0.0, 0.0, 23.439291), (90.0, 26.45, 23.4),
+     (180.0, -33.9, 23.44), (359.9, 51.5, 23.44),
+     (720.0, 89.0, 23.44), (-45.0, -89.0, 23.44)],
+)
+def test_ascendant_spherical_transform_is_finite_and_normalized(
+    sidereal, latitude, obliquity
+):
+    from precision_ephemeris import ascendant_from_local_sidereal_time
+    value = ascendant_from_local_sidereal_time(sidereal, latitude, obliquity)
+    assert 0.0 <= value < 360.0
+
+
+def test_ascendant_spherical_transform_is_periodic_in_sidereal_angle():
+    from precision_ephemeris import ascendant_from_local_sidereal_time
+    first = ascendant_from_local_sidereal_time(123.456, 26.45, 23.439291)
+    wrapped = ascendant_from_local_sidereal_time(483.456, 26.45, 23.439291)
+    assert wrapped == pytest.approx(first, abs=1e-12)
+
+
+@pytest.mark.parametrize(
+    "sidereal,latitude,obliquity",
+    [(float("nan"), 26.45, 23.4), (0.0, 91.0, 23.4),
+     (0.0, 90.0, 23.4), (0.0, -90.0, 23.4),
+     (0.0, 26.45, -0.1), (True, 0.0, 23.4),
+     (0.0, False, 23.4), (0.0, 0.0, float("inf"))],
+)
+def test_ascendant_spherical_transform_rejects_invalid_inputs(
+    sidereal, latitude, obliquity
+):
+    from precision_ephemeris import ascendant_from_local_sidereal_time
+    with pytest.raises(ValueError):
+        ascendant_from_local_sidereal_time(sidereal, latitude, obliquity)
+
+
+
+def test_kundli_sidereal_planets_and_lagna_share_one_ayanamsa_transform():
+    moment = datetime(1982, 1, 1, 0, 30, tzinfo=timezone.utc)
+    tropical = {"Sun": 280.0, "Moon": 15.0, "Mars": 210.0}
+    expected = to_sidereal_longitudes(tropical, moment)
+    chart = calculate_kundli(
+        moment, 26.45, 80.33,
+        tropical_override=tropical,
+        ascendant_tropical_override=100.0,
+    )
+
+    # All D1 planetary longitudes, including the mean nodes, must use the
+    # same Lahiri offset as the shared astronomy adapter.
+    for body, longitude in expected.items():
+        assert chart["planets"][body]["longitude_degrees"] == pytest.approx(
+            longitude, abs=0.000051
+        )
+
+    expected_lagna = (100.0 - ayanamsa_lahiri_approx(moment)) % 360.0
+    assert chart["lagna"]["longitude_degrees"] == pytest.approx(
+        expected_lagna, abs=0.000051
+    )
+
+    # Every planet must appear in exactly the whole-sign house implied by
+    # its sidereal sign relative to the sidereal lagna sign.
+    lagna_sign = int(expected_lagna // 30)
+    for body, longitude in expected.items():
+        expected_house = ((int(longitude // 30) - lagna_sign) % 12) + 1
+        assert chart["planets"][body]["house"] == expected_house
+        assert body in chart["houses"][expected_house - 1]["planets"]

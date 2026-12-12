@@ -44,7 +44,7 @@ def test_dwadasamsa_advances_one_sign_per_part():
     assert divisional_sign(32.5, 12, "dwadasamsa") == "मिथुन"
 
 
-@pytest.mark.parametrize("division", [0, 31, 1.5, "9", True])
+@pytest.mark.parametrize("division", [0, 61, 1.5, "9", True])
 def test_divisional_chart_rejects_invalid_division(division):
     with pytest.raises(ValueError, match="division must be an integer"):
         divisional_sign(12.0, division, "dwadasamsa")
