@@ -147,7 +147,7 @@ def test_vashya_uses_sagittarius_15_degree_subdivision():
 def test_vashya_uses_capricorn_15_degree_subdivision():
     # Capricorn 0–15° is Chatushpada; 15–30° is Jalachara.
     bride = NatalMoon(2, 5, sidereal_longitude_degrees=71.0)  # Gemini / Manava
-    cap_first_half = NatalMoon(9, 20, sidereal_longitude_degrees=280.0)
+    cap_first_half = NatalMoon(9, 21, sidereal_longitude_degrees=280.0)
     cap_second_half = NatalMoon(9, 21, sidereal_longitude_degrees=290.0)
     first = calculate_ashtakoot(cap_first_half, bride)
     second = calculate_ashtakoot(cap_second_half, bride)
