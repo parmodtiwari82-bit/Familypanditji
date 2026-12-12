@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Run a private two-person Kundali + Ashtakoota audit against Swiss Ephemeris.
+
+Birth details are accepted only as command-line arguments, sent to the explicitly
+selected Family Pandit Ji API, and are never written to disk by this script.
+The API must be localhost unless --allow-remote-api is explicitly supplied.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+from pathlib import Path
+from urllib.parse import urljoin
+
+import httpx
+
+from compare_kundali_swe import validate_api_base
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--api", required=True)
+    parser.add_argument("--allow-remote-api", action="store_true")
+    for person in ("groom", "bride"):
+        parser.add_argument(f"--{person}-date", required=True)
+        parser.add_argument(f"--{person}-time", required=True)
+        parser.add_argument(f"--{person}-lat", required=True, type=float)
+        parser.add_argument(f"--{person}-lon", required=True, type=float)
+        parser.add_argument(f"--{person}-timezone", default="Asia/Kolkata")
+    args = parser.parse_args()
+
+    try:
+        api_base = validate_api_base(args.api, args.allow_remote_api)
+    except ValueError as exc:
+        parser.error(str(exc))
+
+    compare_script = Path(__file__).resolve().parent / "compare_kundali_swe.py"
+    charts: dict[str, dict] = {}
+    chart_failures: list[str] = []
+    payload: dict[str, dict] = {}
+
+    for person in ("groom", "bride"):
+        date = getattr(args, f"{person}_date")
+        time = getattr(args, f"{person}_time")
+        lat = getattr(args, f"{person}_lat")
+        lon = getattr(args, f"{person}_lon")
+        timezone = getattr(args, f"{person}_timezone")
+        payload[person] = {
+            "birth_date": date, "birth_time": time, "latitude": lat,
+            "longitude": lon, "timezone": timezone, "engine": "jpl",
+        }
+        command = [
+            sys.executable, str(compare_script),
+            "--api", api_base.rstrip("/"),
+            "--date", date, "--time", time,
+            "--lat", str(lat), "--lon", str(lon),
+            "--timezone", timezone,
+        ]
+        if args.allow_remote_api:
+            command.append("--allow-remote-api")
+        completed = subprocess.run(command, capture_output=True, text=True, check=False)
+        try:
+            charts[person] = json.loads(completed.stdout)
+        except json.JSONDecodeError:
+            print(f"{person} chart audit did not return a JSON report.", file=sys.stderr)
+            if completed.stderr:
+                print(completed.stderr, file=sys.stderr)
+            return 3
+        if completed.returncode != 0:
+            chart_failures.append(person)
+
+    try:
+        response = httpx.post(
+            urljoin(api_base, "api/kundli/match"), json=payload, timeout=90.0,
+        )
+        response.raise_for_status()
+        match = response.json()
+    except Exception as exc:
+        print(f"Family Pandit Ji Guna Milan API request failed: {exc}", file=sys.stderr)
+        return 4
+
+    koots = match.get("koots")
+    if not isinstance(koots, list) or len(koots) != 8:
+        print("API did not return exactly eight Ashtakoota results.", file=sys.stderr)
+        return 5
+    if abs(float(match.get("max_score", 36)) - 36.0) > 1e-9:
+        print("API did not report the expected 36-point maximum.", file=sys.stderr)
+        return 5
+
+    moon_checks = {}
+    for person in ("groom", "bride"):
+        natal = match.get(person, {})
+        moon = natal.get("moon_sidereal_longitude_degrees")
+        if moon is None:
+            print(f"{person} match response is missing natal Moon longitude.", file=sys.stderr)
+            return 5
+        moon_checks[person] = {
+            "moon_sidereal_longitude_degrees": moon,
+            "moon_rashi": natal.get("moon_rashi"),
+            "moon_nakshatra": natal.get("moon_nakshatra"),
+            "chart_swiss_comparison_passed": charts[person].get("all_points_within_tolerance") is True,
+        }
+
+    provenance = match.get("calculation_provenance", {})
+    report = {
+        "groom_chart_swiss_comparison": charts["groom"],
+        "bride_chart_swiss_comparison": charts["bride"],
+        "guna_milan": {
+            "total_score": match.get("total_score"),
+            "max_score": match.get("max_score"),
+            "koots": koots,
+            "doshas": match.get("doshas"),
+            "moon_metadata": moon_checks,
+            "data_retention": match.get("data_retention"),
+            "calculation_status": match.get("calculation_status"),
+            "calculation_provenance": provenance,
+        },
+        "all_swiss_chart_points_passed": not chart_failures,
+        "note": "Swiss comparison and Ashtakoota scoring are separate checks; this report is not a marriage verdict or tradition-specific certification.",
+    }
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 1 if chart_failures else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
