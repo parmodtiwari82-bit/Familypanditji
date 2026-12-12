@@ -1163,7 +1163,7 @@ def match_birth_charts(payload: KundaliMatchingRequest):
     result["calculation_provenance"] = {
         "schema_version": "1.0",
         "scoring_convention": result["convention"],
-        "scoring_table_version": "panchang_5.4.0_derived_mc_vashya_splits_raw_scores_v1",
+        "scoring_table_version": "north_indian_ashtakoota_panchang_5.4.0_derived_mc_vashya_splits_raw_scores_v1",
         "sidereal_conversion": "tropical_longitude_minus_approximate_lahiri",
         "ayanamsa": "approximate_Lahiri",
         "ayanamsa_status": "not_independently_validated",
