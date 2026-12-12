@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Compare Family Pandit Ji's JPL Kundali API with Swiss Ephemeris (Lahiri).
+
+Install the optional oracle dependency separately:
+    python -m pip install pyswisseph
+
+Example (keep personal birth data on the local machine; do not commit it):
+    python tools/compare_kundali_swe.py --api http://127.0.0.1:8000 \
+      --date YYYY-MM-DD --time HH:MM --lat 26.4499 --lon 80.3319 \
+      --timezone Asia/Kolkata
+
+The script sends birth data only to the API URL explicitly supplied by the user.
+It does not write birth data or results to disk.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from datetime import datetime
+from urllib.parse import urljoin
+from zoneinfo import ZoneInfo
+
+import httpx
+
+PLANETS = {
+    "Sun": 0, "Moon": 1, "Mercury": 2, "Venus": 3,
+    "Mars": 4, "Jupiter": 5, "Saturn": 6,
+}
+TOLERANCE_DEGREES = 0.05
+
+
+def angular_difference(a: float, b: float) -> float:
+    return abs((a - b + 180.0) % 360.0 - 180.0)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--api", required=True, help="Family Pandit Ji API base URL")
+    parser.add_argument("--date", required=True, help="Local birth date YYYY-MM-DD")
+    parser.add_argument("--time", required=True, help="Local birth time HH:MM")
+    parser.add_argument("--lat", required=True, type=float)
+    parser.add_argument("--lon", required=True, type=float)
+    parser.add_argument("--timezone", default="Asia/Kolkata")
+    args = parser.parse_args()
+
+    try:
+        import swisseph as swe
+    except ImportError:
+        print("Missing optional dependency: install pyswisseph (not added to app runtime).", file=sys.stderr)
+        return 2
+
+    try:
+        local = datetime.fromisoformat(f"{args.date}T{args.time}").replace(
+            tzinfo=ZoneInfo(args.timezone)
+        )
+        utc = local.astimezone(ZoneInfo("UTC"))
+        jd_ut = swe.julday(
+            utc.year, utc.month, utc.day,
+            utc.hour + utc.minute / 60.0 + utc.second / 3600.0,
+        )
+        swe.set_sid_mode(swe.SIDM_LAHIRI)
+        flags = swe.FLG_SWIEPH | swe.FLG_SIDEREAL
+        reference: dict[str, float] = {}
+        for name, body in PLANETS.items():
+            values, _ = swe.calc_ut(jd_ut, body, flags)
+            reference[name] = values[0] % 360.0
+        mean_node, _ = swe.calc_ut(jd_ut, swe.MEAN_NODE, flags)
+        reference["Rahu"] = mean_node[0] % 360.0
+        reference["Ketu"] = (reference["Rahu"] + 180.0) % 360.0
+        _cusps, ascmc = swe.houses_ex(
+            jd_ut, args.lat, args.lon, b"P", swe.FLG_SIDEREAL
+        )
+        reference["Lagna"] = ascmc[0] % 360.0
+    except Exception as exc:
+        print(f"Swiss Ephemeris calculation failed: {exc}", file=sys.stderr)
+        return 2
+
+    payload = {
+        "birth_date": args.date, "birth_time": args.time,
+        "latitude": args.lat, "longitude": args.lon,
+        "timezone": args.timezone, "engine": "jpl",
+    }
+    endpoint = urljoin(args.api.rstrip("/") + "/", "api/kundli/calculate")
+    try:
+        response = httpx.post(endpoint, json=payload, timeout=60.0)
+        response.raise_for_status()
+        chart = response.json()
+    except Exception as exc:
+        print(f"Family Pandit Ji API request failed: {exc}", file=sys.stderr)
+        return 3
+
+    actual = {
+        name: float(chart["planets"][name]["longitude_degrees"])
+        for name in PLANETS
+    }
+    actual["Rahu"] = float(chart["planets"]["Rahu"]["longitude_degrees"])
+    actual["Ketu"] = float(chart["planets"]["Ketu"]["longitude_degrees"])
+    actual["Lagna"] = float(chart["lagna"]["longitude_degrees"])
+
+    rows = []
+    failures = []
+    for name in ("Lagna", *PLANETS.keys(), "Rahu", "Ketu"):
+        delta = angular_difference(actual[name], reference[name])
+        status = "PASS" if delta <= TOLERANCE_DEGREES else "DIFF"
+        rows.append({
+            "point": name,
+            "family_pandit_ji_deg": round(actual[name], 6),
+            "swiss_lahiri_deg": round(reference[name], 6),
+            "absolute_difference_deg": round(delta, 6),
+            "status": status,
+        })
+        if status != "PASS":
+            failures.append(name)
+
+    report = {
+        "engine": chart.get("engine"),
+        "family_pandit_ji_ayanamsa": chart.get("ayanamsa"),
+        "family_pandit_ji_ayanamsa_degrees": chart.get("ayanamsa_degrees"),
+        "reference": "Swiss Ephemeris, Lahiri sidereal, geocentric positions, mean node",
+        "tolerance_degrees": TOLERANCE_DEGREES,
+        "all_points_within_tolerance": not failures,
+        "differences": rows,
+        "note": "A difference report is not a certification of regional Jyotish conventions.",
+    }
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0 if not failures else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
