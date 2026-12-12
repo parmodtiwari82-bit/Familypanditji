@@ -1,7 +1,13 @@
 import math
 import unittest
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
-from vedic_calc import tropical_ascendant_from_local_sidereal_degrees
+from vedic_calc import (
+    calculate_kundli,
+    nakshatra_pada,
+    tropical_ascendant_from_local_sidereal_degrees,
+)
 
 
 class AscendantQuadrantTests(unittest.TestCase):
@@ -22,6 +28,25 @@ class AscendantQuadrantTests(unittest.TestCase):
         base = tropical_ascendant_from_local_sidereal_degrees(90.0, 0.0, 23.439291)
         wrapped = tropical_ascendant_from_local_sidereal_degrees(450.0, 0.0, 23.439291)
         self.assertTrue(math.isclose(base, wrapped, abs_tol=1e-9))
+
+    def test_nakshatra_pada_uses_four_equal_quarters_and_wraps(self):
+        span = 360.0 / 27.0
+        self.assertEqual(nakshatra_pada(0.0), 1)
+        self.assertEqual(nakshatra_pada(span / 4.0), 2)
+        self.assertEqual(nakshatra_pada(span / 2.0), 3)
+        self.assertEqual(nakshatra_pada(3.0 * span / 4.0), 4)
+        self.assertEqual(nakshatra_pada(360.0), 1)
+
+    def test_chart_exposes_pada_for_every_planet_and_lagna(self):
+        moment = datetime(2000, 1, 1, 12, 0, tzinfo=ZoneInfo("UTC"))
+        chart = calculate_kundli(moment, 0.0, 0.0)
+        self.assertIn("nakshatra", chart["lagna"])
+        self.assertIn("nakshatra_pada", chart["lagna"])
+        self.assertIn(chart["lagna"]["nakshatra_pada"], (1, 2, 3, 4))
+        for planet in chart["planets"].values():
+            self.assertIn("nakshatra", planet)
+            self.assertIn("nakshatra_pada", planet)
+            self.assertIn(planet["nakshatra_pada"], (1, 2, 3, 4))
 
     def test_invalid_latitude_and_non_finite_inputs_are_rejected(self):
         with self.assertRaises(ValueError):
