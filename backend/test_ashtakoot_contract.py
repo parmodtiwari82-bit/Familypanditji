@@ -30,7 +30,7 @@ def moon_at(longitude: float) -> NatalMoon:
 
 
 def test_all_108_pada_centres_pairwise_score_invariants():
-    """Exercise every pair of nakshatra-pada centres (10,368 combinations)."""
+    """Exercise every pair of nakshatra-pada centres (11,664 combinations)."""
     width = 360.0 / 108.0
     moons = [moon_at((index + 0.5) * width) for index in range(108)]
 
@@ -85,14 +85,17 @@ def test_invalid_or_inconsistent_moon_inputs_fail_closed(moon):
 
 
 def test_gana_cancellation_is_opt_in_and_does_not_change_raw_score():
-    groom = moon_at((2 + 0.5) * (360.0 / 27.0))
-    bride = moon_at((8 + 0.5) * (360.0 / 27.0))
+    # Taurus Moon: Mrigashira (rakshasa) and Rohini (manushya) have
+    # a low raw Gana score while sharing Venus as their rashi lord.
+    groom = moon_at(39.0)
+    bride = moon_at(41.0)
     default = calculate_ashtakoot(groom, bride)
     opted_in = calculate_ashtakoot(groom, bride, gana_cancellation=True)
 
     assert default["koots"][5]["score"] == opted_in["koots"][5]["score"]
     assert default["cancellations"] == []
-    assert isinstance(opted_in["cancellations"], list)
+    assert opted_in["koots"][5]["score"] <= 1
+    assert any(item.startswith("Gana: same rashi-lord") for item in opted_in["cancellations"])
 
 
 def test_non_boolean_cancellation_flag_is_rejected():
