@@ -76,6 +76,10 @@ class NatalMoon:
     lagna_rashi: Optional[int] = None
     navamsa_rashi: Optional[int] = None
     nakshatra_pada: Optional[int] = None
+    # Exact sidereal Moon longitude from the chart resolver, retained for
+    # future degree-sensitive rules. Current published Vashya table remains
+    # rashi-category based until a tradition-specific rule is independently pinned.
+    sidereal_longitude_degrees: Optional[float] = None
 
 def _validate(m: NatalMoon, label: str) -> None:
     if not isinstance(m, NatalMoon):
@@ -88,6 +92,10 @@ def _validate(m: NatalMoon, label: str) -> None:
             raise ValueError(f"{label}.{field} must be an integer in [0, 11]")
     if m.nakshatra_pada is not None and (isinstance(m.nakshatra_pada,bool) or not isinstance(m.nakshatra_pada,int) or not 1 <= m.nakshatra_pada <= 4):
         raise ValueError(f"{label}.nakshatra_pada must be an integer in [1, 4]")
+    if m.sidereal_longitude_degrees is not None:
+        longitude = m.sidereal_longitude_degrees
+        if isinstance(longitude, bool) or not isinstance(longitude, (int, float)) or not isfinite(longitude) or not 0.0 <= longitude < 360.0:
+            raise ValueError(f"{label}.sidereal_longitude_degrees must be a finite number in [0, 360)")
 
 def _maitri_index(v: int) -> int:
     return v + 1
