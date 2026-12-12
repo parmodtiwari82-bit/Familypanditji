@@ -208,3 +208,25 @@ def test_low_precision_sun_vector_uses_geocentric_schlyter_convention():
     assert 250.0 < dec_1990["Sun"] < 270.0
     assert 0.0 <= jan_1982["Mercury"] < 360.0
     assert 0.0 <= dec_1990["Venus"] < 360.0
+
+
+def test_approximate_chart_nodes_use_the_shared_j2000_mean_node_epoch():
+    from datetime import datetime, timezone
+    from vedic_calc import mean_node_longitudes, tropical_longitudes
+
+    for moment in (
+        datetime(2000, 1, 1, 12, 0, tzinfo=timezone.utc),
+        datetime(1982, 1, 1, 0, 30, tzinfo=timezone.utc),
+        datetime(1990, 12, 10, 0, 40, tzinfo=timezone.utc),
+        datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc),
+    ):
+        expected_rahu, expected_ketu = mean_node_longitudes(moment)
+        actual = tropical_longitudes(moment)
+        assert abs((actual["Rahu"] - expected_rahu + 180.0) % 360.0 - 180.0) < 1e-10
+        assert abs((actual["Ketu"] - expected_ketu + 180.0) % 360.0 - 180.0) < 1e-10
+
+    rahu_at_j2000, ketu_at_j2000 = mean_node_longitudes(
+        datetime(2000, 1, 1, 12, 0, tzinfo=timezone.utc)
+    )
+    assert abs(rahu_at_j2000 - 125.04452) < 1e-9
+    assert abs((ketu_at_j2000 - rahu_at_j2000) % 360.0 - 180.0) < 1e-9
