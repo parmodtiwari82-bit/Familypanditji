@@ -1129,8 +1129,10 @@ def _natal_moon_for_matching(payload: BirthChartRequest) -> tuple[NatalMoon, dic
         local_dt, payload.latitude, payload.longitude,
         tropical_override=tropical, ascendant_tropical_override=ascendant,
     )
-    positions = tropical if tropical is not None else tropical_longitudes(local_dt)
-    moon_sidereal = norm(positions["Moon"] - ayanamsa_lahiri_approx(local_dt))
+    # Use the exact Moon longitude already returned by the public chart
+    # calculation so Guna Milan cannot drift onto a second sidereal-conversion
+    # path. The chart's provenance still explicitly marks Lahiri as approximate.
+    moon_sidereal = float(chart["planets"]["Moon"]["longitude_degrees"])
     rashi_index = int(moon_sidereal // 30.0)
     nakshatra_span = 360.0 / 27.0
     nakshatra_index = min(26, int(moon_sidereal / nakshatra_span))

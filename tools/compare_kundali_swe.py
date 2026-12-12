@@ -18,7 +18,7 @@ import argparse
 import json
 import sys
 from datetime import datetime
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -39,6 +39,17 @@ NAKSHATRAS = (
     "Uttara Bhadrapada", "Revati",
 )
 
+APP_SIGNS_HI = ("मेष", "वृषभ", "मिथुन", "कर्क", "सिंह", "कन्या",
+                "तुला", "वृश्चिक", "धनु", "मकर", "कुम्भ", "मीन")
+APP_NAKSHATRAS_HI = (
+    "अश्विनी", "भरणी", "कृत्तिका", "रोहिणी", "मृगशिरा", "आर्द्रा",
+    "पुनर्वसु", "पुष्य", "आश्लेषा", "मघा", "पूर्वा फाल्गुनी",
+    "उत्तरा फाल्गुनी", "हस्त", "चित्रा", "स्वाती", "विशाखा",
+    "अनुराधा", "ज्येष्ठा", "मूल", "पूर्वाषाढ़ा", "उत्तराषाढ़ा",
+    "श्रवण", "धनिष्ठा", "शतभिषा", "पूर्वा भाद्रपद",
+    "उत्तरा भाद्रपद", "रेवती",
+)
+
 
 def position_metadata(longitude: float) -> dict[str, object]:
     value = longitude % 360.0
@@ -55,6 +66,26 @@ def angular_difference(a: float, b: float) -> float:
     return abs((a - b + 180.0) % 360.0 - 180.0)
 
 
+def validate_api_base(api: str, allow_remote: bool = False) -> str:
+    """Prevent accidental transmission of private birth data to an arbitrary host."""
+    parsed = urlsplit(api)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise ValueError("--api must be an absolute HTTP(S) URL")
+    if parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise ValueError("--api must not contain credentials, query parameters or fragments")
+    host = parsed.hostname.lower()
+    loopback = host == "localhost" or host == "::1" or host.startswith("127.")
+    if loopback:
+        if parsed.scheme != "http":
+            raise ValueError("Use plain HTTP for a local loopback API")
+    elif not allow_remote or parsed.scheme != "https":
+        raise ValueError(
+            "Birth data is sent only to localhost by default. For a trusted remote "
+            "HTTPS API, pass --allow-remote-api explicitly."
+        )
+    return api.rstrip("/") + "/"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--api", required=True, help="Family Pandit Ji API base URL")
@@ -63,7 +94,13 @@ def main() -> int:
     parser.add_argument("--lat", required=True, type=float)
     parser.add_argument("--lon", required=True, type=float)
     parser.add_argument("--timezone", default="Asia/Kolkata")
+    parser.add_argument("--allow-remote-api", action="store_true", help="explicitly permit sending birth data to a trusted HTTPS API")
     args = parser.parse_args()
+
+    try:
+        api_base = validate_api_base(args.api, args.allow_remote_api)
+    except ValueError as exc:
+        parser.error(str(exc))
 
     try:
         import swisseph as swe
@@ -84,9 +121,19 @@ def main() -> int:
         flags = swe.FLG_SWIEPH | swe.FLG_SIDEREAL
         reference: dict[str, float] = {}
         for name, body in PLANETS.items():
-            values, _ = swe.calc_ut(jd_ut, body, flags)
+            values, returned_flags = swe.calc_ut(jd_ut, body, flags)
+            if not (returned_flags & swe.FLG_SWIEPH):
+                raise RuntimeError(
+                    f"Swiss Ephemeris files were not used for {name}; "
+                    "the calculation may have silently fallen back to Moshier."
+                )
             reference[name] = values[0] % 360.0
-        mean_node, _ = swe.calc_ut(jd_ut, swe.MEAN_NODE, flags)
+        mean_node, returned_flags = swe.calc_ut(jd_ut, swe.MEAN_NODE, flags)
+        if not (returned_flags & swe.FLG_SWIEPH):
+            raise RuntimeError(
+                "Swiss Ephemeris files were not used for the mean node; "
+                "the calculation may have silently fallen back to Moshier."
+            )
         reference["Rahu"] = mean_node[0] % 360.0
         reference["Ketu"] = (reference["Rahu"] + 180.0) % 360.0
         _cusps, ascmc = swe.houses_ex(
@@ -102,7 +149,7 @@ def main() -> int:
         "latitude": args.lat, "longitude": args.lon,
         "timezone": args.timezone, "engine": "jpl",
     }
-    endpoint = urljoin(args.api.rstrip("/") + "/", "api/kundli/calculate")
+    endpoint = urljoin(api_base, "api/kundli/calculate")
     try:
         response = httpx.post(endpoint, json=payload, timeout=60.0)
         response.raise_for_status()
@@ -132,19 +179,31 @@ def main() -> int:
     failures = []
     for name in ("Lagna", *PLANETS.keys(), "Rahu", "Ketu"):
         delta = angular_difference(actual[name], reference[name])
-        status = "PASS" if delta <= TOLERANCE_DEGREES else "DIFF"
         app_planet = chart["lagna"] if name == "Lagna" else chart["planets"][name]
+        app_position = {
+            "rashi": app_planet.get("rashi"),
+            "nakshatra": app_planet.get("nakshatra"),
+            "pada": position_metadata(actual[name])["pada"],
+        }
+        swiss_position = position_metadata(reference[name])
+        expected_app_rashi = APP_SIGNS_HI[int(reference[name] // 30.0)]
+        expected_app_nakshatra = APP_NAKSHATRAS_HI[NAKSHATRAS.index(swiss_position["nakshatra"])]
+        label_mismatches = []
+        if app_position["rashi"] != expected_app_rashi:
+            label_mismatches.append("rashi")
+        if name != "Lagna" and app_position["nakshatra"] != expected_app_nakshatra:
+            label_mismatches.append("nakshatra")
+        if app_position["pada"] != swiss_position["pada"]:
+            label_mismatches.append("pada")
+        status = "PASS" if delta <= TOLERANCE_DEGREES and not label_mismatches else "DIFF"
         rows.append({
             "point": name,
             "family_pandit_ji_deg": round(actual[name], 6),
-            "family_pandit_ji_position": {
-                "rashi": app_planet.get("rashi"),
-                "nakshatra": app_planet.get("nakshatra"),
-                "pada": position_metadata(actual[name])["pada"],
-            },
+            "family_pandit_ji_position": app_position,
             "swiss_lahiri_deg": round(reference[name], 6),
-            "swiss_lahiri_position": position_metadata(reference[name]),
+            "swiss_lahiri_position": swiss_position,
             "absolute_difference_deg": round(delta, 6),
+            "label_mismatches": label_mismatches,
             "status": status,
         })
         if status != "PASS":
@@ -154,7 +213,7 @@ def main() -> int:
         "engine": engine,
         "family_pandit_ji_ayanamsa": chart.get("ayanamsa"),
         "family_pandit_ji_ayanamsa_degrees": chart.get("ayanamsa_degrees"),
-        "reference": "Swiss Ephemeris, Lahiri sidereal, geocentric positions, mean node",
+        "reference": "Swiss Ephemeris files (SWIEPH required), Lahiri sidereal, geocentric positions, mean node",
         "tolerance_degrees": TOLERANCE_DEGREES,
         "all_points_within_tolerance": not failures,
         "differences": rows,
