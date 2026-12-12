@@ -76,9 +76,8 @@ class NatalMoon:
     lagna_rashi: Optional[int] = None
     navamsa_rashi: Optional[int] = None
     nakshatra_pada: Optional[int] = None
-    # Exact sidereal Moon longitude from the chart resolver, retained for
-    # future degree-sensitive rules. Current published Vashya table remains
-    # rashi-category based until a tradition-specific rule is independently pinned.
+    # Exact sidereal Moon longitude from the chart resolver; used for the
+    # documented Sagittarius/Capricorn 15-degree Vashya subdivisions.
     sidereal_longitude_degrees: Optional[float] = None
 
 def _validate(m: NatalMoon, label: str) -> None:
