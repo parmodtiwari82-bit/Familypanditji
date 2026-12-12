@@ -70,9 +70,10 @@ def _subperiods(start: datetime, parent_lord: str, parent_years: float,
     return result
 
 
-def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float) -> dict:
+def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float,
+                          uses_supplied_ephemeris: bool = False) -> dict:
     """Build Mahadasha, Antardasha and Pratyantardasha dates from the birth Moon."""
-    moon = norm(moon_sidereal_longitude)
+    moon = _validated_longitude(moon_sidereal_longitude)
     # Add a tiny degree-scale tolerance so mathematically exact nakshatra boundaries
     # are assigned to the new nakshatra despite binary floating-point rounding.
     nak_index = min(26, int((moon * 27.0 + 1e-10) // 360.0))
@@ -118,7 +119,7 @@ def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float)
         "birth_period": birth_md["lord"],
         "birth_antardasha": birth_ad["lord"],
         "birth_pratyantardasha": birth_pd["lord"],
-        "calculation": "approximate_dates_from_low_precision_moon_longitude",
+        "calculation": ("vimshottari_dates_from_supplied_ephemeris_moon_longitude_with_approximate_lahiri_ayanamsa" if uses_supplied_ephemeris else "vimshottari_dates_from_low_precision_moon_longitude"),
     }
 
 
@@ -195,7 +196,7 @@ def calculate_advanced_jyotish(local_birth: datetime, latitude: float, longitude
         "lagna_sidereal_longitude_degrees": round(sidereal["Lagna"], 4) if "Lagna" in sidereal else None,
         "navamsa_d9": navamsa,
         "divisional_charts": calculate_divisional_charts(sidereal),
-        "vimshottari": calculate_vimshottari(local_birth, sidereal["Moon"]),
+        "vimshottari": calculate_vimshottari(local_birth, sidereal["Moon"], uses_supplied_ephemeris=uses_supplied_ephemeris),
         "calculation": (
             "advanced_derivations_from_supplied_ephemeris_with_approximate_lahiri"
             if uses_supplied_ephemeris
