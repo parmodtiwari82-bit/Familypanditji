@@ -1,3 +1,11 @@
+from pathlib import Path
+import sys
+
+# CI runs pytest from backend/, so add the repository root explicitly.
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+if str(REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPOSITORY_ROOT))
+
 from tools.kundali_pair_acceptance import birth_payload
 
 
