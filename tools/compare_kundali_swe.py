@@ -39,6 +39,17 @@ NAKSHATRAS = (
     "Uttara Bhadrapada", "Revati",
 )
 
+APP_SIGNS_HI = ("मेष", "वृषभ", "मिथुन", "कर्क", "सिंह", "कन्या",
+                "तुला", "वृश्चिक", "धनु", "मकर", "कुम्भ", "मीन")
+APP_NAKSHATRAS_HI = (
+    "अश्विनी", "भरणी", "कृत्तिका", "रोहिणी", "मृगशिरा", "आर्द्रा",
+    "पुनर्वसु", "पुष्य", "आश्लेषा", "मघा", "पूर्वा फाल्गुनी",
+    "उत्तरा फाल्गुनी", "हस्त", "चित्रा", "स्वाती", "विशाखा",
+    "अनुराधा", "ज्येष्ठा", "मूल", "पूर्वाषाढ़ा", "उत्तराषाढ़ा",
+    "श्रवण", "धनिष्ठा", "शतभिषा", "पूर्वा भाद्रपद",
+    "उत्तरा भाद्रपद", "रेवती",
+)
+
 
 def position_metadata(longitude: float) -> dict[str, object]:
     value = longitude % 360.0
@@ -142,19 +153,31 @@ def main() -> int:
     failures = []
     for name in ("Lagna", *PLANETS.keys(), "Rahu", "Ketu"):
         delta = angular_difference(actual[name], reference[name])
-        status = "PASS" if delta <= TOLERANCE_DEGREES else "DIFF"
         app_planet = chart["lagna"] if name == "Lagna" else chart["planets"][name]
+        app_position = {
+            "rashi": app_planet.get("rashi"),
+            "nakshatra": app_planet.get("nakshatra"),
+            "pada": position_metadata(actual[name])["pada"],
+        }
+        swiss_position = position_metadata(reference[name])
+        expected_app_rashi = APP_SIGNS_HI[int(reference[name] // 30.0)]
+        expected_app_nakshatra = APP_NAKSHATRAS_HI[swiss_position["nakshatra"] and NAKSHATRAS.index(swiss_position["nakshatra"])]
+        label_mismatches = []
+        if app_position["rashi"] != expected_app_rashi:
+            label_mismatches.append("rashi")
+        if name != "Lagna" and app_position["nakshatra"] != expected_app_nakshatra:
+            label_mismatches.append("nakshatra")
+        if app_position["pada"] != swiss_position["pada"]:
+            label_mismatches.append("pada")
+        status = "PASS" if delta <= TOLERANCE_DEGREES and not label_mismatches else "DIFF"
         rows.append({
             "point": name,
             "family_pandit_ji_deg": round(actual[name], 6),
-            "family_pandit_ji_position": {
-                "rashi": app_planet.get("rashi"),
-                "nakshatra": app_planet.get("nakshatra"),
-                "pada": position_metadata(actual[name])["pada"],
-            },
+            "family_pandit_ji_position": app_position,
             "swiss_lahiri_deg": round(reference[name], 6),
-            "swiss_lahiri_position": position_metadata(reference[name]),
+            "swiss_lahiri_position": swiss_position,
             "absolute_difference_deg": round(delta, 6),
+            "label_mismatches": label_mismatches,
             "status": status,
         })
         if status != "PASS":
