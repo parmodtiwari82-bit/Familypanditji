@@ -28,6 +28,27 @@ PLANETS = {
     "Mars": 4, "Jupiter": 5, "Saturn": 6,
 }
 TOLERANCE_DEGREES = 0.05
+SIGNS = ("Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
+         "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces")
+NAKSHATRAS = (
+    "Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira", "Ardra",
+    "Punarvasu", "Pushya", "Ashlesha", "Magha", "Purva Phalguni",
+    "Uttara Phalguni", "Hasta", "Chitra", "Swati", "Vishakha",
+    "Anuradha", "Jyeshtha", "Mula", "Purva Ashadha", "Uttara Ashadha",
+    "Shravana", "Dhanishta", "Shatabhisha", "Purva Bhadrapada",
+    "Uttara Bhadrapada", "Revati",
+)
+
+
+def position_metadata(longitude: float) -> dict[str, object]:
+    value = longitude % 360.0
+    span = 360.0 / 27.0
+    pada = min(4, int((value % span) / (span / 4.0)) + 1)
+    return {
+        "rashi": SIGNS[int(value // 30.0)],
+        "nakshatra": NAKSHATRAS[min(26, int(value / span))],
+        "pada": pada,
+    }
 
 
 def angular_difference(a: float, b: float) -> float:
@@ -98,15 +119,31 @@ def main() -> int:
     actual["Ketu"] = float(chart["planets"]["Ketu"]["longitude_degrees"])
     actual["Lagna"] = float(chart["lagna"]["longitude_degrees"])
 
+    engine = chart.get("engine", {})
+    if engine.get("id") != "jpl_de440s_skyfield":
+        print(
+            "Refusing comparison: Family Pandit Ji did not report the JPL DE440s engine "
+            f"(reported: {engine.get('id')!r}).",
+            file=sys.stderr,
+        )
+        return 4
+
     rows = []
     failures = []
     for name in ("Lagna", *PLANETS.keys(), "Rahu", "Ketu"):
         delta = angular_difference(actual[name], reference[name])
         status = "PASS" if delta <= TOLERANCE_DEGREES else "DIFF"
+        app_planet = chart["lagna"] if name == "Lagna" else chart["planets"][name]
         rows.append({
             "point": name,
             "family_pandit_ji_deg": round(actual[name], 6),
+            "family_pandit_ji_position": {
+                "rashi": app_planet.get("rashi"),
+                "nakshatra": app_planet.get("nakshatra"),
+                "pada": position_metadata(actual[name])["pada"],
+            },
             "swiss_lahiri_deg": round(reference[name], 6),
+            "swiss_lahiri_position": position_metadata(reference[name]),
             "absolute_difference_deg": round(delta, 6),
             "status": status,
         })
@@ -114,7 +151,7 @@ def main() -> int:
             failures.append(name)
 
     report = {
-        "engine": chart.get("engine"),
+        "engine": engine,
         "family_pandit_ji_ayanamsa": chart.get("ayanamsa"),
         "family_pandit_ji_ayanamsa_degrees": chart.get("ayanamsa_degrees"),
         "reference": "Swiss Ephemeris, Lahiri sidereal, geocentric positions, mean node",
