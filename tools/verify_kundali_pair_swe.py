@@ -17,7 +17,9 @@ from urllib.parse import urljoin
 
 import httpx
 
-from compare_kundali_swe import validate_api_base
+from compare_kundali_swe import (
+    APP_NAKSHATRAS_HI, APP_SIGNS_HI, NAKSHATRAS, position_metadata, validate_api_base,
+)
 
 
 def main() -> int:
@@ -131,14 +133,42 @@ def main() -> int:
             print(f"{person} Swiss chart report is missing its Moon row.", file=sys.stderr)
             return 5
         chart_moon = float(moon_row["family_pandit_ji_deg"])
+        swiss_moon = float(moon_row["swiss_lahiri_deg"])
         moon_delta = abs((float(moon) - chart_moon + 180.0) % 360.0 - 180.0)
         if moon_delta > 1e-8:
             print(f"{person} Guna Milan Moon does not match its Kundali chart.", file=sys.stderr)
             return 5
+
+        # Independently validate the metadata that actually feeds Ashtakoota.
+        swiss_metadata = position_metadata(swiss_moon)
+        expected_rashi_hi = APP_SIGNS_HI[int(swiss_moon // 30.0)]
+        expected_nakshatra_hi = APP_NAKSHATRAS_HI[
+            NAKSHATRAS.index(str(swiss_metadata["nakshatra"]))
+        ]
+        actual_rashi = natal.get("moon_rashi")
+        actual_nakshatra = natal.get("moon_nakshatra")
+        actual_pada = natal.get("moon_nakshatra_pada")
+        metadata_mismatches = []
+        if actual_rashi != expected_rashi_hi:
+            metadata_mismatches.append("rashi")
+        if actual_nakshatra != expected_nakshatra_hi:
+            metadata_mismatches.append("nakshatra")
+        if actual_pada != swiss_metadata["pada"]:
+            metadata_mismatches.append("pada")
+        if metadata_mismatches:
+            print(
+                f"{person} Guna Milan Moon metadata differs from independent Swiss "
+                f"positions: {', '.join(metadata_mismatches)}.", file=sys.stderr
+            )
+            return 5
+
         moon_checks[person] = {
             "moon_sidereal_longitude_degrees": moon,
-            "moon_rashi": natal.get("moon_rashi"),
-            "moon_nakshatra": natal.get("moon_nakshatra"),
+            "moon_rashi": actual_rashi,
+            "moon_nakshatra": actual_nakshatra,
+            "moon_nakshatra_pada": actual_pada,
+            "swiss_reference_metadata": swiss_metadata,
+            "metadata_match_passed": True,
             "chart_match_delta_degrees": moon_delta,
             "chart_swiss_comparison_passed": charts[person].get("all_points_within_tolerance") is True,
         }
