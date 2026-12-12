@@ -72,7 +72,7 @@ def _subperiods(start: datetime, parent_lord: str, parent_years: float,
 
 def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float) -> dict:
     """Build Mahadasha, Antardasha and Pratyantardasha dates from the birth Moon."""
-    moon = norm(moon_sidereal_longitude)
+    moon = _validated_longitude(moon_sidereal_longitude)
     # Add a tiny degree-scale tolerance so mathematically exact nakshatra boundaries
     # are assigned to the new nakshatra despite binary floating-point rounding.
     nak_index = min(26, int((moon * 27.0 + 1e-10) // 360.0))
@@ -127,6 +127,8 @@ def divisional_sign(longitude: float, division: int, method: str) -> str:
     from vedic_calc import SIGNS
     if isinstance(division, bool) or not isinstance(division, int) or division < 1 or division > 30:
         raise ValueError("division must be an integer between 1 and 30")
+    if method not in {"hora", "drekkana", "saptamsa", "dashamsa", "dwadasamsa"}:
+        raise ValueError("unsupported varga method")
     value = _validated_longitude(longitude)
     rashi = int(value // 30)
     part = min(division - 1, int((value % 30) / (30.0 / division)))
