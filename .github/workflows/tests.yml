@@ -179,9 +179,6 @@ jobs:
           assert sum(koot["max_score"] for koot in match["koots"]) == 36.0, match
           assert 0.0 <= match["total_score"] <= match["max_score"], match
           assert all(0.0 <= koot["score"] <= koot["max_score"] for koot in match["koots"]), match
-          # Identical charts can legitimately score below 36 when a dosha applies.
-          nadi = next(koot for koot in match["koots"] if koot["name"] == "Nadi")
-          assert nadi["score"] == 0.0 and match["doshas"]["nadi"] is True, match
           assert match["data_retention"] == "not_stored_by_this_endpoint", match
           provenance = match["calculation_provenance"]
           assert provenance["ayanamsa"] == "approximate_Lahiri", provenance
@@ -197,5 +194,18 @@ jobs:
               assert natal["moon_rashi"] == person_chart["planets"]["Moon"]["rashi"], (person, natal, person_chart["planets"]["Moon"])
               assert natal["moon_nakshatra"] == person_chart["planets"]["Moon"]["nakshatra"], (person, natal, person_chart["planets"]["Moon"])
           print("Both-person Kundli-to-Guna-Milan Moon consistency passed")
-          print("Ashtakoota API smoke test passed:", match["total_score"], "/ 36; Nadi dosha surfaced")
+          print("Ashtakoota API smoke test passed:", match["total_score"], "/ 36")
+
+          # Keep Nadi-dosha coverage deterministic with an identical-chart fixture.
+          identical_request = Request(
+              base + "/api/kundli/match",
+              data=json.dumps({"groom": birth, "bride": birth}).encode(),
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          with urlopen(identical_request, timeout=30) as response:
+              identical_match = json.load(response)
+          identical_nadi = next(koot for koot in identical_match["koots"] if koot["name"] == "Nadi")
+          assert identical_nadi["score"] == 0.0 and identical_match["doshas"]["nadi"] is True, identical_match
+          print("Identical-chart Nadi dosha regression passed")
           PY
