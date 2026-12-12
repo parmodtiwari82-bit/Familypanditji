@@ -96,7 +96,7 @@ def test_sidereal_moon_longitude_is_preserved_and_validated():
     assert moon.sidereal_longitude_degrees == 12.3456789
     # Until an independently sourced degree-sensitive Vashya convention is pinned,
     # retaining the value must not silently alter the existing table score.
-    baseline = calculate_ashtakoot(NatalMoon(0, 0), NatalMoon(1, 1))
+    baseline = calculate_ashtakoot(NatalMoon(0, 0), NatalMoon(1, 3))
     with_longitudes = calculate_ashtakoot(
         NatalMoon(0, 0, sidereal_longitude_degrees=12.3456789),
         NatalMoon(1, 3, sidereal_longitude_degrees=45.6789012),
