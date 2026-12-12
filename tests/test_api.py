@@ -1955,7 +1955,7 @@ def test_kundli_match_api_returns_eight_koots_and_does_not_store_birth_data(monk
     provenance = payload["calculation_provenance"]
     assert provenance["schema_version"] == "1.0"
     assert provenance["scoring_convention"] == payload["convention"]
-    assert provenance["scoring_table_version"] == "panchang_5.4.0"
+    assert provenance["scoring_table_version"] == "panchang_5.4.0_derived_mc_vashya_splits_raw_scores_v1"
     assert provenance["sidereal_conversion"] == "tropical_longitude_minus_approximate_lahiri"
     assert provenance["ayanamsa_status"] == "not_independently_validated"
     assert provenance["vedic_certification"] is False
