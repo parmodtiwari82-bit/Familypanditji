@@ -213,7 +213,7 @@ def calculate_ashtakoot(boy: NatalMoon, girl: NatalMoon, *, gana_cancellation: b
     )
     koots=[{"name":n,"score":float(s),"max_score":float(mx),"description":d} for n,s,mx,d in zip(KOTA_NAMES,values,KOTA_MAX,descriptions)]
     return {"total_score":sum(values),"max_score":36.0,"koots":koots,"cancellations":cancellations,
-            "convention":"north_indian_ashtakoota_panchang_5.4.0_tables",
+            "convention":"north_indian_ashtakoota_panchang_5.4.0_derived_mc_vashya_splits_raw_scores_v1",
             "doshas":{"nadi":bn==gn,
                       "bhakoot":(dist_bg,dist_gb) in BHAKOOT_DOSHIC_DISTANCES,
                       "gana":GANA_SCORE[bg][gg] <= 1},
