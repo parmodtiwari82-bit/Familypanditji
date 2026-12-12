@@ -7,7 +7,7 @@ against a trusted regional Panchang/Acharya before ritual or life decisions.
 from __future__ import annotations
 
 from datetime import date, datetime, time, timedelta, timezone
-from math import atan, atan2, cos, degrees, floor, radians, sin, sqrt, tan
+from math import atan, atan2, cos, degrees, floor, isfinite, radians, sin, sqrt, tan
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 SIGNS = ["मेष", "वृषभ", "मिथुन", "कर्क", "सिंह", "कन्या", "तुला", "वृश्चिक", "धनु", "मकर", "कुम्भ", "मीन"]
@@ -25,6 +25,27 @@ PLANET_ELEMENTS = {
 }
 def norm(x: float) -> float:
     return x % 360.0
+
+
+def _validate_calculation_inputs(moment, latitude, longitude, tropical_override=None):
+    if not isinstance(moment, datetime) or moment.tzinfo is None or moment.utcoffset() is None:
+        raise ValueError("moment must be a timezone-aware datetime")
+    for name, value, lower, upper in (("latitude", latitude, -90.0, 90.0), ("longitude", longitude, -180.0, 180.0)):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
+            raise ValueError(f"{name} must be a finite number")
+        if not lower <= value <= upper:
+            raise ValueError(f"{name} must be between {lower} and {upper}")
+    if tropical_override is not None:
+        if not isinstance(tropical_override, dict) or not {"Sun", "Moon"}.issubset(tropical_override):
+            raise ValueError("tropical_override must contain Sun and Moon longitudes")
+        allowed = {"Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Rahu", "Ketu"}
+        for name, value in tropical_override.items():
+            if name not in allowed:
+                raise ValueError(f"unsupported tropical longitude key: {name}")
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
+                raise ValueError(f"{name} longitude must be a finite number")
+            if not 0.0 <= value < 360.0:
+                raise ValueError(f"{name} longitude must be in [0, 360)")
 
 def jd(dt: datetime) -> float:
     utc = dt.astimezone(timezone.utc)
@@ -72,17 +93,24 @@ def moon_longitude(d: float) -> float:
     return norm(lon)
 
 def tropical_longitudes(dt: datetime) -> dict[str, float]:
+    _validate_calculation_inputs(dt, 0.0, 0.0)
     d = jd(dt) - 2451543.5
     earth = kepler_position("Earth", d)
     result = {}
+    # The legacy "Earth" elements are the geocentric Sun vector from the
+    # Schlyter low-precision model (not an Earth heliocentric position).
+    # Geocentric planet = heliocentric planet + geocentric Sun vector.
     for planet in ("Mercury","Venus","Mars","Jupiter","Saturn"):
         p = kepler_position(planet,d)
-        result[planet] = norm(degrees(atan2(p[1]-earth[1],p[0]-earth[0])))
-    result["Sun"] = norm(degrees(atan2(-earth[1],-earth[0])))
+        result[planet] = norm(degrees(atan2(p[1]+earth[1],p[0]+earth[0])))
+    result["Sun"] = norm(degrees(atan2(earth[1],earth[0])))
     result["Moon"] = moon_longitude(d)
-    # Mean ascending lunar node (Rahu); Ketu is exactly opposite.
-    result["Rahu"] = norm(125.04452 - 0.0529538083*d)
-    result["Ketu"] = norm(result["Rahu"]+180)
+    # Mean ascending lunar node (Rahu); this formula's epoch is J2000.0
+    # (JD 2451545.0), unlike the Schlyter orbital-element day count above,
+    # whose epoch is 2000 Jan 0.0 (JD 2451543.5).
+    rahu, ketu = mean_node_longitudes(dt)
+    result["Rahu"] = rahu
+    result["Ketu"] = ketu
     return result
 
 def mean_node_longitudes(dt: datetime) -> tuple[float, float]:
@@ -176,6 +204,7 @@ def _next_limb_transition(local_dt: datetime, limb: str) -> str | None:
 
 def calculate_panchang(local_dt: datetime, latitude: float, longitude: float,
                        tropical_override: dict[str, float] | None = None) -> dict:
+    _validate_calculation_inputs(local_dt, latitude, longitude, tropical_override)
     longs = tropical_override or tropical_longitudes(local_dt)
     moon_sun = norm(longs["Moon"]-longs["Sun"])
     tithi_index = min(29, int(moon_sun/12))
@@ -214,6 +243,9 @@ def calculate_panchang(local_dt: datetime, latitude: float, longitude: float,
 def calculate_kundli(local_dt: datetime, latitude: float, longitude: float,
                      tropical_override: dict[str, float] | None = None,
                      ascendant_tropical_override: float | None = None) -> dict:
+    _validate_calculation_inputs(local_dt, latitude, longitude, tropical_override)
+    if ascendant_tropical_override is not None and (isinstance(ascendant_tropical_override, bool) or not isinstance(ascendant_tropical_override, (int, float)) or not isfinite(ascendant_tropical_override)):
+        raise ValueError("ascendant_tropical_override must be a finite number")
     longs = dict(tropical_override) if tropical_override is not None else tropical_longitudes(local_dt)
     if tropical_override is not None:
         # DE440s supplies the Sun and planets; Rahu/Ketu are mean-node calculations.

@@ -16,7 +16,9 @@ from fastapi import FastAPI, Header, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from vedic_calc import calculate_kundli, calculate_panchang, parse_local_datetime
+from vedic_calc import calculate_kundli, calculate_panchang, parse_local_datetime, tropical_longitudes, ayanamsa_lahiri_approx, norm, SIGNS
+from advanced_jyotish import divisional_sign
+from ashtakoot import NatalMoon, calculate_ashtakoot
 from advanced_jyotish import calculate_advanced_jyotish
 from precision_ephemeris import calculate_tropical_longitudes, calculate_tropical_ascendant, calculate_sunrise_sunset, calculate_panchang_limb_transitions, mean_node_longitudes
 from pandit_directory import create_pending_profile, erase_unverified_application, get_profile_status, list_pending_profiles, list_verified_profiles, reject_pending_profile, suspend_profile, verify_profile
@@ -194,6 +196,12 @@ class BirthChartRequest(BaseModel):
     longitude: float = Field(ge=-180, le=180)
     timezone: str = Field(default="Asia/Kolkata", min_length=3, max_length=64)
     engine: str = Field(default="auto", pattern="^(auto|approximate|jpl)$")
+
+
+class KundaliMatchingRequest(BaseModel):
+    groom: BirthChartRequest
+    bride: BirthChartRequest
+    gana_cancellation: bool = False
 
 
 class PanditProfileCreate(BaseModel):
@@ -1103,6 +1111,70 @@ def calculate_birth_chart(payload: BirthChartRequest):
     result["timezone"] = payload.timezone
     result["engine"] = engine_info
     result["data_retention"] = "not_stored_by_this_endpoint"
+    return result
+
+
+def _natal_moon_for_matching(payload: BirthChartRequest) -> tuple[NatalMoon, dict]:
+    """Calculate Moon sign/star from the selected local ephemeris; never trust client-supplied Moon indices."""
+    local_dt = parse_local_datetime(payload.birth_date, payload.birth_time, payload.timezone)
+    tropical, engine_info = resolve_astronomy_engine(local_dt, payload.engine)
+    ascendant = resolve_ascendant(local_dt, payload.latitude, payload.longitude, engine_info)
+    chart = calculate_kundli(
+        local_dt, payload.latitude, payload.longitude,
+        tropical_override=tropical, ascendant_tropical_override=ascendant,
+    )
+    positions = tropical if tropical is not None else tropical_longitudes(local_dt)
+    moon_sidereal = norm(positions["Moon"] - ayanamsa_lahiri_approx(local_dt))
+    rashi_index = int(moon_sidereal // 30.0)
+    nakshatra_span = 360.0 / 27.0
+    nakshatra_index = min(26, int(moon_sidereal / nakshatra_span))
+    pada = min(4, int((moon_sidereal % nakshatra_span) / (nakshatra_span / 4.0)) + 1)
+    lagna_index = int(chart["lagna"]["longitude_degrees"] // 30.0)
+    navamsa_sign_name = divisional_sign(moon_sidereal, 9, "navamsa")
+    navamsa_index = SIGNS.index(navamsa_sign_name)
+    return NatalMoon(
+        rashi=rashi_index, nakshatra=nakshatra_index,
+        lagna_rashi=lagna_index, navamsa_rashi=navamsa_index,
+        nakshatra_pada=pada,
+        sidereal_longitude_degrees=moon_sidereal,
+    ), {"birth_datetime_local": local_dt.isoformat(), "engine": engine_info,
+        "moon_sidereal_longitude_degrees": round(moon_sidereal, 8),
+        "moon_rashi": chart["planets"]["Moon"]["rashi"],
+        "moon_nakshatra": chart["planets"]["Moon"]["nakshatra"],
+        "moon_nakshatra_pada": pada,
+        "lagna_rashi": chart["lagna"]["rashi"], "navamsa_rashi": navamsa_sign_name}
+
+
+@app.post("/api/kundli/match")
+def match_birth_charts(payload: KundaliMatchingRequest):
+    """Calculate both natal Moon positions locally and return the eight-koota score."""
+    try:
+        groom_moon, groom_meta = _natal_moon_for_matching(payload.groom)
+        bride_moon, bride_meta = _natal_moon_for_matching(payload.bride)
+        result = calculate_ashtakoot(
+            groom_moon, bride_moon, gana_cancellation=payload.gana_cancellation,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except (KeyError, IndexError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail=f"Unable to derive valid natal Moon data: {exc}") from exc
+    result["groom"] = groom_meta
+    result["bride"] = bride_meta
+    result["calculation_provenance"] = {
+        "schema_version": "1.0",
+        "scoring_convention": result["convention"],
+        "scoring_table_version": "north_indian_ashtakoota_panchang_5.4.0_derived_mc_vashya_splits_raw_scores_v1",
+        "sidereal_conversion": "tropical_longitude_minus_approximate_lahiri",
+        "ayanamsa": "approximate_Lahiri",
+        "ayanamsa_status": "not_independently_validated",
+        "astronomy_engine_by_person": {
+            "groom": groom_meta["engine"],
+            "bride": bride_meta["engine"],
+        },
+        "vedic_certification": False,
+    }
+    result["data_retention"] = "not_stored_by_this_endpoint"
+    result["calculation_status"] = "computed_from_local_chart_engine_not_vedic_certified"
     return result
 
 

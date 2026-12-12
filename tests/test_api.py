@@ -1923,3 +1923,88 @@ def test_openai_provider_still_requires_api_key():
     with pytest.raises(ValueError, match="AI_API_KEY"):
         validate_ai_provider_config("openai", "", "gpt-model", "development", "https://api.openai.com/v1")
     validate_ai_provider_config("openai", "test-key", "gpt-model", "development", "https://api.openai.com/v1")
+
+
+def test_kundli_match_api_returns_eight_koots_and_does_not_store_birth_data(monkeypatch):
+    import main as backend_main
+    from ashtakoot import NatalMoon
+
+    fixtures = iter([
+        (NatalMoon(4, 9, lagna_rashi=0, navamsa_rashi=3, nakshatra_pada=2),
+         {"moon_rashi": "सिंह", "moon_nakshatra": "मघा", "engine": {"id": "fixture"}}),
+        (NatalMoon(0, 1, lagna_rashi=1, navamsa_rashi=4, nakshatra_pada=1),
+         {"moon_rashi": "मेष", "moon_nakshatra": "भरणी", "engine": {"id": "fixture"}}),
+    ])
+    monkeypatch.setattr(backend_main, "_natal_moon_for_matching", lambda payload: next(fixtures))
+    # Synthetic fixture only: never commit a real person's birth details.
+    person = {
+        "birth_date": "2000-01-01", "birth_time": "12:00",
+        "latitude": 0.0, "longitude": 0.0,
+        "timezone": "UTC", "engine": "approximate",
+    }
+    response = client.post("/api/kundli/match", json={"groom": person, "bride": person})
+    assert response.status_code == 200
+    payload = response.json()
+    assert len(payload["koots"]) == 8
+    assert payload["max_score"] == 36
+    assert payload["total_score"] == sum(item["score"] for item in payload["koots"])
+    assert payload["groom"]["moon_nakshatra"] == "मघा"
+    assert payload["bride"]["moon_nakshatra"] == "भरणी"
+    assert payload["data_retention"] == "not_stored_by_this_endpoint"
+    assert payload["calculation_status"] == "computed_from_local_chart_engine_not_vedic_certified"
+    provenance = payload["calculation_provenance"]
+    assert provenance["schema_version"] == "1.0"
+    assert provenance["scoring_convention"] == payload["convention"]
+    assert provenance["scoring_table_version"] == "north_indian_ashtakoota_panchang_5.4.0_derived_mc_vashya_splits_raw_scores_v1"
+    assert provenance["sidereal_conversion"] == "tropical_longitude_minus_approximate_lahiri"
+    assert provenance["ayanamsa_status"] == "not_independently_validated"
+    assert provenance["vedic_certification"] is False
+    assert provenance["astronomy_engine_by_person"]["groom"]["id"] == "fixture"
+    assert provenance["astronomy_engine_by_person"]["bride"]["id"] == "fixture"
+
+
+def test_kundli_match_api_rejects_invalid_birth_details():
+    person = {
+        "birth_date": "not-a-date", "birth_time": "00:30",
+        "latitude": 26.4499, "longitude": 80.3319,
+        "timezone": "Asia/Kolkata", "engine": "approximate",
+    }
+    response = client.post("/api/kundli/match", json={"groom": person, "bride": person})
+    assert response.status_code == 422
+
+
+def test_kundli_match_runs_real_local_chart_pipeline_with_synthetic_birth_data():
+    """Integration test: exercise astronomy -> natal Moon -> eight-koota API without mocks."""
+    groom = {
+        "birth_date": "2000-01-01", "birth_time": "12:00",
+        "latitude": 26.4499, "longitude": 80.3319,
+        "timezone": "Asia/Kolkata", "engine": "approximate",
+    }
+    bride = {
+        "birth_date": "2001-06-15", "birth_time": "06:45",
+        "latitude": 28.6139, "longitude": 77.2090,
+        "timezone": "Asia/Kolkata", "engine": "approximate",
+    }
+    response = client.post("/api/kundli/match", json={"groom": groom, "bride": bride})
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert len(result["koots"]) == 8
+    assert result["max_score"] == 36.0
+    assert result["total_score"] == sum(item["score"] for item in result["koots"])
+    assert 0 <= result["total_score"] <= 36
+    from vedic_calc import SIGNS, NAKSHATRAS
+
+    for person in ("groom", "bride"):
+        longitude = result[person]["moon_sidereal_longitude_degrees"]
+        assert 0 <= longitude < 360
+        assert result[person]["engine"]["id"] == "free_approximate"
+        # The public matching metadata must agree with the exact longitude
+        # that was passed into the Ashtakoota index derivation.
+        assert result[person]["moon_rashi"] == SIGNS[int(longitude // 30.0)]
+        nakshatra_span = 360.0 / 27.0
+        assert result[person]["moon_nakshatra"] == NAKSHATRAS[int(longitude / nakshatra_span)]
+        expected_pada = int((longitude % nakshatra_span) / (nakshatra_span / 4.0)) + 1
+        assert result[person]["moon_nakshatra_pada"] == expected_pada
+        assert 1 <= result[person]["moon_nakshatra_pada"] <= 4
+    assert result["data_retention"] == "not_stored_by_this_endpoint"
+    assert result["calculation_status"] == "computed_from_local_chart_engine_not_vedic_certified"
