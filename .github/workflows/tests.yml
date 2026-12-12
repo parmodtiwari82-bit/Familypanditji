@@ -146,5 +146,13 @@ jobs:
           nadi = next(koot for koot in match["koots"] if koot["name"] == "Nadi")
           assert nadi["score"] == 0.0 and match["doshas"]["nadi"] is True, match
           assert match["data_retention"] == "not_stored_by_this_endpoint", match
+          # Guna Milan must consume the exact sidereal Moon longitude returned by Kundli API.
+          chart_moon = chart["planets"]["Moon"]["longitude_degrees"]
+          for person in ("groom", "bride"):
+              natal = match[person]
+              assert abs(natal["moon_sidereal_longitude_degrees"] - chart_moon) < 1e-8, (person, natal, chart_moon)
+              assert natal["moon_rashi"] == chart["planets"]["Moon"]["rashi"], (person, natal, chart["planets"]["Moon"])
+              assert natal["moon_nakshatra"] == chart["planets"]["Moon"]["nakshatra"], (person, natal, chart["planets"]["Moon"])
+          print("Kundli-to-Guna-Milan Moon consistency passed:", chart_moon)
           print("Ashtakoota API smoke test passed:", match["total_score"], "/ 36; Nadi dosha surfaced")
           PY
