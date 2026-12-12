@@ -99,7 +99,7 @@ def test_sidereal_moon_longitude_is_preserved_and_validated():
     baseline = calculate_ashtakoot(NatalMoon(0, 0), NatalMoon(1, 1))
     with_longitudes = calculate_ashtakoot(
         NatalMoon(0, 0, sidereal_longitude_degrees=12.3456789),
-        NatalMoon(1, 1, sidereal_longitude_degrees=45.6789012),
+        NatalMoon(1, 3, sidereal_longitude_degrees=45.6789012),
     )
     assert with_longitudes["total_score"] == baseline["total_score"]
     assert [k["score"] for k in with_longitudes["koots"]] == [k["score"] for k in baseline["koots"]]
@@ -114,3 +114,18 @@ def test_sidereal_moon_longitude_rejects_invalid_values():
             pass
         else:
             raise AssertionError(f"Invalid sidereal longitude accepted: {value!r}")
+
+
+def test_sidereal_longitude_must_match_rashi_nakshatra_and_pada():
+    invalid = (
+        NatalMoon(1, 0, sidereal_longitude_degrees=12.0),
+        NatalMoon(0, 1, sidereal_longitude_degrees=12.0),
+        NatalMoon(0, 0, nakshatra_pada=2, sidereal_longitude_degrees=2.0),
+    )
+    for moon in invalid:
+        try:
+            calculate_ashtakoot(moon, NatalMoon(0, 0))
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"Inconsistent Moon metadata accepted: {moon!r}")
