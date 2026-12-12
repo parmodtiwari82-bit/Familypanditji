@@ -141,9 +141,28 @@ jobs:
           assert chart["data_retention"] == "not_stored_by_this_endpoint"
           print("JPL API smoke test passed:", chart["engine"]["id"], chart["lagna"]["rashi"])
 
+          # A second synthetic chart verifies the two-person path independently.
+          bride_birth = {
+              "birth_date": "1991-06-15",
+              "birth_time": "08:20",
+              "latitude": 12.9716,
+              "longitude": 77.5946,
+              "timezone": "Asia/Kolkata",
+              "engine": "auto",
+          }
+          bride_request = Request(
+              base + "/api/kundli/calculate",
+              data=json.dumps(bride_birth).encode(),
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          with urlopen(bride_request, timeout=30) as response:
+              bride_chart = json.load(response)
+          assert bride_chart["engine"]["id"] == "jpl_de440s_skyfield", bride_chart.get("engine")
+
           match_request = Request(
               base + "/api/kundli/match",
-              data=json.dumps({"groom": birth, "bride": birth}).encode(),
+              data=json.dumps({"groom": birth, "bride": bride_birth}).encode(),
               headers={"Content-Type": "application/json"},
               method="POST",
           )
@@ -171,12 +190,12 @@ jobs:
           assert match["calculation_status"] == "computed_from_local_chart_engine_not_vedic_certified", match
           print("Astronomy provenance disclosure passed: approximate Lahiri; not independently validated; not Vedic-certified")
           # Guna Milan must consume the exact sidereal Moon longitude returned by Kundli API.
-          chart_moon = chart["planets"]["Moon"]["longitude_degrees"]
-          for person in ("groom", "bride"):
+          for person, person_chart in (("groom", chart), ("bride", bride_chart)):
+              chart_moon = person_chart["planets"]["Moon"]["longitude_degrees"]
               natal = match[person]
               assert abs(natal["moon_sidereal_longitude_degrees"] - chart_moon) < 1e-8, (person, natal, chart_moon)
-              assert natal["moon_rashi"] == chart["planets"]["Moon"]["rashi"], (person, natal, chart["planets"]["Moon"])
-              assert natal["moon_nakshatra"] == chart["planets"]["Moon"]["nakshatra"], (person, natal, chart["planets"]["Moon"])
-          print("Kundli-to-Guna-Milan Moon consistency passed:", chart_moon)
+              assert natal["moon_rashi"] == person_chart["planets"]["Moon"]["rashi"], (person, natal, person_chart["planets"]["Moon"])
+              assert natal["moon_nakshatra"] == person_chart["planets"]["Moon"]["nakshatra"], (person, natal, person_chart["planets"]["Moon"])
+          print("Both-person Kundli-to-Guna-Milan Moon consistency passed")
           print("Ashtakoota API smoke test passed:", match["total_score"], "/ 36; Nadi dosha surfaced")
           PY
