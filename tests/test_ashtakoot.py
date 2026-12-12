@@ -160,3 +160,11 @@ def test_vashya_uses_capricorn_15_degree_subdivision():
 def test_vashya_discloses_whole_sign_fallback_when_longitude_missing():
     result = calculate_ashtakoot(NatalMoon(8, 18), NatalMoon(2, 5))
     assert "whole-sign fallback: longitude unavailable" in result["koots"][1]["description"]
+
+
+def test_vashya_15_degree_boundary_is_half_open_for_both_split_signs():
+    from ashtakoot import _vashya_group
+    assert _vashya_group(NatalMoon(8, 18, sidereal_longitude_degrees=254.999999)) == "human"
+    assert _vashya_group(NatalMoon(8, 19, sidereal_longitude_degrees=255.0)) == "quadruped"
+    assert _vashya_group(NatalMoon(9, 20, sidereal_longitude_degrees=284.999999)) == "quadruped"
+    assert _vashya_group(NatalMoon(9, 21, sidereal_longitude_degrees=285.0)) == "water"
