@@ -15,7 +15,8 @@ class AscendantQuadrantTests(unittest.TestCase):
                 actual = tropical_ascendant_from_local_sidereal_degrees(
                     lst, 0.0, 23.439291
                 )
-                self.assertTrue(math.isclose(actual, expected, abs_tol=1e-9))
+                difference = abs((actual - expected + 180.0) % 360.0 - 180.0)
+                self.assertLessEqual(difference, 1e-9)
 
     def test_longitude_wraps_without_changing_quadrant(self):
         base = tropical_ascendant_from_local_sidereal_degrees(90.0, 0.0, 23.439291)
