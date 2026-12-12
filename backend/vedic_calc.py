@@ -144,7 +144,13 @@ def sign_name(lon: float) -> str:
     return SIGNS[int(norm(lon)//30)]
 
 def nakshatra_name(lon: float) -> str:
-    return NAKSHATRAS[int(norm(lon)/(360/27))]
+    return NAKSHATRAS[min(26, int(norm(lon)/(360/27)))]
+
+def nakshatra_pada(lon: float) -> int:
+    """Return the 1-based pada (quarter) within the sidereal nakshatra."""
+    span = 360.0 / 27.0
+    position_in_nakshatra = norm(lon) % span
+    return min(4, int(position_in_nakshatra / (span / 4.0)) + 1)
 
 def solar_event(day: date, latitude: float, longitude: float, sunrise: bool) -> str | None:
     # NOAA simplified sunrise/sunset calculation; UTC result converted by caller.
@@ -295,13 +301,19 @@ def calculate_kundli(local_dt: datetime, latitude: float, longitude: float,
             "longitude_degrees": round(value, 4),
             "rashi": sign_name(value),
             "nakshatra": nakshatra_name(value),
+            "nakshatra_pada": nakshatra_pada(value),
             "house": house_number,
         }
         houses[house_number - 1]["planets"].append(name)
     return {
         "birth_datetime_local": local_dt.isoformat(), "latitude": latitude, "longitude": longitude,
         "ayanamsa": "Lahiri-style approximate", "ayanamsa_degrees": round(ayan,5),
-        "lagna": {"longitude_degrees": round(asc_sidereal,4), "rashi": sign_name(asc_sidereal)},
+        "lagna": {
+            "longitude_degrees": round(asc_sidereal,4),
+            "rashi": sign_name(asc_sidereal),
+            "nakshatra": nakshatra_name(asc_sidereal),
+            "nakshatra_pada": nakshatra_pada(asc_sidereal),
+        },
         "planets": planets,
         "houses": houses,
         "house_system": ("whole_sign_from_skyfield_apparent_sidereal_time_approximate_obliquity" if ascendant_tropical_override is not None else "whole_sign_from_approximate_ascendant"),
