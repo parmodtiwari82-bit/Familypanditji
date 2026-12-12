@@ -183,7 +183,7 @@ def main() -> int:
         app_position = {
             "rashi": app_planet.get("rashi"),
             "nakshatra": app_planet.get("nakshatra"),
-            "pada": position_metadata(actual[name])["pada"],
+            "pada": app_planet.get("nakshatra_pada"),
         }
         swiss_position = position_metadata(reference[name])
         expected_app_rashi = APP_SIGNS_HI[int(reference[name] // 30.0)]
@@ -191,7 +191,7 @@ def main() -> int:
         label_mismatches = []
         if app_position["rashi"] != expected_app_rashi:
             label_mismatches.append("rashi")
-        if name != "Lagna" and app_position["nakshatra"] != expected_app_nakshatra:
+        if app_position["nakshatra"] != expected_app_nakshatra:
             label_mismatches.append("nakshatra")
         if app_position["pada"] != swiss_position["pada"]:
             label_mismatches.append("pada")
