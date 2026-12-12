@@ -18,7 +18,7 @@ import argparse
 import json
 import sys
 from datetime import datetime
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -66,6 +66,26 @@ def angular_difference(a: float, b: float) -> float:
     return abs((a - b + 180.0) % 360.0 - 180.0)
 
 
+def validate_api_base(api: str, allow_remote: bool = False) -> str:
+    """Prevent accidental transmission of private birth data to an arbitrary host."""
+    parsed = urlsplit(api)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise ValueError("--api must be an absolute HTTP(S) URL")
+    if parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise ValueError("--api must not contain credentials, query parameters or fragments")
+    host = parsed.hostname.lower()
+    loopback = host == "localhost" or host == "::1" or host.startswith("127.")
+    if loopback:
+        if parsed.scheme != "http":
+            raise ValueError("Use plain HTTP for a local loopback API")
+    elif not allow_remote or parsed.scheme != "https":
+        raise ValueError(
+            "Birth data is sent only to localhost by default. For a trusted remote "
+            "HTTPS API, pass --allow-remote-api explicitly."
+        )
+    return api.rstrip("/") + "/"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--api", required=True, help="Family Pandit Ji API base URL")
@@ -74,7 +94,13 @@ def main() -> int:
     parser.add_argument("--lat", required=True, type=float)
     parser.add_argument("--lon", required=True, type=float)
     parser.add_argument("--timezone", default="Asia/Kolkata")
+    parser.add_argument("--allow-remote-api", action="store_true", help="explicitly permit sending birth data to a trusted HTTPS API")
     args = parser.parse_args()
+
+    try:
+        api_base = validate_api_base(args.api, args.allow_remote_api)
+    except ValueError as exc:
+        parser.error(str(exc))
 
     try:
         import swisseph as swe
@@ -123,7 +149,7 @@ def main() -> int:
         "latitude": args.lat, "longitude": args.lon,
         "timezone": args.timezone, "engine": "jpl",
     }
-    endpoint = urljoin(args.api.rstrip("/") + "/", "api/kundli/calculate")
+    endpoint = urljoin(api_base, "api/kundli/calculate")
     try:
         response = httpx.post(endpoint, json=payload, timeout=60.0)
         response.raise_for_status()
