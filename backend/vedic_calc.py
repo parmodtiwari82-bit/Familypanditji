@@ -26,6 +26,22 @@ PLANET_ELEMENTS = {
 def norm(x: float) -> float:
     return x % 360.0
 
+def tropical_ascendant_from_local_sidereal_degrees(
+    local_sidereal_degrees: float, latitude_degrees: float, obliquity_degrees: float
+) -> float:
+    """Return the tropical ascendant in [0, 360), preserving the correct quadrant."""
+    if not all(isfinite(value) for value in (
+        local_sidereal_degrees, latitude_degrees, obliquity_degrees
+    )):
+        raise ValueError("sidereal time, latitude and obliquity must be finite")
+    if not -90.0 < latitude_degrees < 90.0:
+        raise ValueError("latitude must be strictly between -90 and 90 degrees")
+    lst = radians(norm(local_sidereal_degrees))
+    latitude = radians(latitude_degrees)
+    obliquity = radians(obliquity_degrees)
+    denominator = -(sin(lst) * cos(obliquity) + tan(latitude) * sin(obliquity))
+    return norm(degrees(atan2(cos(lst), denominator)))
+
 
 def _validate_calculation_inputs(moment, latitude, longitude, tropical_override=None):
     if not isinstance(moment, datetime) or moment.tzinfo is None or moment.utcoffset() is None:
@@ -262,7 +278,9 @@ def calculate_kundli(local_dt: datetime, latitude: float, longitude: float,
     eps = radians(23.439291 - .0130042*T)
     lat = radians(latitude)
     asc = (norm(ascendant_tropical_override) if ascendant_tropical_override is not None
-           else norm(degrees(atan2(cos(lst), -(sin(lst)*cos(eps)+tan(lat)*sin(eps))))))
+           else tropical_ascendant_from_local_sidereal_degrees(
+               degrees(lst), latitude, degrees(eps)
+           ))
     asc_sidereal = norm(asc-ayan)
     lagna_sign_index = int(asc_sidereal // 30)
     planets = {}
