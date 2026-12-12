@@ -129,6 +129,12 @@ def main() -> int:
         print(f"Invalid match response: {exc}", file=sys.stderr)
         return 3
 
+    # Bind the validated response fields before assembling the report. Keep this
+    # after validation so malformed API payloads cannot leak into report output.
+    total = result["total_score"]
+    maximum = result["max_score"]
+    koots = result["koots"]
+
     report = {
         "status": "local_pair_acceptance_response_validated",
         "total_score": total,
