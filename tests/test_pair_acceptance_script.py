@@ -72,3 +72,37 @@ def test_pair_acceptance_validator_rejects_incomplete_or_unsafe_response(mutatio
     mutation(result)
     with pytest.raises(ValueError):
         validate_match_response(result)
+
+def test_pair_acceptance_main_prints_validated_report(monkeypatch, capsys):
+    import json
+    from tools import kundali_pair_acceptance as acceptance
+
+    class FakeResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return json.dumps(_valid_pair_response()).encode("utf-8")
+
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "kundali_pair_acceptance.py",
+            "--groom-date", "2000-01-01",
+            "--groom-time", "12:00",
+            "--bride-date", "2000-01-02",
+            "--bride-time", "13:00",
+            "--latitude", "26.4499",
+            "--longitude", "80.3319",
+        ],
+    )
+    monkeypatch.setattr(acceptance, "urlopen", lambda *args, **kwargs: FakeResponse())
+
+    assert acceptance.main() == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["status"] == "local_pair_acceptance_response_validated"
+    assert report["total_score"] == 36.0
+    assert len(report["koots"]) == 8
