@@ -96,12 +96,29 @@ def main() -> int:
         if moon is None:
             print(f"{person} match response is missing natal Moon longitude.", file=sys.stderr)
             return 5
+        moon_row = next(
+            (row for row in charts[person].get("differences", []) if row.get("point") == "Moon"),
+            None,
+        )
+        if moon_row is None:
+            print(f"{person} Swiss chart report is missing its Moon row.", file=sys.stderr)
+            return 5
+        chart_moon = float(moon_row["family_pandit_ji_deg"])
+        moon_delta = abs((float(moon) - chart_moon + 180.0) % 360.0 - 180.0)
+        if moon_delta > 1e-8:
+            print(f"{person} Guna Milan Moon does not match its Kundali chart.", file=sys.stderr)
+            return 5
         moon_checks[person] = {
             "moon_sidereal_longitude_degrees": moon,
             "moon_rashi": natal.get("moon_rashi"),
             "moon_nakshatra": natal.get("moon_nakshatra"),
+            "chart_match_delta_degrees": moon_delta,
             "chart_swiss_comparison_passed": charts[person].get("all_points_within_tolerance") is True,
         }
+
+    if abs(sum(float(item["score"]) for item in koots) - float(match["total_score"])) > 1e-8:
+        print("Ashtakoota component scores do not sum to the reported total.", file=sys.stderr)
+        return 5
 
     provenance = match.get("calculation_provenance", {})
     report = {
