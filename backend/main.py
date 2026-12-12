@@ -1160,6 +1160,19 @@ def match_birth_charts(payload: KundaliMatchingRequest):
         raise HTTPException(status_code=422, detail=f"Unable to derive valid natal Moon data: {exc}") from exc
     result["groom"] = groom_meta
     result["bride"] = bride_meta
+    result["calculation_provenance"] = {
+        "schema_version": "1.0",
+        "scoring_convention": result["convention"],
+        "scoring_table_version": "panchang_5.4.0",
+        "sidereal_conversion": "tropical_longitude_minus_approximate_lahiri",
+        "ayanamsa": "approximate_Lahiri",
+        "ayanamsa_status": "not_independently_validated",
+        "astronomy_engine_by_person": {
+            "groom": groom_meta["engine"],
+            "bride": bride_meta["engine"],
+        },
+        "vedic_certification": False,
+    }
     result["data_retention"] = "not_stored_by_this_endpoint"
     result["calculation_status"] = "computed_from_local_chart_engine_not_vedic_certified"
     return result
