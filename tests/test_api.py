@@ -1952,6 +1952,15 @@ def test_kundli_match_api_returns_eight_koots_and_does_not_store_birth_data(monk
     assert payload["bride"]["moon_nakshatra"] == "भरणी"
     assert payload["data_retention"] == "not_stored_by_this_endpoint"
     assert payload["calculation_status"] == "computed_from_local_chart_engine_not_vedic_certified"
+    provenance = payload["calculation_provenance"]
+    assert provenance["schema_version"] == "1.0"
+    assert provenance["scoring_convention"] == payload["convention"]
+    assert provenance["scoring_table_version"] == "panchang_5.4.0"
+    assert provenance["sidereal_conversion"] == "tropical_longitude_minus_approximate_lahiri"
+    assert provenance["ayanamsa_status"] == "not_independently_validated"
+    assert provenance["vedic_certification"] is False
+    assert provenance["astronomy_engine_by_person"]["groom"]["id"] == "fixture"
+    assert provenance["astronomy_engine_by_person"]["bride"]["id"] == "fixture"
 
 
 def test_kundli_match_api_rejects_invalid_birth_details():
