@@ -84,9 +84,19 @@ def main() -> int:
         flags = swe.FLG_SWIEPH | swe.FLG_SIDEREAL
         reference: dict[str, float] = {}
         for name, body in PLANETS.items():
-            values, _ = swe.calc_ut(jd_ut, body, flags)
+            values, returned_flags = swe.calc_ut(jd_ut, body, flags)
+            if not (returned_flags & swe.FLG_SWIEPH):
+                raise RuntimeError(
+                    f"Swiss Ephemeris files were not used for {name}; "
+                    "the calculation may have silently fallen back to Moshier."
+                )
             reference[name] = values[0] % 360.0
-        mean_node, _ = swe.calc_ut(jd_ut, swe.MEAN_NODE, flags)
+        mean_node, returned_flags = swe.calc_ut(jd_ut, swe.MEAN_NODE, flags)
+        if not (returned_flags & swe.FLG_SWIEPH):
+            raise RuntimeError(
+                "Swiss Ephemeris files were not used for the mean node; "
+                "the calculation may have silently fallen back to Moshier."
+            )
         reference["Rahu"] = mean_node[0] % 360.0
         reference["Ketu"] = (reference["Rahu"] + 180.0) % 360.0
         _cusps, ascmc = swe.houses_ex(
@@ -154,7 +164,7 @@ def main() -> int:
         "engine": engine,
         "family_pandit_ji_ayanamsa": chart.get("ayanamsa"),
         "family_pandit_ji_ayanamsa_degrees": chart.get("ayanamsa_degrees"),
-        "reference": "Swiss Ephemeris, Lahiri sidereal, geocentric positions, mean node",
+        "reference": "Swiss Ephemeris files (SWIEPH required), Lahiri sidereal, geocentric positions, mean node",
         "tolerance_degrees": TOLERANCE_DEGREES,
         "all_points_within_tolerance": not failures,
         "differences": rows,
