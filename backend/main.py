@@ -1136,6 +1136,7 @@ def _natal_moon_for_matching(payload: BirthChartRequest) -> tuple[NatalMoon, dic
         rashi=rashi_index, nakshatra=nakshatra_index,
         lagna_rashi=lagna_index, navamsa_rashi=navamsa_index,
         nakshatra_pada=pada,
+        sidereal_longitude_degrees=moon_sidereal,
     ), {"birth_datetime_local": local_dt.isoformat(), "engine": engine_info,
         "moon_sidereal_longitude_degrees": round(moon_sidereal, 8),
         "moon_rashi": chart["planets"]["Moon"]["rashi"],
