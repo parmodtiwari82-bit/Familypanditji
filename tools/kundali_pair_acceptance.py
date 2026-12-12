@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -22,6 +23,64 @@ def birth_payload(date: str, time: str, latitude: float, longitude: float,
         "timezone": timezone,
         "engine": engine,
     }
+
+
+def validate_match_response(result: dict) -> None:
+    """Fail closed unless the pair response is complete and internally consistent."""
+    if not isinstance(result, dict):
+        raise ValueError("API response must be a JSON object.")
+
+    expected_names = (
+        "Varna", "Vashya", "Tara", "Yoni",
+        "Graha Maitri", "Gana", "Bhakoot", "Nadi",
+    )
+    koots = result.get("koots")
+    if not isinstance(koots, list) or len(koots) != 8:
+        raise ValueError("Expected exactly eight koota records.")
+    if any(not isinstance(item, dict) for item in koots):
+        raise ValueError("Every koota record must be an object.")
+    if tuple(item.get("name") for item in koots) != expected_names:
+        raise ValueError("Koota names/order do not match the eight-koota contract.")
+
+    for item in koots:
+        score, cap = item.get("score"), item.get("max_score")
+        if (isinstance(score, bool) or not isinstance(score, (int, float))
+                or not math.isfinite(score) or isinstance(cap, bool)
+                or not isinstance(cap, (int, float)) or not math.isfinite(cap)
+                or cap <= 0 or score < 0 or score > cap):
+            raise ValueError(f"Invalid score bounds for koota {item.get('name')}.")
+
+    total, maximum = result.get("total_score"), result.get("max_score")
+    if (isinstance(total, bool) or not isinstance(total, (int, float))
+            or not math.isfinite(total) or total < 0 or total > 36
+            or maximum != 36.0):
+        raise ValueError("Total must be finite and within 0..36; max_score must be 36.")
+    if abs(sum(float(item["score"]) for item in koots) - total) > 1e-9:
+        raise ValueError("Total does not equal the sum of the eight koota scores.")
+    if abs(sum(float(item["max_score"]) for item in koots) - 36.0) > 1e-9:
+        raise ValueError("The eight koota maxima must sum to 36.")
+
+    if result.get("data_retention") != "not_stored_by_this_endpoint":
+        raise ValueError("Missing explicit no-storage marker.")
+    if result.get("calculation_status") != "computed_from_local_chart_engine_not_vedic_certified":
+        raise ValueError("Missing or unexpected calculation-status disclosure.")
+    provenance = result.get("calculation_provenance")
+    if not isinstance(provenance, dict) or provenance.get("vedic_certification") is not False:
+        raise ValueError("Missing explicit non-certified Vedic provenance.")
+    if provenance.get("ayanamsa_status") != "not_independently_validated":
+        raise ValueError("Missing independent-ayanamsa validation disclosure.")
+    engines = provenance.get("astronomy_engine_by_person")
+    if not isinstance(engines, dict):
+        raise ValueError("Missing per-person astronomy engine provenance.")
+
+    for person in ("groom", "bride"):
+        details = result.get(person)
+        engine = engines.get(person)
+        longitude = details.get("moon_sidereal_longitude_degrees") if isinstance(details, dict) else None
+        if (not isinstance(engine, dict) or not engine.get("id")
+                or isinstance(longitude, bool) or not isinstance(longitude, (int, float))
+                or not math.isfinite(longitude) or not 0 <= longitude < 360):
+            raise ValueError(f"Missing or invalid {person} Moon/engine provenance.")
 
 
 def main() -> int:
@@ -64,22 +123,11 @@ def main() -> int:
         print(f"Could not complete local API request: {exc}", file=sys.stderr)
         return 2
 
-    koots = result.get("koots")
-    if not isinstance(koots, list) or len(koots) != 8:
-        print("Invalid response: expected exactly eight koot records.", file=sys.stderr)
+    try:
+        validate_match_response(result)
+    except ValueError as exc:
+        print(f"Invalid match response: {exc}", file=sys.stderr)
         return 3
-    total = result.get("total_score")
-    maximum = result.get("max_score")
-    if maximum != 36.0 or not isinstance(total, (int, float)) or not 0 <= total <= 36:
-        print("Invalid response: score must be within 0..36 and max_score must be 36.", file=sys.stderr)
-        return 3
-    if abs(sum(float(k.get("score", -999)) for k in koots) - total) > 1e-9:
-        print("Invalid response: total does not equal the sum of the eight koot scores.", file=sys.stderr)
-        return 3
-    if result.get("data_retention") != "not_stored_by_this_endpoint":
-        print("Warning: API did not return the expected no-storage marker.", file=sys.stderr)
-    if result.get("calculation_provenance", {}).get("vedic_certification") is not False:
-        print("Warning: expected explicit non-certified Vedic status is missing.", file=sys.stderr)
 
     report = {
         "status": "local_pair_acceptance_response_validated",
