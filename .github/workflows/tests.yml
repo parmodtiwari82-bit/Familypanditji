@@ -47,6 +47,8 @@ jobs:
         run: python scripts/verify_scripture_artifacts.py
       - name: Validate independent Swiss comparison script syntax
         run: python -m py_compile tools/compare_kundali_swe.py
+      - name: Validate private two-chart Swiss and Guna Milan audit script syntax
+        run: python -m py_compile tools/verify_kundali_pair_swe.py
       - name: Verify Swiss comparison API privacy guard
         run: |
           python - <<'PY'
