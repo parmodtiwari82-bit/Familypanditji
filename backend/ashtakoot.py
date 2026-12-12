@@ -111,6 +111,23 @@ def _validate(m: NatalMoon, label: str) -> None:
 def _maitri_index(v: int) -> int:
     return v + 1
 
+def _vashya_group(m: NatalMoon) -> str:
+    """Resolve the five Vashya classes, including the 15° sign splits.
+
+    Sagittarius: 0–15° human, 15–30° quadruped.
+    Capricorn: 0–15° quadruped, 15–30° water.
+    Without a longitude, retain the legacy whole-sign category and disclose
+    that reduced precision in the returned explanation.
+    """
+    if m.sidereal_longitude_degrees is None:
+        return RASHI_VASHYA[m.rashi]
+    within_sign = m.sidereal_longitude_degrees % 30.0
+    if m.rashi == 8:
+        return "human" if within_sign < 15.0 else "quadruped"
+    if m.rashi == 9:
+        return "quadruped" if within_sign < 15.0 else "water"
+    return RASHI_VASHYA[m.rashi]
+
 def calculate_ashtakoot(boy: NatalMoon, girl: NatalMoon, *, gana_cancellation: bool = False) -> dict:
     """Return eight koot scores and separately disclosed cancellation records.
 
@@ -123,7 +140,8 @@ def calculate_ashtakoot(boy: NatalMoon, girl: NatalMoon, *, gana_cancellation: b
     cancellations=[]
     bvar, gvar = RASHI_VARNA[boy.rashi], RASHI_VARNA[girl.rashi]
     varna = float(VARNA_RANK[bvar] >= VARNA_RANK[gvar])
-    bv, gv = VASHYA_INDEX[RASHI_VASHYA[boy.rashi]], VASHYA_INDEX[RASHI_VASHYA[girl.rashi]]
+    boy_vashya_group, girl_vashya_group = _vashya_group(boy), _vashya_group(girl)
+    bv, gv = VASHYA_INDEX[boy_vashya_group], VASHYA_INDEX[girl_vashya_group]
     vashya = VASHYA_SCORE[bv][gv]
     d_bg=((girl.nakshatra-boy.nakshatra+27)%27)+1
     d_gb=((boy.nakshatra-girl.nakshatra+27)%27)+1
@@ -187,7 +205,9 @@ def calculate_ashtakoot(boy: NatalMoon, girl: NatalMoon, *, gana_cancellation: b
     values=(varna,vashya,tara,yoni,maitri,gana,bhakoot,nadi)
     descriptions=(
         f"Groom varna {bvar} vs bride varna {gvar}",
-        f"{RASHI_VASHYA[boy.rashi]} ↔ {RASHI_VASHYA[girl.rashi]}",
+        (f"{boy_vashya_group} ↔ {girl_vashya_group}" +
+         ("" if boy.sidereal_longitude_degrees is not None and girl.sidereal_longitude_degrees is not None
+          else " (whole-sign fallback: longitude unavailable)")),
         f"Groom→bride remainder {r_bg}; bride→groom remainder {r_gb}",
         f"{NAKSHATRA_YONI[boy.nakshatra]} ↔ {NAKSHATRA_YONI[girl.nakshatra]}",
         maitri_desc,gana_desc,bh_desc,nadi_desc,
