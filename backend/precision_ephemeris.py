@@ -253,9 +253,9 @@ def calculate_tropical_ascendant(moment: datetime, latitude: float, longitude: f
         local_sidereal = radians(local_sidereal_degrees)
         geographic_latitude = radians(latitude)
         ascendant = degrees(atan2(
-            -cos(local_sidereal),
-            sin(local_sidereal) * cos(obliquity)
-            + tan(geographic_latitude) * sin(obliquity),
+            cos(local_sidereal),
+            -(sin(local_sidereal) * cos(obliquity)
+              + tan(geographic_latitude) * sin(obliquity)),
         ))
         return norm(ascendant)
     finally:
