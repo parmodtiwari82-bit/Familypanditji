@@ -96,6 +96,17 @@ def _validate(m: NatalMoon, label: str) -> None:
         longitude = m.sidereal_longitude_degrees
         if isinstance(longitude, bool) or not isinstance(longitude, (int, float)) or not isfinite(longitude) or not 0.0 <= longitude < 360.0:
             raise ValueError(f"{label}.sidereal_longitude_degrees must be a finite number in [0, 360)")
+        # A supplied longitude is authoritative input: reject inconsistent derived
+        # sign/star/pada metadata rather than silently scoring contradictory data.
+        expected_rashi = int(longitude // 30.0)
+        expected_nakshatra = min(26, int(longitude / (360.0 / 27.0)))
+        expected_pada = min(4, int((longitude % (360.0 / 27.0)) / (360.0 / 108.0)) + 1)
+        if m.rashi != expected_rashi:
+            raise ValueError(f"{label}.rashi is inconsistent with sidereal_longitude_degrees")
+        if m.nakshatra != expected_nakshatra:
+            raise ValueError(f"{label}.nakshatra is inconsistent with sidereal_longitude_degrees")
+        if m.nakshatra_pada is not None and m.nakshatra_pada != expected_pada:
+            raise ValueError(f"{label}.nakshatra_pada is inconsistent with sidereal_longitude_degrees")
 
 def _maitri_index(v: int) -> int:
     return v + 1
