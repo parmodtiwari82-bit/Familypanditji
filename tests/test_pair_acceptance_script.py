@@ -21,3 +21,54 @@ def test_private_acceptance_payload_uses_runtime_values_only():
         "timezone": "Asia/Kolkata",
         "engine": "jpl",
     }
+
+import pytest
+from tools.kundali_pair_acceptance import validate_match_response
+
+
+def _valid_pair_response():
+    names = ("Varna", "Vashya", "Tara", "Yoni", "Graha Maitri", "Gana", "Bhakoot", "Nadi")
+    maxima = (1, 2, 3, 4, 5, 6, 7, 8)
+    koots = [
+        {"name": name, "score": float(cap), "max_score": float(cap)}
+        for name, cap in zip(names, maxima)
+    ]
+    engine = {"id": "jpl_de440s_skyfield"}
+    return {
+        "koots": koots,
+        "total_score": 36.0,
+        "max_score": 36.0,
+        "groom": {"moon_sidereal_longitude_degrees": 123.4},
+        "bride": {"moon_sidereal_longitude_degrees": 234.5},
+        "calculation_provenance": {
+            "vedic_certification": False,
+            "ayanamsa_status": "not_independently_validated",
+            "astronomy_engine_by_person": {"groom": engine, "bride": engine},
+        },
+        "calculation_status": "computed_from_local_chart_engine_not_vedic_certified",
+        "data_retention": "not_stored_by_this_endpoint",
+    }
+
+
+def test_pair_acceptance_validator_accepts_complete_consistent_response():
+    validate_match_response(_valid_pair_response())
+
+
+@pytest.mark.parametrize("mutation", [
+    lambda result: result.update(total_score=37.0),
+    lambda result: result.update(total_score=float("nan")),
+    lambda result: result["koots"][0].update(score=1.5),
+    lambda result: result["koots"][0].update(max_score=0.5),
+    lambda result: result["koots"].pop(),
+    lambda result: result["koots"][0].update(name="Wrong"),
+    lambda result: result.update(data_retention="stored"),
+    lambda result: result["calculation_provenance"].update(vedic_certification=True),
+    lambda result: result["calculation_provenance"].update(ayanamsa_status="verified"),
+    lambda result: result["groom"].update(moon_sidereal_longitude_degrees=360.0),
+    lambda result: result["calculation_provenance"]["astronomy_engine_by_person"].pop("bride"),
+])
+def test_pair_acceptance_validator_rejects_incomplete_or_unsafe_response(mutation):
+    result = _valid_pair_response()
+    mutation(result)
+    with pytest.raises(ValueError):
+        validate_match_response(result)
