@@ -161,7 +161,7 @@ def main() -> int:
         }
         swiss_position = position_metadata(reference[name])
         expected_app_rashi = APP_SIGNS_HI[int(reference[name] // 30.0)]
-        expected_app_nakshatra = APP_NAKSHATRAS_HI[swiss_position["nakshatra"] and NAKSHATRAS.index(swiss_position["nakshatra"])]
+        expected_app_nakshatra = APP_NAKSHATRAS_HI[NAKSHATRAS.index(swiss_position["nakshatra"])]
         label_mismatches = []
         if app_position["rashi"] != expected_app_rashi:
             label_mismatches.append("rashi")
