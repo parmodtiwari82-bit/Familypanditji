@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import subprocess
 import sys
 from pathlib import Path
@@ -82,11 +83,37 @@ def main() -> int:
         return 4
 
     koots = match.get("koots")
-    if not isinstance(koots, list) or len(koots) != 8:
+    expected_koots = (
+        ("Varna", 1.0), ("Vashya", 2.0), ("Tara", 3.0), ("Yoni", 4.0),
+        ("Graha Maitri", 5.0), ("Gana", 6.0), ("Bhakoot", 7.0), ("Nadi", 8.0),
+    )
+    if not isinstance(koots, list) or len(koots) != len(expected_koots):
         print("API did not return exactly eight Ashtakoota results.", file=sys.stderr)
         return 5
-    if abs(float(match.get("max_score", 36)) - 36.0) > 1e-9:
+    for item, (expected_name, expected_max) in zip(koots, expected_koots):
+        try:
+            score = float(item["score"])
+            max_score = float(item["max_score"])
+        except (KeyError, TypeError, ValueError):
+            print("An Ashtakoota result is missing numeric score fields.", file=sys.stderr)
+            return 5
+        if item.get("name") != expected_name or not math.isfinite(score) or not math.isfinite(max_score):
+            print("Ashtakoota result names or numeric values are invalid.", file=sys.stderr)
+            return 5
+        if abs(max_score - expected_max) > 1e-9 or score < 0.0 or score > max_score:
+            print(f"Invalid score range for {expected_name}.", file=sys.stderr)
+            return 5
+    try:
+        reported_max = float(match["max_score"])
+        reported_total = float(match["total_score"])
+    except (KeyError, TypeError, ValueError):
+        print("API did not return numeric total and maximum scores.", file=sys.stderr)
+        return 5
+    if not math.isfinite(reported_max) or abs(reported_max - 36.0) > 1e-9:
         print("API did not report the expected 36-point maximum.", file=sys.stderr)
+        return 5
+    if not math.isfinite(reported_total) or not 0.0 <= reported_total <= reported_max:
+        print("API returned an invalid overall Guna Milan score.", file=sys.stderr)
         return 5
 
     moon_checks = {}
@@ -116,7 +143,7 @@ def main() -> int:
             "chart_swiss_comparison_passed": charts[person].get("all_points_within_tolerance") is True,
         }
 
-    if abs(sum(float(item["score"]) for item in koots) - float(match["total_score"])) > 1e-8:
+    if abs(sum(float(item["score"]) for item in koots) - reported_total) > 1e-8:
         print("Ashtakoota component scores do not sum to the reported total.", file=sys.stderr)
         return 5
 
