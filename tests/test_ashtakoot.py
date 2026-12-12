@@ -89,3 +89,28 @@ def test_invalid_inputs_are_rejected():
             pass
         else:
             raise AssertionError(f"Invalid Moon input accepted: {moon!r}")
+
+
+def test_sidereal_moon_longitude_is_preserved_and_validated():
+    moon = NatalMoon(0, 0, sidereal_longitude_degrees=12.3456789)
+    assert moon.sidereal_longitude_degrees == 12.3456789
+    # Until an independently sourced degree-sensitive Vashya convention is pinned,
+    # retaining the value must not silently alter the existing table score.
+    baseline = calculate_ashtakoot(NatalMoon(0, 0), NatalMoon(1, 1))
+    with_longitudes = calculate_ashtakoot(
+        NatalMoon(0, 0, sidereal_longitude_degrees=12.3456789),
+        NatalMoon(1, 1, sidereal_longitude_degrees=45.6789012),
+    )
+    assert with_longitudes["total_score"] == baseline["total_score"]
+    assert [k["score"] for k in with_longitudes["koots"]] == [k["score"] for k in baseline["koots"]]
+
+
+def test_sidereal_moon_longitude_rejects_invalid_values():
+    for value in (-0.001, 360.0, float("nan"), float("inf"), True, "12.5"):
+        moon = NatalMoon(0, 0, sidereal_longitude_degrees=value)
+        try:
+            calculate_ashtakoot(moon, NatalMoon(0, 0))
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"Invalid sidereal longitude accepted: {value!r}")
