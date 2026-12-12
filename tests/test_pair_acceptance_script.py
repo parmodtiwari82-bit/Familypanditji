@@ -3,13 +3,13 @@ from tools.kundali_pair_acceptance import birth_payload
 
 def test_private_acceptance_payload_uses_runtime_values_only():
     payload = birth_payload(
-        "1982-01-01", "00:30", 26.4499, 80.3319, "Asia/Kolkata", "jpl"
+        "2000-02-03", "14:15", 12.5, 77.6, "Asia/Kolkata", "jpl"
     )
     assert payload == {
-        "birth_date": "1982-01-01",
-        "birth_time": "00:30",
-        "latitude": 26.4499,
-        "longitude": 80.3319,
+        "birth_date": "2000-02-03",
+        "birth_time": "14:15",
+        "latitude": 12.5,
+        "longitude": 77.6,
         "timezone": "Asia/Kolkata",
         "engine": "jpl",
     }
