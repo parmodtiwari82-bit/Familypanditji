@@ -105,9 +105,12 @@ def tropical_longitudes(dt: datetime) -> dict[str, float]:
         result[planet] = norm(degrees(atan2(p[1]+earth[1],p[0]+earth[0])))
     result["Sun"] = norm(degrees(atan2(earth[1],earth[0])))
     result["Moon"] = moon_longitude(d)
-    # Mean ascending lunar node (Rahu); Ketu is exactly opposite.
-    result["Rahu"] = norm(125.04452 - 0.0529538083*d)
-    result["Ketu"] = norm(result["Rahu"]+180)
+    # Mean ascending lunar node (Rahu); this formula's epoch is J2000.0
+    # (JD 2451545.0), unlike the Schlyter orbital-element day count above,
+    # whose epoch is 2000 Jan 0.0 (JD 2451543.5).
+    rahu, ketu = mean_node_longitudes(dt)
+    result["Rahu"] = rahu
+    result["Ketu"] = ketu
     return result
 
 def mean_node_longitudes(dt: datetime) -> tuple[float, float]:
