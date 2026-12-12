@@ -45,6 +45,8 @@ jobs:
         run: python scripts/validate_source_registry.py
       - name: Verify scripture artifact bytes and passage references
         run: python scripts/verify_scripture_artifacts.py
+      - name: Validate independent Swiss comparison script syntax
+        run: python -m py_compile tools/compare_kundali_swe.py
       - name: Run API tests
         working-directory: backend
         run: PYTHONPATH=. pytest -q --import-mode=importlib ../tests tests
