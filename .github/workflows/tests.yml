@@ -47,6 +47,22 @@ jobs:
         run: python scripts/verify_scripture_artifacts.py
       - name: Validate independent Swiss comparison script syntax
         run: python -m py_compile tools/compare_kundali_swe.py
+      - name: Verify Swiss comparison API privacy guard
+        run: |
+          python - <<'PY'
+          from tools.compare_kundali_swe import validate_api_base
+          assert validate_api_base("http://127.0.0.1:8000") == "http://127.0.0.1:8000/"
+          assert validate_api_base("http://localhost:8000") == "http://localhost:8000/"
+          for url in ("http://example.com", "https://example.com", "http://localhost.attacker.example"):
+              try:
+                  validate_api_base(url)
+              except ValueError:
+                  pass
+              else:
+                  raise AssertionError(f"unsafe API URL accepted: {url}")
+          assert validate_api_base("https://trusted.example", allow_remote=True) == "https://trusted.example/"
+          print("Swiss comparison API privacy guard passed")
+          PY
       - name: Run API tests
         working-directory: backend
         run: PYTHONPATH=. pytest -q --import-mode=importlib ../tests tests
