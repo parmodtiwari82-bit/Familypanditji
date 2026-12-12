@@ -262,7 +262,7 @@ def calculate_kundli(local_dt: datetime, latitude: float, longitude: float,
     eps = radians(23.439291 - .0130042*T)
     lat = radians(latitude)
     asc = (norm(ascendant_tropical_override) if ascendant_tropical_override is not None
-           else norm(degrees(atan2(-cos(lst), sin(lst)*cos(eps)+tan(lat)*sin(eps)))))
+           else norm(degrees(atan2(cos(lst), -(sin(lst)*cos(eps)+tan(lat)*sin(eps))))))
     asc_sidereal = norm(asc-ayan)
     lagna_sign_index = int(asc_sidereal // 30)
     planets = {}
