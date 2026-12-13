@@ -177,6 +177,50 @@ def main() -> int:
         print("Ashtakoota component scores do not sum to the reported total.", file=sys.stderr)
         return 5
 
+    # Re-run the app's pinned scorer using Moon signs/stars derived from the
+    # independent Swiss longitudes. This checks API wiring and score integrity;
+    # it is deliberately NOT presented as an independent Jyotish-table oracle.
+    backend_dir = Path(__file__).resolve().parents[1] / "backend"
+    sys.path.insert(0, str(backend_dir))
+    try:
+        from ashtakoot import NatalMoon, calculate_ashtakoot
+        swiss_natal = {}
+        for person in ("groom", "bride"):
+            row = next(
+                item for item in charts[person].get("differences", [])
+                if item.get("point") == "Moon"
+            )
+            swiss_longitude = float(row["swiss_lahiri_deg"])
+            swiss_meta = position_metadata(swiss_longitude)
+            swiss_natal[person] = NatalMoon(
+                rashi=int(swiss_longitude // 30.0),
+                nakshatra=NAKSHATRAS.index(str(swiss_meta["nakshatra"])),
+                nakshatra_pada=int(swiss_meta["pada"]),
+                sidereal_longitude_degrees=swiss_longitude,
+            )
+        reference_scores = calculate_ashtakoot(
+            swiss_natal["groom"], swiss_natal["bride"]
+        )
+    except Exception as exc:
+        print(f"Could not independently reconstruct Swiss-derived Moon inputs: {exc}", file=sys.stderr)
+        return 5
+
+    score_mismatches = []
+    for actual, expected in zip(koots, reference_scores["koots"]):
+        if actual.get("name") != expected["name"] or abs(
+            float(actual["score"]) - float(expected["score"])
+        ) > 1e-9:
+            score_mismatches.append(actual.get("name", "unknown"))
+    if score_mismatches or abs(
+        reported_total - float(reference_scores["total_score"])
+    ) > 1e-9:
+        print(
+            "API Ashtakoota scores differ from recomputation using Swiss-derived Moon inputs: "
+            + ", ".join(score_mismatches or ["total"]),
+            file=sys.stderr,
+        )
+        return 5
+
     provenance = match.get("calculation_provenance", {})
     report = {
         "groom_chart_swiss_comparison": charts["groom"],
