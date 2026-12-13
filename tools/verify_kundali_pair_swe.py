@@ -135,10 +135,23 @@ def main() -> int:
         chart_moon = float(moon_row["family_pandit_ji_deg"])
         swiss_moon = float(moon_row["swiss_lahiri_deg"])
         moon_delta = abs((float(moon) - chart_moon + 180.0) % 360.0 - 180.0)
+        swiss_delta = abs((chart_moon - swiss_moon + 180.0) % 360.0 - 180.0)
         # The chart comparison report rounds displayed longitudes to six decimals;
         # allow half a unit in the last displayed place when checking endpoint coherence.
         if moon_delta > 1e-6:
             print(f"{person} Guna Milan Moon does not match its Kundali chart.", file=sys.stderr)
+            return 5
+        # Guna Milan must use the independently checked Swiss Moon, not merely
+        # agree with another output from the same app calculation pipeline.
+        if swiss_delta > 0.05:
+            print(
+                f"{person} Kundali Moon differs from Swiss Ephemeris by "
+                f"{swiss_delta:.6f} degrees; refusing to validate Guna Milan.",
+                file=sys.stderr,
+            )
+            return 5
+        if charts[person].get("all_points_within_tolerance") is not True:
+            print(f"{person} full chart did not pass the Swiss Ephemeris tolerance.", file=sys.stderr)
             return 5
 
         # Independently validate the metadata that actually feeds Ashtakoota.
