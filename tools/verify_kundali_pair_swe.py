@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Run a private two-person Kundali + Ashtakoota audit against Swiss Ephemeris.
 
-Birth details are accepted only as command-line arguments, sent to the explicitly
-selected Family Pandit Ji API, and are never written to disk by this script.
-The API must be localhost unless --allow-remote-api is explicitly supplied.
+Birth details may be entered through hidden interactive prompts or command-line
+arguments. Interactive mode avoids placing them in shell history and process
+arguments. Details are sent only to the explicitly selected Family Pandit Ji API
+and are never written to disk by this script. The API must be localhost unless
+--allow-remote-api is explicitly supplied.
 """
 from __future__ import annotations
 
 import argparse
+import getpass
 import json
 import math
 import subprocess
@@ -24,15 +27,42 @@ from compare_kundali_swe import (
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--api", required=True)
+    parser.add_argument("--api", default="http://127.0.0.1:8000")
     parser.add_argument("--allow-remote-api", action="store_true")
+    parser.add_argument(
+        "--interactive", action="store_true",
+        help="prompt privately for birth details instead of placing them in shell history/process arguments",
+    )
     for person in ("groom", "bride"):
-        parser.add_argument(f"--{person}-date", required=True)
-        parser.add_argument(f"--{person}-time", required=True)
-        parser.add_argument(f"--{person}-lat", required=True, type=float)
-        parser.add_argument(f"--{person}-lon", required=True, type=float)
+        parser.add_argument(f"--{person}-date")
+        parser.add_argument(f"--{person}-time")
+        parser.add_argument(f"--{person}-lat", type=float)
+        parser.add_argument(f"--{person}-lon", type=float)
         parser.add_argument(f"--{person}-timezone", default="Asia/Kolkata")
     args = parser.parse_args()
+
+    if args.interactive:
+        if any(
+            getattr(args, f"{person}_{field}") is not None
+            for person in ("groom", "bride")
+            for field in ("date", "time", "lat", "lon")
+        ):
+            parser.error("--interactive cannot be combined with individual birth-detail arguments")
+        for person, label in (("groom", "Groom"), ("bride", "Bride")):
+            setattr(args, f"{person}_date", getpass.getpass(f"{label} birth date (YYYY-MM-DD): "))
+            setattr(args, f"{person}_time", getpass.getpass(f"{label} birth time (HH:MM): "))
+            setattr(args, f"{person}_lat", float(getpass.getpass(f"{label} latitude: ")))
+            setattr(args, f"{person}_lon", float(getpass.getpass(f"{label} longitude: ")))
+    else:
+        missing = [
+            f"--{person}-{field}"
+            for person in ("groom", "bride")
+            for field in ("date", "time", "lat", "lon")
+            if getattr(args, f"{person}_{field}") is None
+        ]
+        if missing:
+            parser.error("missing required birth-detail arguments: " + ", ".join(missing)
+                         + "; alternatively use --interactive")
 
     try:
         api_base = validate_api_base(args.api, args.allow_remote_api)
