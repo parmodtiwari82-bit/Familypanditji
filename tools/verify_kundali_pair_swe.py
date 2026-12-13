@@ -135,7 +135,9 @@ def main() -> int:
         chart_moon = float(moon_row["family_pandit_ji_deg"])
         swiss_moon = float(moon_row["swiss_lahiri_deg"])
         moon_delta = abs((float(moon) - chart_moon + 180.0) % 360.0 - 180.0)
-        if moon_delta > 1e-8:
+        # The chart comparison report rounds displayed longitudes to six decimals;
+        # allow half a unit in the last displayed place when checking endpoint coherence.
+        if moon_delta > 1e-6:
             print(f"{person} Guna Milan Moon does not match its Kundali chart.", file=sys.stderr)
             return 5
 
@@ -205,8 +207,16 @@ def main() -> int:
         print(f"Could not independently reconstruct Swiss-derived Moon inputs: {exc}", file=sys.stderr)
         return 5
 
+    reference_koots = reference_scores.get("koots", [])
+    if not isinstance(reference_koots, list) or len(reference_koots) != len(expected_koots):
+        print("Swiss-derived scorer did not return exactly eight Ashtakoota results.", file=sys.stderr)
+        return 5
+    if abs(float(reference_scores.get("max_score", 0.0)) - 36.0) > 1e-9:
+        print("Swiss-derived scorer did not report the expected 36-point maximum.", file=sys.stderr)
+        return 5
+
     score_mismatches = []
-    for actual, expected in zip(koots, reference_scores["koots"]):
+    for actual, expected in zip(koots, reference_koots):
         if actual.get("name") != expected["name"] or abs(
             float(actual["score"]) - float(expected["score"])
         ) > 1e-9:
