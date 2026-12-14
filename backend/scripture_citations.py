@@ -11,7 +11,7 @@ from typing import Any
 
 try:
     from indic_transliteration import sanscript
-except ImportError:  # Optional: core API and Devanagari search must work without native regex wheels.
+except (ImportError, OSError):  # Optional: core API and Devanagari search must work without native regex wheels.
     sanscript = None
 
 SAFE_RIGHTS = {"public_domain", "open_licence", "permission_granted"}
