@@ -89,13 +89,27 @@ def validate_api_base(api: str, allow_remote: bool = False) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--api", required=True, help="Family Pandit Ji API base URL")
-    parser.add_argument("--date", required=True, help="Local birth date YYYY-MM-DD")
-    parser.add_argument("--time", required=True, help="Local birth time HH:MM")
-    parser.add_argument("--lat", required=True, type=float)
-    parser.add_argument("--lon", required=True, type=float)
+    parser.add_argument("--date", help="Local birth date YYYY-MM-DD")
+    parser.add_argument("--time", help="Local birth time HH:MM")
+    parser.add_argument("--lat", type=float)
+    parser.add_argument("--lon", type=float)
     parser.add_argument("--timezone", default="Asia/Kolkata")
+    parser.add_argument("--stdin-json", action="store_true", help="read private birth details from standard input")
     parser.add_argument("--allow-remote-api", action="store_true", help="explicitly permit sending birth data to a trusted HTTPS API")
     args = parser.parse_args()
+
+    if args.stdin_json:
+        try:
+            private_input = json.load(sys.stdin)
+            args.date = private_input["date"]
+            args.time = private_input["time"]
+            args.lat = float(private_input["lat"])
+            args.lon = float(private_input["lon"])
+            args.timezone = private_input.get("timezone", "Asia/Kolkata")
+        except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+            parser.error(f"invalid private birth details on standard input: {exc}")
+    elif any(value is None for value in (args.date, args.time, args.lat, args.lon)):
+        parser.error("--date, --time, --lat and --lon are required unless --stdin-json is used")
 
     try:
         api_base = validate_api_base(args.api, args.allow_remote_api)
