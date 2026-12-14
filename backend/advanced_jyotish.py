@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from math import floor, isfinite
 
-from vedic_calc import NAKSHATRAS, norm, nakshatra_name, tropical_longitudes, ayanamsa_lahiri_approx, mean_node_longitudes
+from vedic_calc import NAKSHATRAS, norm, nakshatra_name, tropical_longitudes, ayanamsa_lahiri_approx, mean_node_longitudes, _validate_calculation_inputs
 
 DASHA_LORDS = ["Ketu", "Venus", "Sun", "Moon", "Mars", "Rahu", "Jupiter", "Saturn", "Mercury"]
 DASHA_YEARS = {"Ketu": 7, "Venus": 20, "Sun": 6, "Moon": 10, "Mars": 7,
@@ -72,7 +72,9 @@ def _subperiods(start: datetime, parent_lord: str, parent_years: float,
 
 def calculate_vimshottari(local_birth: datetime, moon_sidereal_longitude: float) -> dict:
     """Build Mahadasha, Antardasha and Pratyantardasha dates from the birth Moon."""
-    moon = norm(moon_sidereal_longitude)
+    if not isinstance(local_birth, datetime) or local_birth.tzinfo is None or local_birth.utcoffset() is None:
+        raise ValueError("local_birth must be a timezone-aware datetime")
+    moon = _validated_longitude(moon_sidereal_longitude)
     # Add a tiny degree-scale tolerance so mathematically exact nakshatra boundaries
     # are assigned to the new nakshatra despite binary floating-point rounding.
     nak_index = min(26, int((moon * 27.0 + 1e-10) // 360.0))
@@ -141,6 +143,11 @@ def divisional_sign(longitude: float, division: int, method: str) -> str:
         target = (rashi + part) % 12 if rashi % 2 == 0 else (rashi + 8 + part) % 12
     elif method == "dwadasamsa":
         target = (rashi + part) % 12
+    elif method == "navamsa":
+        # Movable signs start from themselves, fixed signs from the 9th,
+        # and dual signs from the 5th; each pada spans 3°20'.
+        start = rashi if rashi % 3 == 0 else (rashi + 8) % 12 if rashi % 3 == 1 else (rashi + 4) % 12
+        target = (start + part) % 12
     else:
         raise ValueError("unsupported varga method")
     return SIGNS[target]
@@ -171,6 +178,14 @@ def calculate_advanced_jyotish(local_birth: datetime, latitude: float, longitude
                                tropical_override: dict[str, float] | None = None,
                                ascendant_sidereal_override: float | None = None) -> dict:
     """Return selected varga charts and a birth-anchored Vimshottari sequence."""
+    _validate_calculation_inputs(local_birth, latitude, longitude, tropical_override)
+    if ascendant_sidereal_override is not None and (
+        isinstance(ascendant_sidereal_override, bool)
+        or not isinstance(ascendant_sidereal_override, (int, float))
+        or not isfinite(ascendant_sidereal_override)
+        or not 0.0 <= ascendant_sidereal_override < 360.0
+    ):
+        raise ValueError("ascendant_sidereal_override must be a finite longitude in [0, 360)")
     uses_supplied_ephemeris = tropical_override is not None
     tropical = dict(tropical_override) if uses_supplied_ephemeris else tropical_longitudes(local_birth)
     if uses_supplied_ephemeris:

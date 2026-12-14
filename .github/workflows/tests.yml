@@ -45,9 +45,29 @@ jobs:
         run: python scripts/validate_source_registry.py
       - name: Verify scripture artifact bytes and passage references
         run: python scripts/verify_scripture_artifacts.py
+      - name: Validate independent Swiss comparison script syntax
+        run: python -m py_compile tools/compare_kundali_swe.py
+      - name: Validate private two-chart Swiss and Guna Milan audit script syntax
+        run: python -m py_compile tools/verify_kundali_pair_swe.py
+      - name: Verify Swiss comparison API privacy guard
+        run: |
+          python - <<'PY'
+          from tools.compare_kundali_swe import validate_api_base
+          assert validate_api_base("http://127.0.0.1:8000") == "http://127.0.0.1:8000/"
+          assert validate_api_base("http://localhost:8000") == "http://localhost:8000/"
+          for url in ("http://example.com", "https://example.com", "http://localhost.attacker.example"):
+              try:
+                  validate_api_base(url)
+              except ValueError:
+                  pass
+              else:
+                  raise AssertionError(f"unsafe API URL accepted: {url}")
+          assert validate_api_base("https://trusted.example", allow_remote=True) == "https://trusted.example/"
+          print("Swiss comparison API privacy guard passed")
+          PY
       - name: Run API tests
         working-directory: backend
-        run: PYTHONPATH=. pytest -q ../tests
+        run: PYTHONPATH=. pytest -q --import-mode=importlib ../tests tests
 
   container-build:
     runs-on: ubuntu-latest
@@ -95,12 +115,13 @@ jobs:
               status = json.load(response)
           assert status["jpl_ready"] is True, status
 
+          # Synthetic CI fixture only; do not commit personal birth details.
           birth = {
-              "birth_date": "1982-01-01",
-              "birth_time": "00:30",
-              "latitude": 26.4499,
-              "longitude": 80.3319,
-              "timezone": "Asia/Kolkata",
+              "birth_date": "2000-01-01",
+              "birth_time": "12:00",
+              "latitude": 0.0,
+              "longitude": 0.0,
+              "timezone": "UTC",
               "engine": "auto",
           }
           request = Request(
@@ -121,4 +142,72 @@ jobs:
           assert len(chart["planets"]) == 9, chart.get("planets")
           assert chart["data_retention"] == "not_stored_by_this_endpoint"
           print("JPL API smoke test passed:", chart["engine"]["id"], chart["lagna"]["rashi"])
+
+          # A second synthetic chart verifies the two-person path independently.
+          bride_birth = {
+              "birth_date": "1991-06-15",
+              "birth_time": "08:20",
+              "latitude": 12.9716,
+              "longitude": 77.5946,
+              "timezone": "Asia/Kolkata",
+              "engine": "auto",
+          }
+          bride_request = Request(
+              base + "/api/kundli/calculate",
+              data=json.dumps(bride_birth).encode(),
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          with urlopen(bride_request, timeout=30) as response:
+              bride_chart = json.load(response)
+          assert bride_chart["engine"]["id"] == "jpl_de440s_skyfield", bride_chart.get("engine")
+
+          match_request = Request(
+              base + "/api/kundli/match",
+              data=json.dumps({"groom": birth, "bride": bride_birth}).encode(),
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          try:
+              with urlopen(match_request, timeout=30) as response:
+                  match = json.load(response)
+          except HTTPError as error:
+              print("Ashtakoota API HTTP error:", error.code, error.read().decode("utf-8", "replace"))
+              print("Container application logs:")
+              subprocess.run(["docker", "logs", "ai-family-pandit-ji-ci"], check=False)
+              raise
+          assert len(match["koots"]) == 8, match
+          assert match["max_score"] == 36.0, match
+          assert sum(koot["max_score"] for koot in match["koots"]) == 36.0, match
+          assert 0.0 <= match["total_score"] <= match["max_score"], match
+          assert all(0.0 <= koot["score"] <= koot["max_score"] for koot in match["koots"]), match
+          assert match["data_retention"] == "not_stored_by_this_endpoint", match
+          provenance = match["calculation_provenance"]
+          assert provenance["ayanamsa"] == "approximate_Lahiri", provenance
+          assert provenance["ayanamsa_status"] == "not_independently_validated", provenance
+          assert provenance["vedic_certification"] is False, provenance
+          assert match["calculation_status"] == "computed_from_local_chart_engine_not_vedic_certified", match
+          print("Astronomy provenance disclosure passed: approximate Lahiri; not independently validated; not Vedic-certified")
+          # Guna Milan must consume the exact sidereal Moon longitude returned by Kundli API.
+          for person, person_chart in (("groom", chart), ("bride", bride_chart)):
+              chart_moon = person_chart["planets"]["Moon"]["longitude_degrees"]
+              natal = match[person]
+              assert abs(natal["moon_sidereal_longitude_degrees"] - chart_moon) < 1e-8, (person, natal, chart_moon)
+              assert natal["moon_rashi"] == person_chart["planets"]["Moon"]["rashi"], (person, natal, person_chart["planets"]["Moon"])
+              assert natal["moon_nakshatra"] == person_chart["planets"]["Moon"]["nakshatra"], (person, natal, person_chart["planets"]["Moon"])
+          print("Both-person Kundli-to-Guna-Milan Moon consistency passed")
+          print("Ashtakoota API smoke test passed:", match["total_score"], "/ 36")
+
+          # Keep Nadi-dosha coverage deterministic with an identical-chart fixture.
+          identical_request = Request(
+              base + "/api/kundli/match",
+              data=json.dumps({"groom": birth, "bride": birth}).encode(),
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          with urlopen(identical_request, timeout=30) as response:
+              identical_match = json.load(response)
+          identical_nadi = next(koot for koot in identical_match["koots"] if koot["name"] == "Nadi")
+          assert identical_nadi["score"] == 0.0 and identical_match["doshas"]["nadi"] is True, identical_match
+          print("Identical-chart Nadi dosha regression passed")
           PY

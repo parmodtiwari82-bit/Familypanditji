@@ -9,7 +9,10 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
-from indic_transliteration import sanscript
+try:
+    from indic_transliteration import sanscript
+except (ImportError, OSError):  # Optional: core API and Devanagari search must work without native regex wheels.
+    sanscript = None
 
 SAFE_RIGHTS = {"public_domain", "open_licence", "permission_granted"}
 HEX_SHA256 = re.compile(r"^[0-9a-f]{64}$")
@@ -28,12 +31,14 @@ def _query_variants(original_query: str, normalized_query: str, stop_words: set[
     variants: list[tuple[set[str], str]] = []
     candidates = [normalized_query]
     try:
+        if sanscript is None:
+            raise RuntimeError("Optional transliteration package is not installed")
         transliterated = normalize_text(
             sanscript.transliterate(original_query, sanscript.ITRANS, sanscript.DEVANAGARI)
         )
         if transliterated and transliterated != normalized_query:
             candidates.append(transliterated)
-    except (TypeError, ValueError):
+    except (ImportError, RuntimeError, TypeError, ValueError):
         # Keep literal search available if a query contains unsupported input.
         pass
     for candidate in candidates:
