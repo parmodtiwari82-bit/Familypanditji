@@ -233,6 +233,8 @@ def main() -> int:
     sys.path.insert(0, str(backend_dir))
     try:
         from ashtakoot import NatalMoon, calculate_ashtakoot
+        from advanced_jyotish import divisional_sign
+        from vedic_calc import SIGNS
         swiss_natal = {}
         for person in ("groom", "bride"):
             row = next(
@@ -241,9 +243,17 @@ def main() -> int:
             )
             swiss_longitude = float(row["swiss_lahiri_deg"])
             swiss_meta = position_metadata(swiss_longitude)
+            lagna_row = next(
+                item for item in charts[person].get("differences", [])
+                if item.get("point") == "Lagna"
+            )
+            swiss_lagna = float(lagna_row["swiss_lahiri_deg"])
+            swiss_navamsa = divisional_sign(swiss_longitude, 9, "navamsa")
             swiss_natal[person] = NatalMoon(
                 rashi=int(swiss_longitude // 30.0),
                 nakshatra=NAKSHATRAS.index(str(swiss_meta["nakshatra"])),
+                lagna_rashi=int(swiss_lagna // 30.0),
+                navamsa_rashi=SIGNS.index(swiss_navamsa),
                 nakshatra_pada=int(swiss_meta["pada"]),
                 sidereal_longitude_degrees=swiss_longitude,
             )
@@ -276,6 +286,18 @@ def main() -> int:
             + ", ".join(score_mismatches or ["total"]),
             file=sys.stderr,
         )
+        return 5
+
+    # Cancellation and dosha flags are part of the result contract too; compare
+    # them against the independently Swiss-derived ascendant and Moon inputs.
+    if match.get("doshas") != reference_scores.get("doshas"):
+        print("API dosha flags differ from Swiss-derived reference inputs.", file=sys.stderr)
+        return 5
+    if match.get("parihara") != reference_scores.get("parihara"):
+        print("API parihara flags differ from Swiss-derived reference inputs.", file=sys.stderr)
+        return 5
+    if match.get("cancellations") != reference_scores.get("cancellations"):
+        print("API cancellation details differ from Swiss-derived reference inputs.", file=sys.stderr)
         return 5
 
     provenance = match.get("calculation_provenance", {})
