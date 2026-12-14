@@ -86,14 +86,18 @@ def main() -> int:
         }
         command = [
             sys.executable, str(compare_script),
-            "--api", api_base.rstrip("/"),
-            "--date", date, "--time", time,
-            "--lat", str(lat), "--lon", str(lon),
-            "--timezone", timezone,
+            "--api", api_base.rstrip("/"), "--stdin-json",
         ]
         if args.allow_remote_api:
             command.append("--allow-remote-api")
-        completed = subprocess.run(command, capture_output=True, text=True, check=False)
+        private_input = {
+            "date": date, "time": time, "lat": lat, "lon": lon,
+            "timezone": timezone,
+        }
+        completed = subprocess.run(
+            command, input=json.dumps(private_input), capture_output=True,
+            text=True, check=False,
+        )
         try:
             charts[person] = json.loads(completed.stdout)
         except json.JSONDecodeError:
