@@ -1,4 +1,5 @@
 import importlib.util
+import pytest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -157,6 +158,8 @@ def test_english_question_words_do_not_block_scripture_retrieval():
 
 
 def test_itrans_romanized_sanskrit_query_matches_devanagari_verse():
+    if MODULE.sanscript is None:
+        pytest.skip("Optional indic-transliteration package is not installed")
     r, m, c = fixture()
     # The Sanskrit verse is stored in Devanagari; ITRANS input is transliterated
     # before lexical matching while preserving the original query as a fallback.
