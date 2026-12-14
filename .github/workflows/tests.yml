@@ -16,12 +16,26 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: backend/requirements.txt
+          cache-dependency-path: |
+            backend/requirements.txt
+            tools/requirements-kundali-audit.txt
       - name: Install dependencies
         working-directory: backend
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+      - name: Install optional private Kundali audit dependencies
+        run: python -m pip install -r tools/requirements-kundali-audit.txt
+      - name: Verify Swiss Ephemeris audit dependency
+        run: |
+          python - <<'PY'
+          import httpx
+          import swisseph as swe
+          from zoneinfo import ZoneInfo
+          assert swe.version
+          assert ZoneInfo("Asia/Kolkata").key == "Asia/Kolkata"
+          print("Private audit dependencies ready; pyswisseph:", swe.version)
+          PY
       - name: Validate staging smoke-test script
         run: |
           bash -n scripts/staging_smoke_test.sh
