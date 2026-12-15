@@ -11,7 +11,8 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from math import atan2, cos, degrees, radians, sin, tan
 
-from vedic_calc import ayanamsa_lahiri_approx, jd, norm
+from vedic_calc import (ayanamsa_lahiri_approx, jd, norm,
+                       tropical_ascendant_from_local_sidereal_degrees)
 
 EPHEMERIS_START_YEAR = 1849
 EPHEMERIS_END_YEAR = 2150
@@ -250,14 +251,9 @@ def calculate_tropical_ascendant(moment: datetime, latitude: float, longitude: f
         local_sidereal_degrees = norm(float(instant.gast) * 15.0 + longitude)
         centuries = (jd(moment) - 2451545.0) / 36525.0
         obliquity = radians(23.439291 - 0.0130042 * centuries)
-        local_sidereal = radians(local_sidereal_degrees)
-        geographic_latitude = radians(latitude)
-        ascendant = degrees(atan2(
-            -cos(local_sidereal),
-            sin(local_sidereal) * cos(obliquity)
-            + tan(geographic_latitude) * sin(obliquity),
-        ))
-        return norm(ascendant)
+        return tropical_ascendant_from_local_sidereal_degrees(
+            local_sidereal_degrees, latitude, degrees(obliquity)
+        )
     finally:
         close = getattr(kernel, "close", None)
         if callable(close):

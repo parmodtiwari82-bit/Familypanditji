@@ -1,0 +1,6 @@
+# Optional local-only dependencies for tools/verify_kundali_pair_swe.py.
+# Install from the repository root; this does not change production runtime dependencies.
+httpx>=0.27,<1.0
+pyswisseph==2.10.3.2
+skyfield==1.55
+tzdata>=2025.2,<2027.0

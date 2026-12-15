@@ -122,7 +122,31 @@
  <p class="hint">ऊपर भरे गए जन्म विवरण से प्रारंभिक D2 होरा, D3 द्रेष्काण, D7 सप्तांश, D9 नवांश, D10 दशांश, D12 द्वादशांश तथा महादशा, अंतरदशा और प्रत्यंतरदशा क्रम निकालें। ये परिणाम निम्न-सटीकता गणना पर आधारित हैं, प्रमाणित भविष्यवाणी नहीं।</p>
  <div class="calc-actions"><button id="advancedJyotishButton" type="button" class="secondary">उन्नत कुंडली विवरण निकालें</button></div>
  <p id="advancedJyotishStatus" class="hint" aria-live="polite"></p><div id="advancedJyotishResult" class="calc-output" aria-live="polite"></div>
+
 </section>
+<section class="panel" id="gunaMilanCalculator">
+ <div class="section-title">अष्टकूट गुण मिलान — दोनों जन्म विवरणों से</div>
+ <p class="hint">वर और वधू की जन्म तारीख़ व सही स्थानीय समय भरें। जन्म-स्थान के coordinates दोनों के लिए साझा हैं; अलग जन्म-स्थान हो तो यह फ़ॉर्म उपयोग न करें। API दोनों चन्द्र-स्थितियाँ अपने कुंडली इंजन से निकालती है। विवरण इस endpoint में सेव नहीं होते।</p>
+ <form id="gunaMilanForm">
+  <div class="section-title" style="margin-top:10px">वर के जन्म विवरण</div>
+  <div class="calc-grid"><label>जन्म तारीख़<input id="gmGroomDate" type="date" required></label><label>जन्म समय<input id="gmGroomTime" type="time" required></label></div>
+  <div class="section-title" style="margin-top:10px">वधू के जन्म विवरण</div>
+  <div class="calc-grid"><label>जन्म तारीख़<input id="gmBrideDate" type="date" required></label><label>जन्म समय<input id="gmBrideTime" type="time" required></label></div>
+  <div class="section-title" style="margin-top:10px">जन्म स्थान और गणना सेटिंग</div>
+  <div class="calc-grid">
+   <label>अक्षांश (Latitude)<input id="gmLat" type="number" min="-90" max="90" step="any" placeholder="जैसे 26.4499" required></label>
+   <label>देशांतर (Longitude)<input id="gmLon" type="number" min="-180" max="180" step="any" placeholder="जैसे 80.3319" required></label>
+   <label>Timezone<input id="gmTz" type="text" value="Asia/Kolkata" required></label>
+   <label>गणना इंजन<select id="gmEngine"><option value="auto">Auto (उपलब्धता के अनुसार)</option><option value="jpl">JPL DE440s</option><option value="approximate">Approximate</option></select></label>
+  </div>
+  <label class="hint"><input id="gmGanaCancellation" type="checkbox"> गण-दोष शांति को अलग से रिपोर्ट करें (मूल अंक न बदलें)</label>
+  <div class="calc-actions"><button id="gunaMilanSubmit" type="submit">36 गुणों का मिलान करें</button></div>
+ </form>
+ <p id="gunaMilanStatus" class="hint" aria-live="polite"></p>
+ <div id="gunaMilanSummary" class="calc-output" aria-live="polite"></div>
+ <div id="gunaMilanBreakdown" class="grid"></div>
+ <p id="gunaMilanCaveat" class="hint"></p>
+
 <section class="panel"><div class="section-title">पंचांग के पाँच अंग</div><p id="panchangStatus" class="hint">शैक्षिक परिचय लोड हो रहा है…</p><div id="panchangList" class="grid"></div><p class="hint">यह स्थिर शैक्षिक जानकारी है, आज की तिथि या मुहूर्त की गणना नहीं।</p></section>
 <section class="panel"><div class="section-title">प्रारंभिक ज्ञान-संग्रह</div><p class="hint">ये सामग्री प्रारूप है और आचार्य समीक्षा के अधीन है। हिंदी, संस्कृत या English शब्द से खोजें और विषय के अनुसार छाँटें।</p><div class="row" style="margin:10px 0"><input id="knowledgeSearch" type="search" placeholder="मंत्र, पूजा, Panchang खोजें…" aria-label="ज्ञान-संग्रह खोजें" style="flex:1;min-width:180px"><select id="knowledgeCategory" aria-label="विषय श्रेणी"><option value="">सभी विषय</option><option value="puja">पूजा</option><option value="mantra">मंत्र</option><option value="panchang">पंचांग</option><option value="samskara">संस्कार</option><option value="vrata">व्रत</option></select><button id="knowledgeSearchButton" type="button">खोजें</button></div><p id="knowledgeStatus" class="hint" aria-live="polite">ज्ञान-संग्रह लोड हो रहा है…</p><div id="knowledgeList" class="grid"></div></section>
 <section class="panel" id="pujaSamagriPanel">
@@ -487,4 +511,26 @@ document.getElementById('advancedJyotishButton').addEventListener('click',async(
   status.textContent='उन्नत विवरण तैयार • जन्म विवरण इस endpoint में सेव नहीं किया गया';
  }catch(error){status.textContent='त्रुटि: '+error.message}
 });
+
+document.getElementById('gunaMilanForm').addEventListener('submit',async event=>{
+ event.preventDefault();
+ const status=document.getElementById('gunaMilanStatus'),summary=document.getElementById('gunaMilanSummary'),breakdown=document.getElementById('gunaMilanBreakdown'),caveat=document.getElementById('gunaMilanCaveat');
+ status.textContent='दोनों जन्म-कुंडलियों से चन्द्र-स्थिति निकालकर अष्टकूट मिलान हो रहा है…';summary.replaceChildren();breakdown.replaceChildren();caveat.textContent='';
+ const common={latitude:Number(document.getElementById('gmLat').value),longitude:Number(document.getElementById('gmLon').value),timezone:document.getElementById('gmTz').value.trim(),engine:document.getElementById('gmEngine').value};
+ const person=(prefix)=>({...common,birth_date:document.getElementById(prefix+'Date').value,birth_time:document.getElementById(prefix+'Time').value});
+ const payload={groom:person('gmGroom'),bride:person('gmBride'),gana_cancellation:document.getElementById('gmGanaCancellation').checked};
+ const button=document.getElementById('gunaMilanSubmit');button.disabled=true;
+ try{
+  const response=await fetch('/api/kundli/match',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const data=await response.json();if(!response.ok)throw new Error(data.detail||'गुण मिलान नहीं हो सका');
+  const score=document.createElement('strong');score.textContent='कुल गुण: '+Number(data.total_score).toFixed(1)+' / '+Number(data.max_score).toFixed(0);summary.append(score);
+  const meta=document.createElement('p');meta.textContent='वर: '+(data.groom?.moon_rashi||'—')+' / '+(data.groom?.moon_nakshatra||'—')+' • वधू: '+(data.bride?.moon_rashi||'—')+' / '+(data.bride?.moon_nakshatra||'—');summary.append(meta);
+  for(const item of data.koots||[]){const card=document.createElement('div');card.className='tile';const title=document.createElement('b');title.textContent=item.name+' — '+Number(item.score).toFixed(1)+' / '+Number(item.max_score).toFixed(0);const detail=document.createElement('span');detail.className='hint';detail.textContent=item.description||'';card.append(title,detail);breakdown.append(card);}
+  if((data.cancellations||[]).length){const p=document.createElement('p');p.textContent='दोष-अपवाद / परिहार संकेत: '+data.cancellations.join(' • ');summary.append(p);}
+  caveat.textContent=(data.warnings||[]).join(' ')+' अयनांश approximate Lahiri है और स्वतंत्र वैदिक प्रमाणीकरण उपलब्ध नहीं है। इसे विवाह का अंतिम निर्णय न मानें।';
+  status.textContent='मिलान परिणाम प्राप्त हुआ • जन्म विवरण इस endpoint में सेव नहीं किए गए।';
+ }catch(error){status.textContent='त्रुटि: '+error.message;}
+ finally{button.disabled=false;}
+});
+
 </script></body></html>
