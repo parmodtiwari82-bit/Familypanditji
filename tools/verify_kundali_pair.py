@@ -52,9 +52,19 @@ def swiss_reference(payload: dict, swe) -> dict[str, float]:
     flags = swe.FLG_SWIEPH | swe.FLG_SIDEREAL
     result = {}
     for name, body in PLANETS.items():
-        values, _ = swe.calc_ut(jd_ut, body, flags)
+        values, returned_flags = swe.calc_ut(jd_ut, body, flags)
+        if not (returned_flags & swe.FLG_SWIEPH):
+            raise RuntimeError(
+                f"Swiss Ephemeris files were not used for {name}; "
+                "the calculation may have silently fallen back to Moshier."
+            )
         result[name] = values[0] % 360.0
-    node, _ = swe.calc_ut(jd_ut, swe.MEAN_NODE, flags)
+    node, returned_flags = swe.calc_ut(jd_ut, swe.MEAN_NODE, flags)
+    if not (returned_flags & swe.FLG_SWIEPH):
+        raise RuntimeError(
+            "Swiss Ephemeris files were not used for the mean node; "
+            "the calculation may have silently fallen back to Moshier."
+        )
     result["Rahu"] = node[0] % 360.0
     result["Ketu"] = (result["Rahu"] + 180.0) % 360.0
     _cusps, ascmc = swe.houses_ex(
